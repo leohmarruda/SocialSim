@@ -7,7 +7,7 @@
 
 use crate::domains::common::{children, relatives, RELATIONS};
 use crate::domains::interaction::TEMPERAMENT;
-use crate::engine::{Domain, Id, Indicators, Intents, Rng, Tie, World};
+use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, Tie, World};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -85,6 +85,10 @@ impl Domain for Relationships {
                 }
                 let toward = if c.good { 1.0 } else { 0.0 };
                 t.trust += self.set.trust_step * (toward - t.trust);
+                // A victim's trust in whoever hurt them is all but gone.
+                if matches!(c.act, Act::Assault | Act::SexualViolence) && me == c.b {
+                    t.trust *= 0.1;
+                }
                 if seen_breaking {
                     t.trust *= 1.0 - self.set.reputation_loss;
                 }

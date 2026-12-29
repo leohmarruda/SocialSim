@@ -143,25 +143,3 @@ pub fn closeness(world: &World, me: usize, other: usize) -> f64 {
         0.0
     }
 }
-
-/// The sizes of the groups that a symmetric relation joins people into.
-pub fn circles(people: usize, joined: impl Fn(usize) -> Vec<usize>) -> Vec<usize> {
-    let mut seen = vec![false; people];
-    let mut sizes = Vec::new();
-    for start in 0..people {
-        if std::mem::replace(&mut seen[start], true) {
-            continue;
-        }
-        let (mut size, mut next) = (0, vec![start]);
-        while let Some(i) = next.pop() {
-            size += 1;
-            for j in joined(i) {
-                if !std::mem::replace(&mut seen[j], true) {
-                    next.push(j);
-                }
-            }
-        }
-        sizes.push(size);
-    }
-    sizes
-}

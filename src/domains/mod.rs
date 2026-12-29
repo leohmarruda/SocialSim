@@ -22,6 +22,7 @@ mod personality;
 pub mod politics;
 mod relationships;
 mod values;
+mod violence;
 pub mod weather;
 
 use crate::engine::Domain;
@@ -53,6 +54,7 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "industry" => Box::new(industry::Industry::new(read(name, settings)?)),
         "law" => Box::new(law::Law::new(read(name, settings)?)),
         "values" => Box::new(values::Values::new(read(name, settings)?)),
+        "violence" => Box::new(violence::Violence::new(read(name, settings)?)),
         "personality" => Box::new(personality::Personality::new(read(name, settings)?)),
         "motivation" => Box::new(motivation::Motivation::new(read(name, settings)?)),
         "beliefs" => Box::new(beliefs::Beliefs::new(read(name, settings)?)),

@@ -56,7 +56,8 @@
         "last_fertile_age": 42,
         "conceive_per_day": 0.004,
         "pregnancy_days": 270,
-        "non_monogamous_share": 0.05
+        "non_monogamous_share": 0.05,
+        "dating_from_age": 15
       }
     },
     "industry": {
@@ -213,7 +214,9 @@
       "relatives_cousin",
       "relatives_co_parent",
       "ties_with_relatives",
-      "friend_clustering"
+      "friend_clustering",
+      "dating_share",
+      "polycule_years"
     ]
   },
   "replications": 10,

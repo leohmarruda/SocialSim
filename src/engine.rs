@@ -75,6 +75,8 @@ pub struct Tie {
 pub enum Bond {
     Romantic,
     Sexual,
+    /// Adolescents going out. Never sexual.
+    Dating,
 }
 
 /// What two people did together.
@@ -84,6 +86,10 @@ pub enum Act {
     Meet,
     /// Consensual, between adults.
     Sex,
+    /// Physical violence, by the first against the second.
+    Assault,
+    /// By the first against the second, both adults. An event only; nothing is described.
+    SexualViolence,
 }
 
 /// Two people who met, and whether it went well.
@@ -255,6 +261,9 @@ impl Intents {
     }
     pub fn meet(&mut self, a: usize, b: usize, good: bool) {
         self.contacts.push(Contact { a, b, good, act: Act::Meet });
+    }
+    pub fn violence(&mut self, by: usize, against: usize, act: Act) {
+        self.contacts.push(Contact { a: by, b: against, good: false, act });
     }
     pub fn sex(&mut self, a: usize, b: usize) {
         self.contacts.push(Contact { a, b, good: true, act: Act::Sex });

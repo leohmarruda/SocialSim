@@ -6,10 +6,16 @@
 //! yet). Relatives bond only rarely. Romantic bonds end with death; sexual ones may end.
 //! Where the interaction domain models sex, a pregnancy needs it.
 //!
-//! Writes each person's bonds, "partner" (1 + the first romantic partner, or 0) and
+//! Where three or more are joined by such bonds they also form a group relationship of
+//! their own, on top of the pairs: it has a number, a starting day, and meets weekly.
+//!
+//! With "dating_from_age", adolescents close in age may go out. Dating is never sexual,
+//! leads to no pregnancy, and becomes a couple only once both are adults.
+//!
+//! Writes "polycule" (the group's number, or 0) for each person, each person's bonds, "partner" (1 + the first romantic partner, or 0) and
 //! "open_to_many". Every rate here is a guess.
 
-use crate::domains::common::{circles, degree, may_attract};
+use crate::domains::common::{degree, may_attract};
 use crate::engine::{Act, Bond, Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
 
@@ -22,6 +28,13 @@ const CHOOSE: u64 = 102;
 const KIND_OF_BOND: u64 = 103;
 const PART: u64 = 104; // plus 1000 per other person
 const FATHER: u64 = 105;
+const DATE: u64 = 106;
+const DATE_WHOM: u64 = 107;
+const PARTING: u64 = 108; // plus 1000 per other person
+const GROUP_TALK: u64 = 109;
+
+const DATE_PER_DAY: f64 = 0.003;
+const DATING_ENDS_PER_DAY: f64 = 1.0 / 180.0;
 
 const MOST_BONDS: usize = 4;
 const SEEK_PER_DAY: f64 = 0.003;
@@ -39,6 +52,9 @@ pub struct Settings {
     /// Share of people open to several partners.
     #[serde(default = "open_share")]
     non_monogamous_share: f64,
+    /// Age from which adolescents may date; 0 leaves it out.
+    #[serde(default)]
+    dating_from_age: f64,
 }
 
 fn open_share() -> f64 {
@@ -63,6 +79,8 @@ pub struct Demography {
     partner: Id, // published: 1 + the partner's id, or 0
     sex_modelled: Id,
     open: Id,
+    polycule: Id,
+    formed: Vec<u32>, // the day each group began
     life: Vec<Life>,
     births: u32,
     deaths: [u32; 3], // by age or illness, lack of shelter, hunger
@@ -75,13 +93,22 @@ pub struct Demography {
 
 impl Demography {
     pub fn new(set: Settings) -> Self {
-        Demography { set, hunger: 0, sheltered: 0, partner: 0, sex_modelled: 0, open: 0, life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
+        Demography { set, hunger: 0, sheltered: 0, partner: 0, sex_modelled: 0, open: 0, polycule: 0, formed: Vec::new(), life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
     }
 }
 
 impl Life {
     fn partnered(&self) -> bool {
         self.bonds.iter().any(|b| b.1 == Bond::Romantic)
+    }
+
+    fn dating(&self) -> bool {
+        self.bonds.iter().any(|b| b.1 == Bond::Dating)
+    }
+
+    /// Bonds between adults.
+    fn adult_bonds(&self) -> impl Iterator<Item = &(usize, Bond)> {
+        self.bonds.iter().filter(|b| b.1 != Bond::Dating)
     }
 }
 
@@ -99,8 +126,94 @@ impl Demography {
     fn may_add(&self, rng: &Rng, a: usize, b: usize) -> bool {
         [a, b].iter().all(|&i| {
             let held = &self.life[i].bonds;
-            held.len() < MOST_BONDS && self.open_to_many(rng, i) && held.iter().all(|l| self.open_to_many(rng, l.0))
+            !self.life[i].dating() && held.len() < MOST_BONDS && self.open_to_many(rng, i) && held.iter().all(|l| self.open_to_many(rng, l.0))
         }) && !self.life[a].bonds.iter().any(|l| l.0 == b)
+    }
+
+    /// Adolescents going out. Once both are adults the pair becomes a couple, unless one
+    /// of them already has a partner.
+    fn date(&mut self, world: &World, rng: &Rng) {
+        let day = world.day;
+        let from = self.set.dating_from_age;
+        for a in world.living() {
+            let Some(b) = self.life[a].bonds.iter().find(|l| l.1 == Bond::Dating).map(|l| l.0) else { continue };
+            if b < a {
+                continue;
+            }
+            let both_adult = world.age(a) >= 18.0 && world.age(b) >= 18.0;
+            if both_adult || rng.draw(PARTING + 1000 * b as u64, a, day) < DATING_ENDS_PER_DAY {
+                self.life[a].bonds.retain(|l| l.0 != b);
+                self.life[b].bonds.retain(|l| l.0 != a);
+                if both_adult && !self.life[a].partnered() && !self.life[b].partnered() {
+                    self.bond(a, b, Bond::Romantic);
+                }
+            }
+        }
+        if from <= 0.0 {
+            return;
+        }
+        let young = |i: usize| world.age(i) >= from.max(14.0) && world.age(i) < 18.0;
+        let teens: Vec<usize> = world.living().filter(|&i| young(i)).collect();
+        for &a in &teens {
+            if !self.life[a].bonds.is_empty() || rng.draw(DATE, a, day) >= DATE_PER_DAY {
+                continue;
+            }
+            let choice: Vec<usize> = teens
+                .iter()
+                .copied()
+                .filter(|&b| world.people[b].sex != world.people[a].sex && self.life[b].bonds.is_empty())
+                .filter(|&b| (world.age(a) - world.age(b)).abs() <= 2.0 && degree(world, a, b) == 0)
+                .collect();
+            if let Some(&b) = choice.get((rng.draw(DATE_WHOM, a, day) * choice.len() as f64) as usize) {
+                self.bond(a, b, Bond::Dating);
+            }
+        }
+    }
+
+    /// Keeps the group relationships in step with who is bonded to whom. A group keeps
+    /// its number while any of its members carries it on.
+    fn groups(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+        let n = world.people.len();
+        let mut group = vec![0usize; n];
+        let mut taken = Vec::new();
+        for start in world.living() {
+            if group[start] != 0 || self.life[start].adult_bonds().next().is_none() {
+                continue;
+            }
+            let (mut members, mut next) = (vec![start], vec![start]);
+            while let Some(i) = next.pop() {
+                for &(j, _) in self.life[i].adult_bonds() {
+                    if world.people[j].alive && !members.contains(&j) {
+                        members.push(j);
+                        next.push(j);
+                    }
+                }
+            }
+            if members.len() < 3 {
+                continue;
+            }
+            members.sort();
+            let held = members.iter().map(|&m| world.of(self.polycule, m) as usize).find(|&g| g > 0 && !taken.contains(&g));
+            let id = held.unwrap_or_else(|| {
+                self.formed.push(world.day);
+                self.formed.len()
+            });
+            taken.push(id);
+            for (at, &m) in members.iter().enumerate() {
+                group[m] = id;
+                // Once a week each member talks with another, whether or not they are a pair.
+                if world.day % 7 == 0 {
+                    let mut k = (rng.draw(GROUP_TALK, m, world.day) * (members.len() - 1) as f64) as usize;
+                    if k >= at {
+                        k += 1;
+                    }
+                    out.meet(m, members[k], true);
+                }
+            }
+        }
+        for i in world.living() {
+            out.set_person(self.polycule, i, group[i] as f64);
+        }
     }
 
     fn form_bonds(&mut self, world: &World, rng: &Rng) {
@@ -108,10 +221,11 @@ impl Demography {
         let grown = self.set.adult_age.max(18.0);
         let adults: Vec<usize> = world.living().filter(|&i| world.age(i) >= grown).collect();
         let sex = |i: usize| world.people[i].sex;
+        self.date(world, rng);
         // First couples: someone unrelated if there is anyone, else a relative in the rare
         // case that the two are drawn to each other.
         for &w in adults.iter().filter(|&&i| sex(i) == Sex::Female) {
-            if self.life[w].partnered() {
+            if self.life[w].partnered() || self.life[w].dating() {
                 continue;
             }
             let free = |m: usize| sex(m) == Sex::Male && !self.life[m].partnered() && self.life[m].bonds.is_empty();
@@ -170,6 +284,7 @@ impl Domain for Demography {
         self.partner = world.person_value("partner");
         self.sex_modelled = world.city_value("sex_modelled");
         self.open = world.person_value("open_to_many");
+        self.polycule = world.person_value("polycule");
         self.life = vec![Life::default(); world.people.len()];
         Ok(())
     }
@@ -187,6 +302,7 @@ impl Domain for Demography {
             out.set_person(self.open, i, self.open_to_many(rng, i) as u8 as f64);
             out.set_bonds(i, bonds.clone());
         }
+        self.groups(world, rng, out);
         // The dead hold no bonds. The living still see theirs on the day of a death.
         for i in (0..world.people.len()).filter(|&i| !world.people[i].alive && !world.lovers(i).is_empty()) {
             out.set_bonds(i, Vec::new());
@@ -208,14 +324,20 @@ impl Domain for Demography {
             let rested = life.last_birth.is_none_or(|d| day - d >= 365);
             // The chance today, and who the father would be: one of the men concerned.
             let modelled = world.city(self.sex_modelled) > 0.0;
+            let man = |m: usize| world.people[m].sex == Sex::Male && world.age(m) >= 18.0;
             let men: Vec<usize> = if modelled {
                 world.contacts.iter()
-                    .filter(|c| c.act == Act::Sex && (c.a == w || c.b == w))
-                    .map(|c| if c.a == w { c.b } else { c.a })
-                    .filter(|&m| world.people[m].sex == Sex::Male)
+                    .filter_map(|c| match c.act {
+                        Act::Sex if c.a == w => Some(c.b),
+                        Act::Sex if c.b == w => Some(c.a),
+                        // Recorded with the doer first and the victim second.
+                        Act::SexualViolence if c.b == w => Some(c.a),
+                        _ => None,
+                    })
+                    .filter(|&m| man(m))
                     .collect()
             } else {
-                life.bonds.iter().map(|l| l.0).filter(|&m| world.people[m].sex == Sex::Male).collect()
+                life.adult_bonds().map(|l| l.0).filter(|&m| man(m)).collect()
             };
             let chance = if modelled { self.set.conceive_per_act } else { self.set.conceive_per_day };
             let father = men.get((rng.draw(FATHER, w, day) * men.len() as f64) as usize).copied();
@@ -232,7 +354,7 @@ impl Domain for Demography {
         }
         self.couples = women
             .iter()
-            .filter(|&&w| !self.life[w].bonds.is_empty() && world.age(w) <= self.set.last_fertile_age)
+            .filter(|&&w| self.life[w].adult_bonds().next().is_some() && world.age(w) <= self.set.last_fertile_age)
             .count();
         let alive = world.living().count();
         if alive >= self.peak {
@@ -276,15 +398,25 @@ impl Domain for Demography {
         }
         out.push(("fertile_couples".into(), self.couples as f64));
         // Bonds as they stand.
-        let (mut several, mut related) = (0usize, 0usize);
+        let (mut several, mut related, mut dating) = (0usize, 0usize, 0usize);
         for i in world.living() {
-            several += (world.lovers(i).len() >= 2) as usize;
+            several += (world.lovers(i).iter().filter(|l| l.1 != Bond::Dating).count() >= 2) as usize;
+            dating += world.lovers(i).iter().any(|l| l.1 == Bond::Dating) as usize;
             related += world.lovers(i).iter().filter(|l| l.0 > i && degree(world, i, l.0) > 0).count();
         }
-        let groups = circles(world.people.len(), |i| world.lovers(i).iter().map(|l| l.0).filter(|&o| world.people[o].alive).collect());
+        let mut sizes = std::collections::BTreeMap::new();
+        for i in world.living() {
+            let g = world.of(self.polycule, i) as usize;
+            if g > 0 {
+                *sizes.entry(g).or_insert(0usize) += 1;
+            }
+        }
+        let age = |g: &usize| (world.day - self.formed[g - 1]) as f64 / 365.0;
         out.push(("several_partners_share".into(), several as f64 / alive.max(1) as f64));
-        out.push(("polycules".into(), groups.iter().filter(|&&g| g >= 3).count() as f64));
-        out.push(("largest_polycule".into(), groups.iter().copied().filter(|&g| g >= 3).max().unwrap_or(0) as f64));
+        out.push(("dating_share".into(), dating as f64 / alive.max(1) as f64));
+        out.push(("polycules".into(), sizes.len() as f64));
+        out.push(("largest_polycule".into(), sizes.values().copied().max().unwrap_or(0) as f64));
+        out.push(("polycule_years".into(), sizes.keys().map(age).sum::<f64>() / sizes.len().max(1) as f64));
         out.push(("related_couples".into(), related as f64));
         (self.births, self.deaths) = (0, [0; 3]);
     }

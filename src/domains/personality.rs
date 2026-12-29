@@ -18,7 +18,7 @@
 //! 3 neither).
 
 use crate::domains::common::closeness;
-use crate::engine::{Domain, Id, Indicators, Intents, Rng, Sex, World};
+use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
 
 const TRAIT: u64 = 80; // plus 100 per trait
@@ -150,6 +150,15 @@ impl Domain for Personality {
             upset[c.a] += 0.03;
             upset[c.b] += 0.03;
         }
+        // What violence does to the one it is done to.
+        let mut harmed = vec![0.0f64; n];
+        for c in &world.contacts {
+            harmed[c.b] += match c.act {
+                Act::Assault => 0.15,
+                Act::SexualViolence => 0.45,
+                _ => 0.0,
+            };
+        }
         let damage = world.city(self.damage);
         let fade = 0.5f64.powf(1.0 / self.set.trauma_half_life_days);
         // Traits exist from the day after a person appears.
@@ -163,7 +172,7 @@ impl Domain for Personality {
             self.hungry_days[i] = if hungry { self.hungry_days[i] + 1 } else { 0 };
             let loss = dead.iter().map(|&d| closeness(world, i, d)).fold(0.0, f64::max);
 
-            let blow = if hungry { 0.04 } else { 0.0 } + upset[i] + 0.5 * loss + 0.5 * damage + 0.005 * addiction + 0.005 * trauma;
+            let blow = if hungry { 0.04 } else { 0.0 } + upset[i] + 0.5 * loss + 0.5 * damage + 0.005 * addiction + 0.005 * trauma + harmed[i];
             let ties: f64 = world.ties[i].iter().map(|t| t.strength).sum();
             // How they cope: what comes most naturally, chosen once they are stressed.
             let mut coping = of(self.coping) as usize;
@@ -183,7 +192,7 @@ impl Domain for Personality {
             let recovery = self.set.stress_recovery * help * (0.5 + resilient);
             let stress = (was * (1.0 - recovery) + blow * (0.5 + neurotic) * (1.0 - 0.5 * resilient) * (1.0 - was)).clamp(0.0, 1.0);
 
-            let mut hurt = 0.6 * loss + 0.5 * damage;
+            let mut hurt = 0.6 * loss + 0.5 * damage + harmed[i];
             if self.hungry_days[i] > 10 {
                 hurt += 0.01;
             }

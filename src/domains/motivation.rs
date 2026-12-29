@@ -18,7 +18,7 @@
 //! others (-1 to 1).
 
 use crate::domains::common::{closeness, may_attract};
-use crate::engine::{Bond, Domain, Id, Indicators, Intents, Rng, World};
+use crate::engine::{Act, Bond, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
 const ASPIRE: u64 = 90; // plus 100 per aspiration
@@ -247,6 +247,24 @@ impl Domain for Motivation {
 
         // Yesterday's meetings.
         for (at, c) in world.contacts.iter().enumerate() {
+            // Violence is felt by each side in its own way, not as a meeting.
+            if matches!(c.act, Act::Assault | Act::SexualViolence) {
+                let (by, against) = (c.a, c.b);
+                if alive(against) {
+                    let heavy = if c.act == Act::SexualViolence { 1.0 } else { 0.6 };
+                    stir(&mut self.minds, against, FEAR, heavy);
+                    stir(&mut self.minds, against, ANGER, 0.5 * heavy);
+                    stir(&mut self.minds, against, SADNESS, 0.6 * heavy);
+                    self.minds[against].grow(by, HATE, 0.6 * heavy);
+                    self.minds[against].grow(by, DISTRUST, 0.9);
+                    self.minds[against].grow(by, AVERSION, 0.8 * heavy);
+                }
+                if alive(by) {
+                    let conscience = of(self.conscientiousness, by) * (1.0 - of(self.psychopathy, by));
+                    stir(&mut self.minds, by, GUILT, 0.6 * conscience);
+                }
+                continue;
+            }
             for (me, other) in [(c.a, c.b), (c.b, c.a)] {
                 if !alive(me) || !alive(other) {
                     continue;

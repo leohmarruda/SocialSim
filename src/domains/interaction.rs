@@ -6,7 +6,7 @@
 //! it for a pregnancy. A stronger sex drive (from personality) makes it more frequent.
 //! Writes the city value "sex_modelled".
 
-use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
+use crate::engine::{Bond, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
 /// Each person's lasting temperament, from 0 to 1.
@@ -71,8 +71,8 @@ impl Domain for Interaction {
             // A drive never set counts as average.
             let drive = |i: usize| Some(world.of(self.drive, i)).filter(|&d| d > 0.0).unwrap_or(0.5);
             for a in world.living() {
-                for &(b, _) in world.lovers(a) {
-                    if b < a || !world.people[b].alive || world.age(a) < 18.0 || world.age(b) < 18.0 {
+                for &(b, bond) in world.lovers(a) {
+                    if bond == Bond::Dating || b < a || !world.people[b].alive || world.age(a) < 18.0 || world.age(b) < 18.0 {
                         continue;
                     }
                     // Someone with several lovers divides their time.
