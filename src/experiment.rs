@@ -105,9 +105,6 @@ impl Experiment {
         if self.replications == 0 || self.indicators.every_days == 0 {
             return Err("'replications' and 'every_days' must be at least 1".into());
         }
-        if let Some((name, d)) = self.domains.iter().find(|(_, d)| d.level != 1) {
-            return Err(format!("domain '{name}' has no level {}; only level 1 exists so far", d.level));
-        }
         for v in &self.variables {
             let known = v.path.split_once('.').is_some_and(|(d, p)| {
                 self.domains.get(d).is_some_and(|c| c.parameters.get(p).is_some())
@@ -172,7 +169,7 @@ impl Experiment {
 
         let mut list = Vec::new();
         for (name, choice) in &self.settings(condition) {
-            list.push(domains::build(name, &choice.parameters)?);
+            list.push(domains::build(name, choice.level, &choice.parameters)?);
         }
         if reverse {
             list.reverse();

@@ -2,6 +2,7 @@
 
 mod demography;
 mod ecology;
+mod ecology_detailed;
 mod food;
 mod housing;
 mod industry;
@@ -12,9 +13,15 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 /// Makes a domain from its name and its part of the experiment file.
-pub fn build(name: &str, settings: &Value) -> Result<Box<dyn Domain>, String> {
+pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>, String> {
     fn read<T: DeserializeOwned>(name: &str, v: &Value) -> Result<T, String> {
         serde_json::from_value(v.clone()).map_err(|e| format!("domain '{name}': {e}"))
+    }
+    if level != 1 {
+        return match (name, level) {
+            ("ecology", 2) => Ok(Box::new(ecology_detailed::DetailedEcology::new(read(name, settings)?))),
+            _ => Err(format!("domain '{name}' has no level {level}")),
+        };
     }
     Ok(match name {
         "demography" => Box::new(demography::Demography::new(read(name, settings)?)),

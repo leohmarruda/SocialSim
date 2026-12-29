@@ -1,0 +1,108 @@
+{
+  "name": "fishing-rules-ecology2",
+  "description": "The fishing rules again, with breeding, seasons, good and bad years and scarcer catches.",
+  "prompt": "Which fishing rule lets the community last?",
+  "base_city": "cities/minimal-lake.json",
+  "domains": {
+    "ecology": {
+      "level": 2,
+      "parameters": {
+        "fish": {
+          "birth_rate": 0.025,
+          "death_rate": 0.002,
+          "capacity": 20000,
+          "maturation_days": 180,
+          "season_strength": 0.8,
+          "year_noise": 0.4,
+          "mate_limit": 500,
+          "full_catch_above": 4000
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 500
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270,
+        "newcomers_per_year": 0.2
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": null,
+        "closed_below": 0
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "industry.daily_quota",
+      "values": [
+        null,
+        10,
+        15,
+        20,
+        25,
+        30
+      ]
+    },
+    {
+      "path": "industry.closed_below",
+      "values": [
+        0,
+        4000
+      ]
+    }
+  ],
+  "time": {
+    "years": 100,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "births",
+      "deaths",
+      "houses",
+      "fish_left",
+      "wood_left",
+      "days_hungry",
+      "fish_caught_per_day",
+      "fish_young"
+    ]
+  },
+  "replications": 100,
+  "seed": 1
+}

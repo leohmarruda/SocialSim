@@ -24,13 +24,14 @@ pub struct Industry {
     wood: Id,
     food_days: Id,
     wood_wanted: Id,
+    availability: Id, // share of a full catch that the ecology allows
     caught: f64,
     days: u64,
 }
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, wood_wanted: 0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, wood_wanted: 0, availability: 0, caught: 0.0, days: 0 }
     }
 }
 
@@ -40,6 +41,7 @@ impl Domain for Industry {
         self.wood = world.id("wood")?;
         self.food_days = world.city_value("food_days");
         self.wood_wanted = world.city_value("wood_wanted");
+        self.availability = world.city_value("fish_availability");
         Ok(())
     }
 
@@ -51,7 +53,8 @@ impl Domain for Industry {
         for i in adults {
             if fishing {
                 if rng.draw(LUCK_STREAM, i, world.day) < self.set.luck {
-                    out.claim(self.fish, i, self.set.fish_per_day.min(share));
+                    let reach = self.set.fish_per_day * world.city(self.availability);
+                    out.claim(self.fish, i, reach.min(share));
                 }
             } else if world.city(self.wood_wanted) > 0.0 {
                 out.claim(self.wood, i, self.set.wood_per_day);

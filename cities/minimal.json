@@ -4,5 +4,5 @@
     "fish": { "initial": 1000, "sharing": "proportional" },
     "wood": { "initial": 500, "sharing": "proportional" }
   },
-  "values": { "houses": 1 }
+  "values": { "houses": 1, "fish_availability": 1 }
 }
