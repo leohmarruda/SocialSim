@@ -43,7 +43,7 @@ Trust lives in relationships only. See "Less is more" in spec.md before adding a
 
 ## Simple modules added 2026-12-29 (all grade 0)
 
-health, economy (accounts only), movement, energy, culture (festivals), memory, buildings,
+health, economy (accounts only), movement, energy, culture_and_arts (festivals), memory, buildings,
 customs (two voted rules); gossip and quarrels in interaction; `disasters.response_effect`.
 Each file lists what it leaves out. `innovation.rs` is a stub for a later module.
 `experiments/whole.json` runs them together.

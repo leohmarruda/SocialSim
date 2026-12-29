@@ -12,7 +12,7 @@ mod health;
 mod energy;
 mod economy;
 mod customs;
-mod culture;
+mod culture_and_arts;
 mod buildings;
 mod common;
 mod demography;
@@ -103,7 +103,7 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "motivation" => Box::new(motivation_simple::SimpleMotivation::new(read(name, settings)?)),
         "migration" => Box::new(migration::Migration::new(read(name, settings)?)),
         "buildings" => Box::new(buildings::Buildings::new(read(name, settings)?)),
-        "culture" => Box::new(culture::Culture::new(read(name, settings)?)),
+        "culture_and_arts" => Box::new(culture_and_arts::CultureAndArts::new(read(name, settings)?)),
         "customs" => Box::new(customs::Customs::new(read(name, settings)?)),
         "economy" => Box::new(economy::Economy::new(read(name, settings)?)),
         "energy" => Box::new(energy::Energy::new(read(name, settings)?)),

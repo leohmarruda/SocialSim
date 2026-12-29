@@ -1,4 +1,4 @@
-//! Culture, level 1: festivals. Every so often, if there is food in the larder, those who
+//! Culture and arts, level 1: festivals. Every so often, if there is food in the larder, those who
 //! are well gather, and each meets others they might not otherwise. A hall helps them
 //! get along.
 //!
@@ -17,7 +17,7 @@ pub struct Settings {
     food_days_needed: f64, // no festival while the larder holds less
 }
 
-pub struct Culture {
+pub struct CultureAndArts {
     set: Settings,
     food_days: Id,
     hall: Id,
@@ -25,16 +25,16 @@ pub struct Culture {
     held: u32,
 }
 
-impl Culture {
+impl CultureAndArts {
     pub fn new(set: Settings) -> Self {
-        Culture { set, food_days: 0, hall: 0, sick: 0, held: 0 }
+        CultureAndArts { set, food_days: 0, hall: 0, sick: 0, held: 0 }
     }
 }
 
-impl Domain for Culture {
+impl Domain for CultureAndArts {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         if self.set.every_days == 0 {
-            return Err("culture: festivals are at least a day apart".into());
+            return Err("culture_and_arts: festivals are at least a day apart".into());
         }
         self.food_days = world.reads("food_days");
         self.hall = world.reads("hall");

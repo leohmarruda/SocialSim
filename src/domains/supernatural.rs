@@ -1,12 +1,11 @@
-//! Supernatural, fantasy and fiction, a stub.
+//! Supernatural, fantasy and fiction, a stub: dynamics that actually operate in the
+//! simulated world although they do not in ours, such as magic, gods that act, spirits,
+//! creatures and invented laws of nature.
 //!
-//! Two different things, to be kept apart:
-//! - stories, myths, rumours of spirits and invented worlds that people know are fiction
-//!   or hold to be true, which change what they do though nothing supernatural happens;
-//! - worlds where the supernatural is real within the run (magic, gods, creatures), for
-//!   fiction and thought experiments. A run that uses this says so in its results, and
-//!   nothing from it counts as evidence about real communities.
+//! What people believe or tell each other about such things is not here: faith and
+//! ideology are in `beliefs`, stories and art in `culture_and_arts`.
 //!
-//! Borders: faith and ideology are in `beliefs`; art and festivals in `culture`.
+//! A run that uses this says so in its results, and nothing from it counts as evidence
+//! about real communities.
 //!
 //! Nothing here is run or registered yet.

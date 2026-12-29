@@ -250,7 +250,7 @@
         "wind_per_speed": 0.0
       }
     },
-    "culture": {
+    "culture_and_arts": {
       "level": 1,
       "parameters": {
         "every_days": 90,
