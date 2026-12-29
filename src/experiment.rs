@@ -1,0 +1,205 @@
+//! The experiment file, and one replication of it.
+
+use crate::domains;
+use crate::engine::{self, step, Indicators, Quantity, Rng, Sex, Sharing, World};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct Experiment {
+    pub name: String,
+    pub description: String,
+    pub prompt: String, // recorded, never run
+    pub base_city: String,
+    pub domains: BTreeMap<String, DomainChoice>,
+    pub variables: Vec<Variable>,
+    pub time: Time,
+    pub indicators: Record,
+    pub replications: u64,
+    pub seed: u64,
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct DomainChoice {
+    level: u8,
+    parameters: Value,
+}
+
+/// A parameter, written "domain.parameter", and the values to try.
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct Variable {
+    path: String,
+    values: Vec<Value>,
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct Time {
+    years: u32,
+    stop_when: Vec<Stop>,
+}
+
+#[derive(Deserialize, Serialize, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+enum Stop {
+    Extinct,
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct Record {
+    every_days: u32,
+    record: Vec<String>,
+}
+
+/// The starting population and territory.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct City {
+    people: Vec<Founder>,
+    quantities: BTreeMap<String, Start>,
+    #[serde(default)]
+    values: BTreeMap<String, f64>, // starting city values, such as the number of houses
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Founder {
+    sex: Sex,
+    age: f64,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Start {
+    initial: f64,
+    sharing: Sharing,
+}
+
+/// One combination of variable values.
+pub type Condition = BTreeMap<String, Value>;
+
+#[derive(Serialize)]
+pub struct End {
+    pub day: u32,
+    pub reason: &'static str, // "time" or a stop condition
+}
+
+#[derive(Serialize)]
+pub struct Run {
+    pub end: End,
+    /// The day of each entry in the series.
+    pub day: Vec<u32>,
+    pub indicators: BTreeMap<String, Vec<f64>>,
+}
+
+impl Experiment {
+    pub fn check(&self) -> Result<(), String> {
+        if self.name.is_empty() || !self.name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+            return Err("'name' may only hold letters, digits, '-' and '_'".into());
+        }
+        if self.replications == 0 || self.indicators.every_days == 0 {
+            return Err("'replications' and 'every_days' must be at least 1".into());
+        }
+        if let Some((name, d)) = self.domains.iter().find(|(_, d)| d.level != 1) {
+            return Err(format!("domain '{name}' has no level {}; only level 1 exists so far", d.level));
+        }
+        for v in &self.variables {
+            let known = v.path.split_once('.').is_some_and(|(d, p)| {
+                self.domains.get(d).is_some_and(|c| c.parameters.get(p).is_some())
+            });
+            if !known || v.values.is_empty() {
+                return Err(format!("variable '{}' needs values and must name a listed parameter", v.path));
+            }
+        }
+        Ok(())
+    }
+
+    /// Every combination of the variables' values.
+    pub fn conditions(&self) -> Vec<Condition> {
+        self.variables.iter().fold(vec![Condition::new()], |so_far, v| {
+            so_far
+                .iter()
+                .flat_map(|c| {
+                    v.values.iter().map(|value| {
+                        let mut c = c.clone();
+                        c.insert(v.path.clone(), value.clone());
+                        c
+                    })
+                })
+                .collect()
+        })
+    }
+
+    /// The domain settings with the condition's values put in.
+    pub fn settings(&self, condition: &Condition) -> BTreeMap<String, DomainChoice> {
+        let mut domains = self.domains.clone();
+        for (path, value) in condition {
+            let (d, p) = path.split_once('.').expect("checked");
+            domains.get_mut(d).expect("checked").parameters[p] = value.clone();
+        }
+        domains
+    }
+
+    pub fn run(&self, city: &City, condition: &Condition, seed: u64, reverse: bool) -> Result<Run, String> {
+        let quantities = city
+            .quantities
+            .iter()
+            .map(|(name, q)| Quantity { name: name.clone(), stock: q.initial, sharing: q.sharing, received: Vec::new() })
+            .collect();
+        let mut world = World::new(quantities);
+        for p in &city.people {
+            world.add_person(p.sex, p.age, None);
+        }
+        let mut start = engine::Intents::default();
+        for (name, &to) in &city.values {
+            let id = world.city_value(name);
+            start.set_city(id, to);
+        }
+        engine::settle_start(&mut world, start);
+
+        let mut list = Vec::new();
+        for (name, choice) in &self.settings(condition) {
+            list.push(domains::build(name, &choice.parameters)?);
+        }
+        if reverse {
+            list.reverse();
+        }
+        for d in &mut list {
+            d.init(&mut world)?;
+        }
+
+        let rng = Rng(seed);
+        let last = 365 * self.time.years;
+        let mut run = Run { end: End { day: last, reason: "time" }, day: Vec::new(), indicators: BTreeMap::new() };
+        while world.day < last {
+            step(&mut world, &mut list, &rng);
+            let extinct = self.time.stop_when.iter().any(|s| matches!(s, Stop::Extinct))
+                && world.living().next().is_none();
+            if extinct {
+                run.end = End { day: world.day, reason: "extinct" };
+            }
+            if extinct || world.day == last || world.day % self.indicators.every_days == 0 {
+                let mut now = Indicators::new();
+                for d in &mut list {
+                    d.report(&world, &mut now);
+                }
+                run.day.push(world.day);
+                for wanted in &self.indicators.record {
+                    let Some((_, value)) = now.iter().find(|i| i.0 == *wanted) else {
+                        return Err(format!("no domain reports the indicator '{wanted}'"));
+                    };
+                    run.indicators.entry(wanted.clone()).or_default().push(*value);
+                }
+            }
+            if extinct {
+                break;
+            }
+        }
+        Ok(run)
+    }
+}

@@ -1,0 +1,236 @@
+//! The stable part: time, the register of people, shared quantities and values,
+//! randomness and the settling of claims. It knows nothing about what they mean.
+
+use serde::{Deserialize, Serialize};
+
+/// How competing claims on a quantity are settled. Chosen per quantity by the city.
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sharing {
+    /// If claims exceed the stock, everyone gets the same fraction of what they asked.
+    Proportional,
+    /// Claims are filled in full, in a new random order each day, until nothing is left.
+    RandomOrder,
+}
+
+#[derive(Clone, Copy, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sex {
+    Female,
+    Male,
+}
+
+/// Who exists. An id is never reused.
+pub struct Person {
+    pub sex: Sex,
+    born: i64, // day, negative if before the run
+    pub parents: Option<(usize, usize)>,
+    pub alive: bool,
+}
+
+pub type Id = usize;
+
+pub struct Quantity {
+    pub name: String,
+    pub stock: f64,
+    pub sharing: Sharing,
+    /// What each person was granted yesterday, visible to everyone.
+    pub received: Vec<f64>,
+}
+
+/// A named number that one domain writes and any domain may read.
+struct Value {
+    name: String,
+    data: Vec<f64>, // one per person, or a single one for the city
+    per_person: bool,
+}
+
+pub struct World {
+    pub day: u32,
+    pub people: Vec<Person>,
+    pub quantities: Vec<Quantity>,
+    values: Vec<Value>,
+}
+
+impl World {
+    pub fn new(quantities: Vec<Quantity>) -> Self {
+        World { day: 0, people: Vec::new(), quantities, values: Vec::new() }
+    }
+
+    pub fn id(&self, name: &str) -> Result<Id, String> {
+        self.quantities
+            .iter()
+            .position(|q| q.name == name)
+            .ok_or_else(|| format!("the city has no quantity '{name}'"))
+    }
+
+    /// The id of a value about each person, creating it at zero if it is new.
+    pub fn person_value(&mut self, name: &str) -> Id {
+        self.value(name, true)
+    }
+
+    /// The id of a value about the whole city, creating it at zero if it is new.
+    pub fn city_value(&mut self, name: &str) -> Id {
+        self.value(name, false)
+    }
+
+    fn value(&mut self, name: &str, per_person: bool) -> Id {
+        if let Some(i) = self.values.iter().position(|v| v.name == name) {
+            return i;
+        }
+        let data = vec![0.0; if per_person { self.people.len() } else { 1 }];
+        self.values.push(Value { name: name.into(), data, per_person });
+        self.values.len() - 1
+    }
+
+    pub fn of(&self, value: Id, person: usize) -> f64 {
+        self.values[value].data[person]
+    }
+
+    pub fn city(&self, value: Id) -> f64 {
+        self.values[value].data[0]
+    }
+
+    /// Age in years.
+    pub fn age(&self, person: usize) -> f64 {
+        (self.day as i64 - self.people[person].born) as f64 / 365.0
+    }
+
+    pub fn living(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.people.len()).filter(|&i| self.people[i].alive)
+    }
+
+    /// Adds a person of the given age in years.
+    pub fn add_person(&mut self, sex: Sex, age: f64, parents: Option<(usize, usize)>) {
+        let born = self.day as i64 - (age * 365.0) as i64;
+        self.people.push(Person { sex, born, parents, alive: true });
+        for q in &mut self.quantities {
+            q.received.push(0.0);
+        }
+        for v in self.values.iter_mut().filter(|v| v.per_person) {
+            v.data.push(0.0);
+        }
+    }
+}
+
+/// What domains ask for. Nothing changes until the engine settles it.
+#[derive(Default)]
+pub struct Intents {
+    claims: Vec<(Id, usize, f64)>,
+    additions: Vec<(Id, f64)>,
+    writes: Vec<(Id, usize, f64)>,
+    joining: Vec<(Sex, f64, Option<(usize, usize)>)>,
+    deaths: Vec<usize>,
+}
+
+impl Intents {
+    pub fn claim(&mut self, quantity: Id, person: usize, amount: f64) {
+        self.claims.push((quantity, person, amount));
+    }
+    pub fn add(&mut self, quantity: Id, amount: f64) {
+        self.additions.push((quantity, amount));
+    }
+    pub fn set_person(&mut self, value: Id, person: usize, to: f64) {
+        self.writes.push((value, person, to));
+    }
+    pub fn set_city(&mut self, value: Id, to: f64) {
+        self.writes.push((value, 0, to));
+    }
+    /// A birth (age 0, with parents) or an arrival from outside.
+    pub fn join(&mut self, sex: Sex, age: f64, parents: Option<(usize, usize)>) {
+        self.joining.push((sex, age, parents));
+    }
+    pub fn die(&mut self, person: usize) {
+        self.deaths.push(person);
+    }
+}
+
+pub type Indicators = Vec<(String, f64)>;
+
+/// The contract every domain follows.
+pub trait Domain {
+    /// Look up the shared quantities and values it uses.
+    fn init(&mut self, world: &mut World) -> Result<(), String>;
+    /// Read the shared state and ask for changes.
+    fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents);
+    /// Update private state from what happened.
+    fn apply(&mut self, _world: &World) {}
+    /// Indicators now. Counts and shares cover the time since the previous report.
+    fn report(&mut self, _world: &World, _out: &mut Indicators) {}
+}
+
+/// A number in [0, 1) that depends only on (seed, stream, person, day), so the
+/// order in which domains run cannot change it.
+pub struct Rng(pub u64);
+
+/// Stream used by the engine. Domains use their own, from 1 up.
+const SHARING_STREAM: u64 = 0;
+
+impl Rng {
+    pub fn draw(&self, stream: u64, person: usize, day: u32) -> f64 {
+        fn mix(x: u64) -> u64 {
+            let mut x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            x ^ (x >> 31)
+        }
+        // The seed is scrambled first, so neighbouring seeds share nothing.
+        let mut x = mix(self.0);
+        for v in [stream, person as u64, day as u64] {
+            x = mix(x.wrapping_add(v));
+        }
+        (x >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// Sets the city's starting values before the first day.
+pub fn settle_start(world: &mut World, intents: Intents) {
+    for (value, person, to) in intents.writes {
+        world.values[value].data[person] = to;
+    }
+}
+
+/// One day: every domain proposes from the same view, the engine settles, then every domain updates.
+pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
+    let mut intents = Intents::default();
+    for d in domains.iter_mut() {
+        d.propose(world, rng, &mut intents);
+    }
+    let day = world.day;
+    for (id, q) in world.quantities.iter_mut().enumerate() {
+        let mut claims: Vec<(usize, f64)> =
+            intents.claims.iter().filter(|c| c.0 == id).map(|c| (c.1, c.2)).collect();
+        let asked: f64 = claims.iter().map(|c| c.1).sum();
+        let fraction = match q.sharing {
+            Sharing::Proportional if asked > q.stock => q.stock / asked,
+            _ => 1.0,
+        };
+        if let Sharing::RandomOrder = q.sharing {
+            claims.sort_by(|a, b| {
+                rng.draw(SHARING_STREAM, a.0, day).total_cmp(&rng.draw(SHARING_STREAM, b.0, day))
+            });
+        }
+        q.received.fill(0.0);
+        let mut left = q.stock;
+        for (person, amount) in claims {
+            let granted = (amount * fraction).min(left);
+            q.received[person] += granted;
+            left -= granted;
+        }
+        let added: f64 = intents.additions.iter().filter(|a| a.0 == id).map(|a| a.1).sum();
+        q.stock = (left + added).max(0.0);
+    }
+    for (value, person, to) in intents.writes {
+        world.values[value].data[person] = to;
+    }
+    for person in intents.deaths {
+        world.people[person].alive = false;
+    }
+    world.day += 1;
+    for (sex, age, parents) in intents.joining {
+        world.add_person(sex, age, parents);
+    }
+    for d in domains.iter_mut() {
+        d.apply(world);
+    }
+}

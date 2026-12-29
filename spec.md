@@ -1,0 +1,126 @@
+# LiveTownSim: plan
+
+Status: draft, 2026-12-29. Items marked **[proposed]** were suggested by Claude and are not yet decided.
+
+## Purpose
+A fast, headless simulation of a community, for experiments on social, economic, political, moral and ecological behaviour. First for the author's own exploration; possibly academic work or a product later.
+
+## Decided
+- **First question:** what is required for a sustainable community?
+- **Size:** 10,000 citizens over 50 simulated years.
+- **Workflow:** prompt, setup, default city, complexity level per domain, parameters, replications, indicators.
+- **Core language:** Rust **[proposed]**. Python for experiments; a separate replay viewer, secondary.
+
+## What "sustainable" means [proposed]
+A community is sustainable over the run if it stays within limits on each of these, without outside rescue. They are reported separately, not merged into one score.
+
+| Dimension | Example indicators |
+|---|---|
+| People | Population trend, age structure, net migration |
+| Material | Share of people with unmet basic needs, wealth and income inequality |
+| Ecological | Resource stocks, regrowth compared with harvest |
+| Social | Isolation, cooperation rate, conflict |
+| Institutional | Trust, rule compliance, turnover without breakdown |
+| Wellbeing | Health, life satisfaction |
+
+Thresholds are set before an experiment runs, and are part of its definition.
+
+A first testable form of the question: **which rules and social conditions let a community share a renewable resource without exhausting it?** Ostrom's design principles for commons institutions give hypotheses to switch on and off.
+
+## Experiment workflow
+1. **Prompt:** the question in plain words. A language model may draft the experiment file from it; the author reviews it.
+2. **Setup:** duration, time resolution, what is varied, and the thresholds.
+3. **Default city:** a named, versioned starting population and territory.
+4. **Complexity:** a level for each domain.
+5. **Parameters:** values or ranges, each with its source or marked as a guess.
+6. **Replications:** seeds. The same seeds are used across conditions, so differences come from the conditions.
+7. **Indicators:** what is recorded, how often.
+
+The experiment file, not the prompt, is what runs. It is stored with the results and the code version.
+
+Experiments are JSON files in `experiments/`. Each execution writes a new folder, `results/<name>/<time>/`, with `results.json` (the whole experiment, the city, the code version, and mean, spread and range per condition over time) and `runs/<id>.json` (parameters, variable values, seed, end and series of one run). Summaries cover the runs still going on each day, and `runs_going` says how many that is.
+
+## Complexity levels [proposed]
+- **0:** off, or held constant.
+- **1:** simple rules with few parameters.
+- **2:** individual differences, memory and adaptation.
+
+A level is a separate implementation behind the same interface. A level is added only when an experiment needs it.
+
+## Design
+- **Time:** a calendar with scheduled events; each domain updates at its own rate.
+- **Agents:** stored as flat arrays: needs, traits, values, beliefs, memory, resources.
+- **Network:** layers for family, friendship, work and trade.
+- **Institutions:** entities with members, rules and money.
+- **Domains:** read shared state and emit events; they do not call or wrap each other.
+- **Randomness:** separate streams per domain and agent, so results repeat at any thread count.
+- **Language models:** not used inside runs at first.
+- **Output:** indicators always; detailed events only when asked for, because of their size.
+
+## Engine contract
+**Decided:** the engine stays stable. Domain modules may differ in variables and equations, but the way they are called and interact is fixed and predictable. The details below are **[proposed]**.
+
+**The engine owns** the calendar and scheduler, agent identity, the shared state, the network, randomness, the rules for resolving conflicts, and output. It knows nothing about any particular domain.
+
+**Every domain, at every level, does the same things:**
+
+| Step | What the domain does |
+|---|---|
+| Declare | Its name and level, how often it runs, what shared state it reads and writes, its events, parameters and indicators |
+| Initialise | Builds its private state from the default city and its own random stream |
+| Propose | Reads a frozen view of the shared state and submits intended changes |
+| Apply | Updates its private state from the outcome |
+| Report | Returns its indicators |
+
+**One cycle:** the scheduler picks the domains that are due; all of them propose from the same view; the engine resolves and applies the changes in a fixed order; the outcomes are sent back.
+
+**Rules**
+- A domain never calls, imports or wraps another domain.
+- Shared state changes only through the engine. Private state is invisible to other domains.
+- Domains affect each other only through shared quantities and events, which have fixed names, units and ranges.
+- Competing claims on a quantity are settled by the engine with a general rule (proportional or random order). The experiment file chooses the rule for each quantity, so the engine never knows what is being divided.
+- All levels of a domain provide the same shared quantities and events. Level 0 provides them as constants.
+
+```rust
+trait Domain {
+    fn manifest(&self) -> Manifest;
+    fn init(&mut self, city: &City, rng: &mut Streams);
+    fn propose(&mut self, now: Time, world: &WorldView, rng: &mut Streams, out: &mut Intents);
+    fn apply(&mut self, outcomes: &Outcomes);
+    fn report(&self, out: &mut Indicators);
+}
+```
+
+**Keeping it stable**
+- The shared vocabulary is small, versioned and recorded with every result.
+- One set of contract tests runs against every level of every domain.
+- A change to the engine needs a written reason; adding a domain or level should need none.
+
+**The cost:** changes take effect in the next cycle, not instantly, and a new interaction between domains needs a new shared quantity or event. The shared vocabulary is therefore the hardest part to get right. It is designed in phase 0 and tried with two or three domains in phase 2 before being frozen.
+
+## Performance
+10,000 citizens over 50 years is about 180 million citizen-days. At 10 events per citizen-day that is 1.8 billion events per run; at 100 it is 18 billion. At an assumed 1 to 5 million events per second on one core, a run takes 6 minutes to 5 hours. **Nothing here is measured.** The number of events per citizen-day is the main thing to keep low, and phase 1 measures it.
+
+## Phases [proposed]
+| | Build | Done when |
+|---|---|---|
+| 0 | Model description (ODD format), indicators and thresholds | It is clear what result would show the model wrong |
+| 1 | Core: agents, scheduler, randomness, experiment file, output | 10,000 idle-rule agents run 50 years, repeat exactly, and speed is measured |
+| 2 | Demography, needs, one renewable resource | A community can both persist and collapse, for understandable reasons |
+| 3 | Relationships | Few close ties, many weak ones; like befriends like |
+| 4 | Morals, norms, simple institutions | Cooperation fades without sanctions, as in experiments. **First real experiment** |
+| 5 | Economy | Wealth more unequal than income |
+| 6 | Politics | Rules can be changed by the people they bind |
+| 7 | Culture and generations | Norms pass on and drift |
+
+## Checking the model [proposed]
+- Before new mechanisms, reproduce the behaviour of a published commons model.
+- Vary parameters to find which ones the conclusions depend on.
+- A result that holds only for one set of guessed values is reported as such.
+- Without comparison to real data, results are statements about the model, not about real communities.
+
+## Open
+1. Which shared resource comes first: fishery, water, farmland or forest?
+2. May people enter and leave the community?
+3. Is collapse of one dimension enough to count as unsustainable?
+4. Licence and repository visibility.

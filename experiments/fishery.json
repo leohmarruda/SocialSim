@@ -1,0 +1,18 @@
+{
+  "name": "fishery",
+  "description": "Two people share one pond. Which behaviour lets the fish and both of them last?",
+  "prompt": "Which behaviour lets two people share a fishery?",
+  "base_city": "cities/pond.json",
+  "domains": {
+    "ecology": { "level": 1, "parameters": { "fish": { "rate": 0.12, "capacity": 100 } } },
+    "people": {
+      "level": 1,
+      "parameters": { "behaviour": "restraint", "little": 1.5, "much": 3, "meal": 1, "store": 5, "luck": 0.8 }
+    }
+  },
+  "variables": [ { "path": "people.behaviour", "values": ["restraint", "reciprocal", "greedy"] } ],
+  "time": { "years": 50, "stop_when": [] },
+  "indicators": { "every_days": 365, "record": ["fish_left", "days_hungry", "collapsed"] },
+  "replications": 100,
+  "seed": 1
+}
