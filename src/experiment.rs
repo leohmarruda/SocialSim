@@ -1,6 +1,6 @@
 //! The experiment file, and one replication of it.
 
-use crate::domains::{self, disasters::Disasters, weather::{Climate, Weather}};
+use crate::domains::{self, disasters::Disasters, politics::Politics, weather::{Climate, Weather}};
 use crate::engine::{self, step, Indicators, Quantity, Rng, Sex, Sharing, World};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -223,9 +223,12 @@ impl Experiment {
         let mut list: Vec<Box<dyn engine::Domain>> = Vec::new();
         let mut climate = serde_json::to_value(city.climate).map_err(|e| e.to_string())?;
         let mut harm = false;
+        let mut politics = Value::Object(Default::default());
         for (name, choice) in &self.settings(condition) {
             if name == "disasters" {
                 harm = choice.parameters["harm"].as_bool().ok_or("disasters needs \"harm\": true or false")?;
+            } else if name == "politics" {
+                politics = choice.parameters.clone();
             } else if name == "weather" {
                 // An experiment may change parts of the city's climate.
                 for (key, value) in choice.parameters.as_object().ok_or("weather parameters must be an object")? {
@@ -239,6 +242,8 @@ impl Experiment {
         let climate = serde_json::from_value(climate).map_err(|e| format!("weather: {e}"))?;
         list.push(Box::new(Weather::new(climate, self.ignore_events_below)));
         list.push(Box::new(Disasters::new(climate, harm, self.ignore_events_below)));
+        let politics = serde_json::from_value(politics).map_err(|e| format!("politics: {e}"))?;
+        list.push(Box::new(Politics::new(politics)));
         if reverse {
             list.reverse();
         }

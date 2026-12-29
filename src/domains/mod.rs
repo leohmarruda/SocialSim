@@ -9,11 +9,13 @@ mod food_household;
 mod household;
 mod housing;
 mod industry;
+mod institutions;
 mod interaction;
 mod law;
 mod migration;
 mod morals;
 mod people;
+pub mod politics;
 mod relationships;
 pub mod weather;
 
@@ -41,6 +43,7 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "food" => Box::new(food::Food::new(read(name, settings)?)),
         "housing" => Box::new(housing::Housing::new(read(name, settings)?)),
         "household" => Box::new(household::Household::new(read(name, settings)?)),
+        "institutions" => Box::new(institutions::Institutions::new(read(name, settings)?)),
         "industry" => Box::new(industry::Industry::new(read(name, settings)?)),
         "law" => Box::new(law::Law::new(read(name, settings)?)),
         "morals" => Box::new(morals::Morals::new(read(name, settings)?)),

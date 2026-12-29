@@ -51,6 +51,7 @@ pub struct Law {
     set: Settings,
     enforce_only: bool,
     certainty: Id,
+    detection_now: Id, // set by politics when it governs; 0 leaves the setting
     severity: Id,
     fish: Id,
     hunger: Id,
@@ -66,7 +67,7 @@ pub struct Law {
 impl Law {
     pub fn new(set: Settings) -> Self {
         let (offences_by, trips, offences, bans) = (Vec::new(), 0, 0, 0);
-        Law { set, enforce_only: false, certainty: 0, severity: 0, fish: 0, hunger: 0, share: 0, cheats: 0, banned_until: 0, offences_by, trips, offences, bans }
+        Law { set, enforce_only: false, certainty: 0, detection_now: 0, severity: 0, fish: 0, hunger: 0, share: 0, cheats: 0, banned_until: 0, offences_by, trips, offences, bans }
     }
 }
 
@@ -93,6 +94,7 @@ impl Domain for Law {
         self.share = world.city_value("fish_share");
         self.cheats = world.person_value("cheats");
         self.banned_until = world.person_value("banned_until");
+        self.detection_now = world.city_value("detection_now");
         if self.enforce_only {
             self.certainty = world.city_value("sanction_certainty");
             self.severity = world.city_value("sanction_severity_days");
@@ -103,6 +105,7 @@ impl Domain for Law {
     fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
         self.offences_by.resize(world.people.len(), Vec::new());
         let share = world.city(self.share);
+        let detection = Some(world.city(self.detection_now)).filter(|&d| d > 0.0).unwrap_or(self.set.detection);
         let caught = &world.quantities[self.fish].received;
         // Yesterday's trips: who took more than their share, and who was noticed.
         let (mut trips, mut over) = (0u64, 0u64);
@@ -110,7 +113,7 @@ impl Domain for Law {
             trips += 1;
             if share > 0.0 && caught[i] > share + 1e-9 {
                 over += 1;
-                let punish = self.set.penalty != Penalty::None && rng.draw(CAUGHT, i, world.day) < self.set.detection;
+                let punish = self.set.penalty != Penalty::None && rng.draw(CAUGHT, i, world.day) < detection;
                 if punish {
                     let past = &mut self.offences_by[i];
                     past.retain(|&d| world.day - d < self.set.forget_days);
@@ -126,13 +129,13 @@ impl Domain for Law {
 
         if self.enforce_only {
             let punishes = self.set.penalty != Penalty::None;
-            out.set_city(self.certainty, if punishes { self.set.detection } else { 0.0 });
+            out.set_city(self.certainty, if punishes { detection } else { 0.0 });
             out.set_city(self.severity, if punishes { self.set.ban_days } else { 0.0 });
             return;
         }
         // Who means to break the quota today.
         let seen = over as f64 / trips.max(1) as f64;
-        let fear = if self.set.penalty == Penalty::None { 0.0 } else { self.set.deterrence * self.set.detection };
+        let fear = if self.set.penalty == Penalty::None { 0.0 } else { self.set.deterrence * detection };
         for i in world.living() {
             let honesty = rng.draw(HONESTY, i, 0); // the same all their life
             let mut p = self.set.temptation * (1.0 - honesty) + self.set.contagion * seen - fear;
