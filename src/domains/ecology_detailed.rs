@@ -60,11 +60,12 @@ pub struct DetailedEcology {
     wood: Id,
     availability: Id,
     young: VecDeque<f64>, // one entry per day of birth, oldest first
+    ran_out: bool,        // the fish fell below 1% of capacity at some point
 }
 
 impl DetailedEcology {
     pub fn new(set: Settings) -> Self {
-        DetailedEcology { set, fish: 0, wood: 0, availability: 0, young: VecDeque::new() }
+        DetailedEcology { set, fish: 0, wood: 0, availability: 0, young: VecDeque::new(), ran_out: false }
     }
 }
 
@@ -99,6 +100,7 @@ impl Domain for DetailedEcology {
         let born = f.birth_rate * adults / (1.0 + crowding * adults) * season.max(0.0) * luck * meeting;
 
         let kept = if river { 1.0 - self.set.river.young_lost } else { 1.0 };
+        self.ran_out |= adults < 0.01 * capacity;
         self.young.push_back(born * kept);
         let matured = self.young.pop_front().unwrap_or(0.0);
         let upstream = if river { self.set.river.arrivals_per_hectare * ha * (1.0 - adults / capacity).max(0.0) } else { 0.0 };
@@ -107,6 +109,10 @@ impl Domain for DetailedEcology {
 
         let wood = world.quantities[self.wood].stock;
         out.add(self.wood, self.set.wood.grown(wood));
+    }
+
+    fn explain(&self, _: &World) -> Option<&'static str> {
+        self.ran_out.then_some("fish_ran_out")
     }
 
     fn report(&mut self, world: &World, out: &mut Indicators) {

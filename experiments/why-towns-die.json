@@ -1,0 +1,121 @@
+{
+  "name": "why-towns-die",
+  "description": "The minimal city on a 200 ha lake with cheating, to see what ends it.",
+  "prompt": "Why do the towns die?",
+  "base_city": "cities/minimal-lake.json",
+  "domains": {
+    "ecology": {
+      "level": 2,
+      "parameters": {
+        "fish": {
+          "birth_rate": 0.025,
+          "death_rate": 0.002,
+          "maturation_days": 180,
+          "season_strength": 0.8,
+          "year_noise": 0.4,
+          "mate_limit": 2.5,
+          "full_catch_above": 20,
+          "per_hectare": 100
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 500
+        },
+        "water": "lake",
+        "hectares": 200,
+        "start_share": 0.5,
+        "river": {
+          "young_lost": 0.3,
+          "arrivals_per_hectare": 0.02
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270,
+        "newcomers_per_year": 0.2
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": null,
+        "closed_below": 0
+      }
+    },
+    "law": {
+      "level": 1,
+      "parameters": {
+        "penalty": "none",
+        "detection": 0.2,
+        "ban_days": 7,
+        "temptation": 0.2,
+        "hunger_push": 0.3,
+        "contagion": 0.5,
+        "deterrence": 0.3,
+        "forget_days": 365
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "industry.daily_quota",
+      "values": [
+        null,
+        15
+      ]
+    },
+    {
+      "path": "law.penalty",
+      "values": [
+        "none",
+        "graduated"
+      ]
+    }
+  ],
+  "time": {
+    "years": 100,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "fish_left",
+      "days_hungry",
+      "fish_caught_per_day",
+      "rule_breaking",
+      "bans"
+    ]
+  },
+  "replications": 100,
+  "seed": 1
+}

@@ -25,11 +25,12 @@ pub struct Ecology {
     set: BTreeMap<String, Growth>,
     ids: Vec<Id>,
     availability: Id,
+    ran_out: bool, // something fell below 1% of capacity at some point
 }
 
 impl Ecology {
     pub fn new(set: BTreeMap<String, Growth>) -> Self {
-        Ecology { set, ids: Vec::new(), availability: 0 }
+        Ecology { set, ids: Vec::new(), availability: 0, ran_out: false }
     }
 }
 
@@ -43,9 +44,14 @@ impl Domain for Ecology {
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
         for (g, &id) in self.set.values().zip(&self.ids) {
             let stock = world.quantities[id].stock;
+            self.ran_out |= g.depleted(stock);
             out.add(id, g.grown(stock));
         }
         out.set_city(self.availability, 1.0);
+    }
+
+    fn explain(&self, _: &World) -> Option<&'static str> {
+        self.ran_out.then_some("resource_ran_out")
     }
 
     fn report(&mut self, world: &World, out: &mut Indicators) {

@@ -91,6 +91,7 @@ pub type Condition = BTreeMap<String, Value>;
 pub struct End {
     pub day: u32,
     pub reason: &'static str, // "time" or a stop condition
+    pub notes: Vec<&'static str>, // what the domains saw, such as "starved"
 }
 
 #[derive(Serialize)]
@@ -185,13 +186,13 @@ impl Experiment {
 
         let rng = Rng(seed);
         let last = self.last_day();
-        let mut run = Run { end: End { day: last, reason: "time" }, day: Vec::new(), indicators: BTreeMap::new() };
+        let mut run = Run { end: End { day: last, reason: "time", notes: Vec::new() }, day: Vec::new(), indicators: BTreeMap::new() };
         while world.day < last {
             step(&mut world, &mut list, &rng);
             let extinct = self.time.stop_when.iter().any(|s| matches!(s, Stop::Extinct))
                 && world.living().next().is_none();
             if extinct {
-                run.end = End { day: world.day, reason: "extinct" };
+                run.end = End { day: world.day, reason: "extinct", notes: Vec::new() };
             }
             if extinct || world.day == last || world.day % self.indicators.every_days == 0 {
                 let mut now = Indicators::new();
@@ -210,6 +211,8 @@ impl Experiment {
                 break;
             }
         }
+        run.end.notes = list.iter().filter_map(|d| d.explain(&world)).collect();
+        run.end.notes.sort();
         Ok(run)
     }
 }

@@ -120,10 +120,14 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
         let done = replicate(ex, city, condition)?;
         let mut runs = Vec::new();
         let mut ended: BTreeMap<&str, u64> = BTreeMap::new();
+        let mut why: BTreeMap<String, u64> = BTreeMap::new(); // extinct runs, by the domains' notes
         for (r, run) in done.into_iter().enumerate() {
             // The same seeds in every condition.
             let seed = ex.seed + r as u64;
             *ended.entry(run.end.reason).or_default() += 1;
+            if run.end.reason == "extinct" {
+                *why.entry(run.end.notes.join(" + ")).or_default() += 1;
+            }
             let run_id = format!("c{:02}_r{:03}", c + 1, r + 1);
             write(
                 &folder.join("runs").join(format!("{run_id}.json")),
@@ -136,9 +140,9 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
         }
         let (day, n, indicators) = summarise(&runs, ex.every_days(), ex.last_day());
         print!("[{}/{}] ", c + 1, all.len());
-        print_condition(condition, &ended, &n, &indicators);
+        print_condition(condition, &ended, &why, &n, &indicators);
         conditions.push(json!({
-            "id": format!("c{:02}", c + 1), "variables": condition, "ended": ended,
+            "id": format!("c{:02}", c + 1), "variables": condition, "ended": ended, "why_extinct": why,
             "day": day, "runs_going": n, "indicators": indicators,
         }));
         write(
@@ -152,9 +156,16 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
     Ok(folder)
 }
 
-fn print_condition(c: &Condition, ended: &BTreeMap<&str, u64>, n: &[usize], x: &BTreeMap<String, Summary>) {
+fn print_condition(
+    c: &Condition,
+    ended: &BTreeMap<&str, u64>,
+    why: &BTreeMap<String, u64>,
+    n: &[usize],
+    x: &BTreeMap<String, Summary>,
+) {
     let vars: Vec<String> = c.iter().map(|(k, v)| format!("{k}={v}")).collect();
     println!("{}  ended: {ended:?}", vars.join(" "));
+    println!("  why extinct: {why:?}");
     print!("  last recorded day, {} runs:", n.last().unwrap_or(&0));
     for (name, s) in x {
         print!("  {name}={:.3}", s.mean.last().unwrap_or(&0.0));

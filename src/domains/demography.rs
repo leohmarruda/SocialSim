@@ -31,12 +31,17 @@ pub struct Demography {
     sheltered: Id,
     life: Vec<Life>,
     births: u32,
-    deaths: u32,
+    deaths: [u32; 3], // by age or illness, lack of shelter, hunger
+    // For explaining an extinction.
+    ever_born: bool,
+    peak: usize,
+    since_peak: [u32; 3],
+    couples: usize, // couples in which the woman can still have a child
 }
 
 impl Demography {
     pub fn new(set: Settings) -> Self {
-        Demography { set, hunger: 0, sheltered: 0, life: Vec::new(), births: 0, deaths: 0 }
+        Demography { set, hunger: 0, sheltered: 0, life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
     }
 }
 
@@ -81,6 +86,7 @@ impl Domain for Demography {
                     let sex = if rng.draw(CHILD_SEX, w, day) < 0.5 { Sex::Female } else { Sex::Male };
                     out.join(sex, 0.0, Some((w, father)));
                     self.births += 1;
+                    self.ever_born = true;
                     self.life[w].due = None;
                     self.life[w].last_birth = Some(day);
                 }
@@ -98,19 +104,25 @@ impl Domain for Demography {
                 }
             }
         }
+        self.couples = women
+            .iter()
+            .filter(|&&w| self.life[w].partner.is_some() && world.age(w) <= self.set.last_fertile_age)
+            .count();
+        let alive = world.living().count();
+        if alive >= self.peak {
+            (self.peak, self.since_peak) = (alive, [0; 3]);
+        }
         // Death: rises with age, and with hunger and no shelter.
         for i in world.living() {
-            let mut yearly = 0.003 + 0.00005 * (0.09 * world.age(i)).exp();
-            if world.of(self.sheltered, i) == 0.0 {
-                yearly *= 3.0;
-            }
-            let mut daily = yearly / 365.0;
-            if world.of(self.hunger, i) > 20.0 {
-                daily += 0.05;
-            }
-            if rng.draw(DEATH, i, day) < daily {
+            let natural = (0.003 + 0.00005 * (0.09 * world.age(i)).exp()) / 365.0;
+            let housed = if world.of(self.sheltered, i) == 0.0 { 3.0 * natural } else { natural };
+            let hunger = if world.of(self.hunger, i) > 20.0 { 0.05 } else { 0.0 };
+            let roll = rng.draw(DEATH, i, day);
+            if roll < housed + hunger {
+                let cause = if roll < natural { 0 } else if roll < housed { 1 } else { 2 };
                 out.die(i);
-                self.deaths += 1;
+                self.deaths[cause] += 1;
+                self.since_peak[cause] += 1;
             }
         }
         // Young adults arriving from outside.
@@ -138,7 +150,25 @@ impl Domain for Demography {
         out.push(("population".into(), alive as f64));
         out.push(("extinct".into(), (alive == 0) as u8 as f64));
         out.push(("births".into(), self.births as f64));
-        out.push(("deaths".into(), self.deaths as f64));
-        (self.births, self.deaths) = (0, 0);
+        out.push(("deaths".into(), self.deaths.iter().sum::<u32>() as f64));
+        for (name, n) in ["deaths_age", "deaths_exposure", "deaths_hunger"].iter().zip(self.deaths) {
+            out.push((name.to_string(), n as f64));
+        }
+        out.push(("fertile_couples".into(), self.couples as f64));
+        (self.births, self.deaths) = (0, [0; 3]);
+    }
+
+    fn explain(&self, world: &World) -> Option<&'static str> {
+        if world.living().next().is_some() {
+            return None;
+        }
+        let [age, exposure, hunger] = self.since_peak;
+        Some(if hunger > age + exposure {
+            "starved"
+        } else if !self.ever_born {
+            "founders_had_no_children"
+        } else {
+            "not_replaced"
+        })
     }
 }

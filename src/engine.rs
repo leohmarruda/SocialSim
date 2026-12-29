@@ -157,6 +157,10 @@ pub trait Domain {
     fn apply(&mut self, _world: &World) {}
     /// Indicators now. Counts and shares cover the time since the previous report.
     fn report(&mut self, _world: &World, _out: &mut Indicators) {}
+    /// Asked once when a run ends: what this domain saw that helps explain how it went.
+    fn explain(&self, _world: &World) -> Option<&'static str> {
+        None
+    }
 }
 
 /// A number in [0, 1) that depends only on (seed, stream, person, day), so the
