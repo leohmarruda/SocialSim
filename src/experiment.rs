@@ -15,6 +15,8 @@ pub struct Experiment {
     pub base_city: String,
     pub domains: BTreeMap<String, DomainChoice>,
     pub variables: Vec<Variable>,
+    #[serde(default)]
+    design: Design,
     pub time: Time,
     pub indicators: Record,
     pub replications: u64,
@@ -26,6 +28,17 @@ pub struct Experiment {
 pub struct DomainChoice {
     level: u8,
     parameters: Value,
+}
+
+/// Which combinations of the variables are run.
+#[derive(Deserialize, Serialize, Clone, Copy, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+enum Design {
+    /// Every combination.
+    #[default]
+    Grid,
+    /// The file's own values, then each variable's values one at a time.
+    OneAtATime,
 }
 
 /// A parameter, written "domain.parameter" or "domain.group.parameter", and the values to try.
@@ -129,8 +142,10 @@ impl Experiment {
         365 * self.time.years
     }
 
-    /// Every combination of the variables' values.
     pub fn conditions(&self) -> Vec<Condition> {
+        if self.design == Design::OneAtATime {
+            return self.screening();
+        }
         self.variables.iter().fold(vec![Condition::new()], |so_far, v| {
             so_far
                 .iter()
@@ -143,6 +158,27 @@ impl Experiment {
                 })
                 .collect()
         })
+    }
+
+    fn screening(&self) -> Vec<Condition> {
+        let base: Condition = self
+            .variables
+            .iter()
+            .map(|v| {
+                let (d, p) = v.path.split_once('.').expect("checked");
+                let value = self.domains[d].parameters.pointer(&pointer(p)).expect("checked");
+                (v.path.clone(), value.clone())
+            })
+            .collect();
+        let mut all = vec![base.clone()];
+        for v in &self.variables {
+            for value in v.values.iter().filter(|&x| *x != base[&v.path]) {
+                let mut c = base.clone();
+                c.insert(v.path.clone(), value.clone());
+                all.push(c);
+            }
+        }
+        all
     }
 
     /// The domain settings with the condition's values put in.

@@ -36,7 +36,7 @@ mod tests {
 
     #[test]
     fn domain_order_does_not_change_results() {
-        for file in ["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json"] {
+        for file in ["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json", "experiments/cheating-screen.json"] {
             let (ex, city) = load(file).unwrap();
             for condition in ex.conditions() {
                 let a = ex.run(&city, &condition, 7, false).unwrap();
