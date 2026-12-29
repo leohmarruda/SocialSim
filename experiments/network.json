@@ -155,6 +155,11 @@
   "indicators": {
     "every_days": 365,
     "record": [
+      "relatives_sibling",
+      "relatives_cousin",
+      "relatives_in_law",
+      "without_relatives",
+      "ties_with_relatives",
       "population",
       "ties",
       "close_ties",

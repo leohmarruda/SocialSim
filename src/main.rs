@@ -2,6 +2,7 @@ mod domains;
 mod engine;
 mod experiment;
 mod output;
+mod tree;
 
 use experiment::{City, Experiment};
 use serde::de::DeserializeOwned;
@@ -20,6 +21,15 @@ fn load(path: &str) -> Result<(Experiment, City), String> {
 
 fn main() {
     let mut paths: Vec<String> = std::env::args().skip(1).collect();
+    // "tree <run file>" prints that run's family tree.
+    if paths.first().is_some_and(|p| p == "tree") {
+        let shown = paths.get(1).ok_or_else(|| "give a run file".to_string()).and_then(|p| tree::show(p));
+        if let Err(e) = shown {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if paths.is_empty() {
         paths.push("experiments/minimal-city.json".into());
     }

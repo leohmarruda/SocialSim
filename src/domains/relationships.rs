@@ -1,7 +1,11 @@
 //! Ties between people: how strong each is and how much each side trusts the other.
 //! Good meetings strengthen a tie, neglect weakens it, and being seen to break the
 //! fishing quota costs trust.
+//!
+//! Relatedness is not stored: it follows from who each person's parents are, and one
+//! person can be several things to another.
 
+use crate::domains::common::{children, relatives, RELATIONS};
 use crate::domains::interaction::TEMPERAMENT;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, Tie, World};
 use serde::Deserialize;
@@ -23,13 +27,14 @@ pub struct Relationships {
     share: Id,
     fish: Option<Id>,
     household: Id,
+    partner: Id,
     // Kept for the indicators.
     temperament: Vec<f64>,
 }
 
 impl Relationships {
     pub fn new(set: Settings) -> Self {
-        Relationships { set, share: 0, fish: None, household: 0, temperament: Vec::new() }
+        Relationships { set, share: 0, fish: None, household: 0, partner: 0, temperament: Vec::new() }
     }
 
     fn broke(&self, world: &World, person: usize) -> bool {
@@ -55,6 +60,7 @@ impl Domain for Relationships {
         self.share = world.city_value("fish_share");
         self.fish = world.id("fish").ok();
         self.household = world.person_value("household");
+        self.partner = world.person_value("partner");
         Ok(())
     }
 
@@ -127,6 +133,26 @@ impl Domain for Relationships {
                 }
             }
         }
+        // Living relatives per person, by relation, and how many ties are with relatives.
+        let born_to = children(world);
+        let partner = |p: usize| (world.of(self.partner, p) as usize).checked_sub(1);
+        let mut held = [0usize; RELATIONS.len()];
+        let (mut kin_ties, mut without) = (0usize, 0usize);
+        for &i in &living {
+            let family: Vec<(usize, u16)> = relatives(world, &born_to, i, &partner).into_iter().filter(|r| world.people[r.0].alive).collect();
+            without += family.is_empty() as usize;
+            for &(_, bits) in &family {
+                for (k, count) in held.iter_mut().enumerate() {
+                    *count += (bits >> k & 1) as usize;
+                }
+            }
+            kin_ties += world.ties[i].iter().filter(|t| family.iter().any(|r| r.0 == t.other)).count();
+        }
+        for (name, count) in RELATIONS.iter().zip(held) {
+            out.push((format!("relatives_{name}"), count as f64 / n));
+        }
+        out.push(("without_relatives".into(), without as f64 / n));
+        out.push(("ties_with_relatives".into(), kin_ties as f64 / all.max(1) as f64));
         out.push(("strength_home".into(), home / homes.max(1) as f64));
         out.push(("strength_away".into(), away / aways.max(1) as f64));
         out.push(("ties".into(), all as f64 / n));

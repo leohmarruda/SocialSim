@@ -124,6 +124,8 @@ pub struct Run {
     /// The day of each entry in the series.
     pub day: Vec<u32>,
     pub indicators: BTreeMap<String, Vec<f64>>,
+    /// The family tree.
+    pub people: Vec<engine::Member>,
 }
 
 impl Experiment {
@@ -253,7 +255,7 @@ impl Experiment {
 
         let rng = Rng(seed);
         let last = self.last_day();
-        let mut run = Run { end: End { day: last, reason: "time", notes: Vec::new() }, day: Vec::new(), indicators: BTreeMap::new() };
+        let mut run = Run { end: End { day: last, reason: "time", notes: Vec::new() }, day: Vec::new(), indicators: BTreeMap::new(), people: Vec::new() };
         while world.day < last {
             step(&mut world, &mut list, &rng);
             let extinct = self.time.stop_when.iter().any(|s| matches!(s, Stop::Extinct))
@@ -280,6 +282,7 @@ impl Experiment {
         }
         run.end.notes = list.iter().filter_map(|d| d.explain(&world)).collect();
         run.end.notes.sort();
+        run.people = world.register();
         Ok(run)
     }
 }

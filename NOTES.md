@@ -31,4 +31,7 @@ Their effects on others (`values.character_effect`, `interaction.feeling_effect`
 Every trigger and strength in them is a guess.
 Sex is an interaction (`interaction.sex_per_week`, adults in a couple only). Where it is on,
 pregnancy needs it (`demography.conceive_per_act`); where it is 0, births work as before.
+Every run file holds the family tree under `people`; `livetownsim tree <run file>` prints it.
+Relatedness comes from parents (`relatives_*` indicators, from the relationships domain).
+Since 2026-12-29 grandparent and grandchild, aunt or uncle and niece or nephew cannot pair.
 

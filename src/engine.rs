@@ -26,6 +26,21 @@ pub struct Person {
     born: i64, // day, negative if before the run
     pub parents: Option<(usize, usize)>,
     pub alive: bool,
+    /// The day they died or moved away, and whether it was a move.
+    pub gone: Option<(u32, bool)>,
+}
+
+/// One person in the family tree of a run.
+#[derive(Serialize)]
+pub struct Member {
+    pub id: usize,
+    pub sex: Sex,
+    /// Mother and father; none for founders and newcomers.
+    pub parents: Option<(usize, usize)>,
+    /// Negative if born before the run.
+    pub born: i64,
+    pub died: Option<u32>,
+    pub left: Option<u32>,
 }
 
 pub type Id = usize;
@@ -162,6 +177,15 @@ impl World {
         (self.day as i64 - self.people[person].born) as f64 / 365.0
     }
 
+    /// Everyone there has been, for the family tree.
+    pub fn register(&self) -> Vec<Member> {
+        let member = |(id, p): (usize, &Person)| {
+            let day = |moved: bool| p.gone.filter(|g| g.1 == moved).map(|g| g.0);
+            Member { id, sex: p.sex, parents: p.parents, born: p.born, died: day(false), left: day(true) }
+        };
+        self.people.iter().enumerate().map(member).collect()
+    }
+
     pub fn living(&self) -> impl Iterator<Item = usize> + '_ {
         (0..self.people.len()).filter(|&i| self.people[i].alive)
     }
@@ -169,7 +193,7 @@ impl World {
     /// Adds a person of the given age in years.
     pub fn add_person(&mut self, sex: Sex, age: f64, parents: Option<(usize, usize)>) {
         let born = self.day as i64 - (age * 365.0) as i64;
-        self.people.push(Person { sex, born, parents, alive: true });
+        self.people.push(Person { sex, born, parents, alive: true, gone: None });
         self.ties.push(Vec::new());
         self.regard.push(Vec::new());
         for q in &mut self.quantities {
@@ -188,7 +212,7 @@ pub struct Intents {
     additions: Vec<(Id, f64)>,
     writes: Vec<(Id, usize, f64)>,
     joining: Vec<(Sex, f64, Option<(usize, usize)>)>,
-    gone: Vec<usize>,
+    gone: Vec<(usize, bool)>, // and whether they moved away
     contacts: Vec<Contact>,
     ties: Vec<(usize, Vec<Tie>)>,
     regard: Vec<(usize, Vec<(usize, f64)>)>,
@@ -229,11 +253,11 @@ impl Intents {
         self.regard.push((person, regard));
     }
     pub fn die(&mut self, person: usize) {
-        self.gone.push(person);
+        self.gone.push((person, false));
     }
     /// Moves away. Like a death, the person takes no further part.
     pub fn leave(&mut self, person: usize) {
-        self.gone.push(person);
+        self.gone.push((person, true));
     }
 }
 
@@ -331,8 +355,14 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     }
     intents.contacts.sort_by_key(|c| (c.a, c.b, c.good, c.act));
     world.contacts = intents.contacts;
-    for person in intents.gone {
-        world.people[person].alive = false;
+    // Someone who both died and moved on the same day is counted as dead.
+    let mut gone = intents.gone;
+    gone.sort();
+    for (person, moved) in gone {
+        let p = &mut world.people[person];
+        if p.alive {
+            (p.alive, p.gone) = (false, Some((day, moved)));
+        }
     }
     world.day += 1;
     // Births before arrivals, so ids do not depend on which domain ran first.

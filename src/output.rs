@@ -133,7 +133,7 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
                 &folder.join("runs").join(format!("{run_id}.json")),
                 &json!({
                     "run_id": run_id, "experiment": ex.name, "variables": condition, "seed": seed,
-                    "parameters": settings, "end": run.end, "day": run.day, "indicators": run.indicators,
+                    "parameters": settings, "end": run.end, "day": run.day, "indicators": run.indicators, "people": run.people,
                 }),
             )?;
             runs.push(run);
