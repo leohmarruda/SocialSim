@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Across the runs still going on each recorded day.
@@ -76,6 +77,31 @@ fn write(path: &Path, value: &Value) -> Result<(), String> {
     std::fs::write(path, value.to_string()).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// All replications of one condition, in seed order, one thread per core.
+fn replicate(ex: &Experiment, city: &City, condition: &Condition) -> Result<Vec<Run>, String> {
+    let next = AtomicU64::new(0);
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let mut done: Vec<(u64, Result<Run, String>)> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..cores)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let r = next.fetch_add(1, Ordering::Relaxed);
+                        if r >= ex.replications {
+                            return mine;
+                        }
+                        mine.push((r, ex.run(city, condition, ex.seed + r, false)));
+                    }
+                })
+            })
+            .collect();
+        workers.into_iter().flat_map(|w| w.join().expect("a run panicked")).collect()
+    });
+    done.sort_by_key(|d| d.0);
+    done.into_iter().map(|d| d.1).collect()
+}
+
 pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<PathBuf, String> {
     let io = |e: std::io::Error| e.to_string();
     let now = stamp(SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_secs());
@@ -89,12 +115,12 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
     let mut conditions = Vec::new();
     for (c, condition) in ex.conditions().iter().enumerate() {
         let settings = ex.settings(condition);
+        let done = replicate(ex, city, condition)?;
         let mut runs = Vec::new();
         let mut ended: BTreeMap<&str, u64> = BTreeMap::new();
-        for r in 0..ex.replications {
+        for (r, run) in done.into_iter().enumerate() {
             // The same seeds in every condition.
-            let seed = ex.seed + r;
-            let run = ex.run(city, condition, seed, false)?;
+            let seed = ex.seed + r as u64;
             *ended.entry(run.end.reason).or_default() += 1;
             let run_id = format!("c{:02}_r{:03}", c + 1, r + 1);
             write(

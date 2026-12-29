@@ -6,27 +6,84 @@
   "domains": {
     "ecology": {
       "level": 1,
-      "parameters": { "fish": { "rate": 0.05, "capacity": 2000 }, "wood": { "rate": 0.001, "capacity": 500 } }
+      "parameters": {
+        "fish": {
+          "rate": 0.05,
+          "capacity": 2000
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 500
+        }
+      }
     },
-    "work": {
+    "food": {
       "level": 1,
-      "parameters": { "adult_age": 16, "food_days_wanted": 10, "fish_per_day": 4, "wood_per_day": 1, "luck": 0.8 }
+      "parameters": {
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6
+      }
     },
-    "food": { "level": 1, "parameters": { "adult_age": 16, "adult_meal": 1, "child_meal": 0.6 } },
-    "housing": { "level": 1, "parameters": { "room": 5, "build_wood": 20, "upkeep": 0.01, "decay": 0.002 } },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
     "demography": {
       "level": 1,
       "parameters": {
-        "adult_age": 18, "last_fertile_age": 42, "conceive_per_day": 0.004,
-        "pregnancy_days": 270, "newcomers_per_year": 0
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270,
+        "newcomers_per_year": 0
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": null,
+        "closed_below": 0
       }
     }
   },
-  "variables": [ { "path": "demography.newcomers_per_year", "values": [0, 0.2, 1] } ],
-  "time": { "years": 100, "stop_when": ["extinct"] },
+  "variables": [
+    {
+      "path": "demography.newcomers_per_year",
+      "values": [
+        0,
+        0.2,
+        1
+      ]
+    }
+  ],
+  "time": {
+    "years": 100,
+    "stop_when": [
+      "extinct"
+    ]
+  },
   "indicators": {
     "every_days": 365,
-    "record": ["population", "births", "deaths", "houses", "fish_left", "wood_left", "days_hungry"]
+    "record": [
+      "population",
+      "births",
+      "deaths",
+      "houses",
+      "fish_left",
+      "wood_left",
+      "days_hungry"
+    ]
   },
   "replications": 100,
   "seed": 1

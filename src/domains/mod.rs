@@ -4,8 +4,8 @@ mod demography;
 mod ecology;
 mod food;
 mod housing;
+mod industry;
 mod people;
-mod work;
 
 use crate::engine::Domain;
 use serde::de::DeserializeOwned;
@@ -21,8 +21,8 @@ pub fn build(name: &str, settings: &Value) -> Result<Box<dyn Domain>, String> {
         "ecology" => Box::new(ecology::Ecology::new(read(name, settings)?)),
         "food" => Box::new(food::Food::new(read(name, settings)?)),
         "housing" => Box::new(housing::Housing::new(read(name, settings)?)),
+        "industry" => Box::new(industry::Industry::new(read(name, settings)?)),
         "people" => Box::new(people::People::new(read(name, settings)?)),
-        "work" => Box::new(work::Work::new(read(name, settings)?)),
         _ => return Err(format!("there is no domain '{name}'")),
     })
 }
