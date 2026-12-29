@@ -1,6 +1,10 @@
 //! One file per domain. To add one, write the file and name it in `build`.
 
+mod anthropology;
 mod beliefs;
+mod geography;
+mod history;
+mod supernatural;
 mod innovation;
 mod movement;
 mod memory;

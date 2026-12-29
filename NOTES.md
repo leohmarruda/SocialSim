@@ -52,4 +52,6 @@ Level 0 exists for demography, migration, health, disasters, ecology, industry, 
 housing, politics, law, values, innovation, interaction and relationships. The last two
 matter because level 0 food is shared along ties. Economy level 1 affects nothing yet:
 money should not count as modelled until it changes something.
+Stubs, comments only: history, geography, anthropology, supernatural (and innovation beyond
+its level 0).
 
