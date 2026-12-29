@@ -1,6 +1,7 @@
 //! One file per domain. To add one, write the file and name it in `build`.
 
 mod beliefs;
+mod common;
 mod demography;
 pub mod disasters;
 mod ecology;
@@ -14,7 +15,10 @@ mod institutions;
 mod interaction;
 mod law;
 mod migration;
+mod motivation;
+mod motivation_simple;
 mod people;
+mod personality;
 pub mod politics;
 mod relationships;
 mod values;
@@ -32,6 +36,7 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
     if level != 1 || name == "migration" {
         return match (name, level) {
             ("migration", 0) => Ok(Box::new(migration::Migration::new(read(name, settings)?))),
+            ("motivation", 0) => Ok(Box::new(motivation_simple::SimpleMotivation::new(read(name, settings)?))),
             ("food", 2) => Ok(Box::new(food_household::HouseholdFood::new(read(name, settings)?))),
             ("law", 2) => Ok(Box::new(law::Law::enforcement(read(name, settings)?))),
             ("ecology", 2) => Ok(Box::new(ecology_detailed::DetailedEcology::new(read(name, settings)?))),
@@ -48,6 +53,8 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "industry" => Box::new(industry::Industry::new(read(name, settings)?)),
         "law" => Box::new(law::Law::new(read(name, settings)?)),
         "values" => Box::new(values::Values::new(read(name, settings)?)),
+        "personality" => Box::new(personality::Personality::new(read(name, settings)?)),
+        "motivation" => Box::new(motivation::Motivation::new(read(name, settings)?)),
         "beliefs" => Box::new(beliefs::Beliefs::new(read(name, settings)?)),
         "interaction" => Box::new(interaction::Interaction::new(read(name, settings)?)),
         "relationships" => Box::new(relationships::Relationships::new(read(name, settings)?)),

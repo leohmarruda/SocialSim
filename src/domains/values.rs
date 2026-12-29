@@ -33,6 +33,10 @@ pub struct Settings {
     /// Removed for the wholly devout. Needs beliefs.
     #[serde(default)]
     devotion_effect: f64,
+    /// Added per unit of greed and dark traits over conscience and agreeableness.
+    /// Needs personality.
+    #[serde(default)]
+    character_effect: f64,
 }
 
 /// Whose behaviour conditional cooperators copy.
@@ -55,13 +59,14 @@ pub struct Values {
     certainty: Id,
     severity: Id,
     devotion: Id,
+    character: [Id; 5], // greed, psychopathy, machiavellianism, conscientiousness, agreeableness
     trust: f64, // 0 to 1; only meetings build it, broken rules wear it down
     seen: f64,  // share of yesterday's trips that broke the quota
 }
 
 impl Values {
     pub fn new(set: Settings) -> Self {
-        Values { set, fish: 0, hunger: 0, share: 0, cheats: 0, certainty: 0, severity: 0, devotion: 0, trust: 0.0, seen: 0.0 }
+        Values { set, fish: 0, hunger: 0, share: 0, cheats: 0, certainty: 0, severity: 0, devotion: 0, character: [0; 5], trust: 0.0, seen: 0.0 }
     }
 }
 
@@ -77,6 +82,7 @@ impl Domain for Values {
         self.certainty = world.city_value("sanction_certainty");
         self.severity = world.city_value("sanction_severity_days");
         self.devotion = world.person_value("devotion");
+        self.character = ["greed", "psychopathy", "machiavellianism", "conscientiousness", "agreeableness"].map(|n| world.person_value(n));
         Ok(())
     }
 
@@ -121,6 +127,13 @@ impl Domain for Values {
                 0.0
             };
             p -= fear + self.set.censure_effect * (known / 3.0).min(1.0) + self.set.devotion_effect * world.of(self.devotion, i);
+            let [greed, cold, scheming, conscience, kind_to] = self.character.map(|id| world.of(id, i));
+            // Measured from the average person (dark traits average a third), so that
+            // turning this on spreads cheating between people without shifting it for all.
+            if conscience > 0.0 {
+                let dark = (greed - 0.5 + cold - 1.0 / 3.0 + scheming - 1.0 / 3.0) / 3.0;
+                p += self.set.character_effect * (dark - (conscience - 0.5 + kind_to - 0.5) / 2.0);
+            }
             if world.of(self.hunger, i) > 0.0 {
                 p += self.set.hunger_push;
             }

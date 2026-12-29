@@ -21,3 +21,12 @@ Five experiments, about 97,000 runs. Each writes `results/<name>/<time>/`; progr
 1. Read the night's results; keep only conclusions that hold under all three eating rules.
 2. Speed test at 10,000 citizens before adding more domains.
 3. Calibrate, or find sources for, the numbers that the screening shows to matter.
+
+## Personality and motivation (added 2026-12-29)
+
+`personality` and `motivation` are optional domains; `experiments/minds.json` uses both.
+Motivation level 0 (`experiments/moods.json`) has only liking, disliking and mood.
+Their effects on others (`values.character_effect`, `interaction.feeling_effect`,
+`interaction.agreeableness_effect`, `industry.impairment_effect`) are 0 unless set.
+Every trigger and strength in them is a guess.
+

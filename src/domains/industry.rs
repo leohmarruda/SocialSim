@@ -22,6 +22,9 @@ pub struct Settings {
     /// Whose store decides whether someone fishes. "household" needs food level 2.
     #[serde(default)]
     decide_by: DecideBy,
+    /// Share of a catch lost by someone wholly impaired. Needs personality.
+    #[serde(default)]
+    impairment_effect: f64,
 }
 
 #[derive(Deserialize, Default, PartialEq)]
@@ -42,6 +45,7 @@ pub struct Industry {
     wood: Id,
     food_days: Id,
     pantry_days: Id,
+    impairment: Id,
     rule_quota: Id, // set by politics when it governs; 0 leaves the setting
     wood_wanted: Id,
     availability: Id, // share of a full catch that the ecology allows
@@ -54,7 +58,7 @@ pub struct Industry {
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, caught: 0.0, days: 0 }
     }
 }
 
@@ -63,6 +67,7 @@ impl Domain for Industry {
         self.fish = world.id(&self.set.food_source)?;
         self.wood = world.id("wood")?;
         self.food_days = world.city_value("food_days");
+        self.impairment = world.person_value("impairment");
         self.rule_quota = world.city_value("rule_quota");
         if self.set.decide_by == DecideBy::Household {
             self.pantry_days = world.person_value("pantry_days");
@@ -91,7 +96,8 @@ impl Domain for Industry {
             let fishing = open && stored < self.set.food_days_wanted;
             if fishing && !banned(i) {
                 if rng.draw(LUCK_STREAM, i, world.day) < self.set.luck {
-                    let reach = self.set.fish_per_day * world.city(self.availability);
+                    let able = 1.0 - self.set.impairment_effect * world.of(self.impairment, i);
+                    let reach = self.set.fish_per_day * world.city(self.availability) * able;
                     let limit = if world.of(self.cheats, i) > 0.0 { f64::INFINITY } else { share };
                     out.claim(self.fish, i, reach.min(limit));
                 }

@@ -72,11 +72,22 @@ pub struct World {
     /// Who met yesterday.
     pub contacts: Vec<Contact>,
     values: Vec<Value>,
+    /// What each person thinks of others, -1 to 1. One domain writes it.
+    regard: Vec<Vec<(usize, f64)>>,
 }
 
 impl World {
     pub fn new(quantities: Vec<Quantity>) -> Self {
-        World { day: 0, people: Vec::new(), quantities, ties: Vec::new(), contacts: Vec::new(), values: Vec::new() }
+        World { day: 0, people: Vec::new(), quantities, ties: Vec::new(), contacts: Vec::new(), values: Vec::new(), regard: Vec::new() }
+    }
+
+    pub fn regard(&self, person: usize) -> &[(usize, f64)] {
+        &self.regard[person]
+    }
+
+    /// What `person` thinks of `other`; 0 if nothing.
+    pub fn regard_for(&self, person: usize, other: usize) -> f64 {
+        self.regard[person].iter().find(|r| r.0 == other).map_or(0.0, |r| r.1)
     }
 
     /// What a person was granted yesterday of everything edible.
@@ -150,6 +161,7 @@ impl World {
         let born = self.day as i64 - (age * 365.0) as i64;
         self.people.push(Person { sex, born, parents, alive: true });
         self.ties.push(Vec::new());
+        self.regard.push(Vec::new());
         for q in &mut self.quantities {
             q.received.push(0.0);
         }
@@ -169,6 +181,7 @@ pub struct Intents {
     gone: Vec<usize>,
     contacts: Vec<Contact>,
     ties: Vec<(usize, Vec<Tie>)>,
+    regard: Vec<(usize, Vec<(usize, f64)>)>,
 }
 
 impl Intents {
@@ -197,6 +210,10 @@ impl Intents {
     /// Replaces one person's ties. Only one domain should own them.
     pub fn set_ties(&mut self, person: usize, ties: Vec<Tie>) {
         self.ties.push((person, ties));
+    }
+    /// Replaces what one person thinks of others. Only one domain should own it.
+    pub fn set_regard(&mut self, person: usize, regard: Vec<(usize, f64)>) {
+        self.regard.push((person, regard));
     }
     pub fn die(&mut self, person: usize) {
         self.gone.push(person);
@@ -295,6 +312,9 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     }
     for (person, ties) in intents.ties {
         world.ties[person] = ties;
+    }
+    for (person, regard) in intents.regard {
+        world.regard[person] = regard;
     }
     intents.contacts.sort_by_key(|c| (c.a, c.b, c.good));
     world.contacts = intents.contacts;

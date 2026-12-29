@@ -1,0 +1,318 @@
+{
+  "name": "minds",
+  "description": "The self-governing village with personalities, motives and feelings.",
+  "prompt": "How do people feel, and does it change the town when feelings and character act on behaviour?",
+  "base_city": "cities/village.json",
+  "domains": {
+    "ecology": {
+      "level": 2,
+      "parameters": {
+        "fish": {
+          "birth_rate": 0.025,
+          "death_rate": 0.002,
+          "maturation_days": 180,
+          "season_strength": 0.8,
+          "year_noise": 0.4,
+          "mate_limit": 2.5,
+          "full_catch_above": 20,
+          "per_hectare": 100
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 5000
+        },
+        "water": "lake",
+        "hectares": 2000,
+        "start_share": 0.5,
+        "river": {
+          "young_lost": 0.3,
+          "arrivals_per_hectare": 0.02
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "sharing": "equal",
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6,
+        "child_weight": 2
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": 120,
+        "closed_below": 0,
+        "impairment_effect": 0.0
+      }
+    },
+    "law": {
+      "level": 2,
+      "parameters": {
+        "penalty": "graduated",
+        "detection": 0.2,
+        "ban_days": 7,
+        "forget_days": 365
+      }
+    },
+    "migration": {
+      "level": 0,
+      "parameters": {
+        "arrivals_per_year": 2,
+        "departures_per_year": 0,
+        "adult_age": 18,
+        "youngest_arrival": 18,
+        "oldest_arrival": 30
+      }
+    },
+    "values": {
+      "level": 1,
+      "parameters": {
+        "free_rider_share": 0.3,
+        "conditional_share": 0.5,
+        "temptation": 0.2,
+        "contagion": 0.5,
+        "hunger_push": 0.3,
+        "certainty_effect": 0.3,
+        "severity_effect": 0.05,
+        "meeting_every_days": 0,
+        "meeting_effect": 0.5,
+        "follow": "ties",
+        "censure_effect": 0.0,
+        "devotion_effect": 0.0,
+        "character_effect": 0.0
+      }
+    },
+    "interaction": {
+      "level": 1,
+      "parameters": {
+        "meetings_per_day": 1,
+        "from_age": 5,
+        "meet_new": 0.1,
+        "good_base": 0.6,
+        "similarity_effect": 1.0,
+        "trust_effect": 0.3,
+        "feeling_effect": 0.0,
+        "agreeableness_effect": 0.0
+      }
+    },
+    "relationships": {
+      "level": 1,
+      "parameters": {
+        "gain": 0.15,
+        "bad_loss": 0.2,
+        "fade": 0.01,
+        "forget_below": 0.02,
+        "trust_step": 0.1,
+        "reputation_loss": 0.1,
+        "close_above": 0.5
+      }
+    },
+    "politics": {
+      "level": 1,
+      "parameters": {
+        "govern": true,
+        "system": "council",
+        "records": "written",
+        "enforcer": "police",
+        "start_quota": 120,
+        "groups": 3
+      }
+    },
+    "institutions": {
+      "level": 1,
+      "parameters": {
+        "list": [
+          {
+            "kind": "government",
+            "share_of_adults": 0.08,
+            "meets_every_days": 7
+          },
+          {
+            "kind": "police",
+            "share_of_adults": 0.05,
+            "meets_every_days": 1
+          },
+          {
+            "kind": "court",
+            "share_of_adults": 0.04,
+            "meets_every_days": 14
+          },
+          {
+            "kind": "church",
+            "share_of_adults": 0.4,
+            "meets_every_days": 7
+          },
+          {
+            "kind": "association",
+            "share_of_adults": 0.2,
+            "meets_every_days": 14
+          },
+          {
+            "kind": "company",
+            "share_of_adults": 0.3,
+            "meets_every_days": 1
+          },
+          {
+            "kind": "social_movement",
+            "share_of_adults": 0.3,
+            "meets_every_days": 3,
+            "when_hungry_above": 0.2
+          }
+        ]
+      }
+    },
+    "beliefs": {
+      "level": 1,
+      "parameters": {
+        "religions": 2,
+        "without_religion": 0.3,
+        "influence": 0.02,
+        "conversion": 0.002
+      }
+    },
+    "personality": {
+      "level": 1,
+      "parameters": {
+        "heritability": 0.5,
+        "stress_recovery": 0.05,
+        "trauma_half_life_days": 730,
+        "addiction_risk": 0.02
+      }
+    },
+    "motivation": {
+      "level": 1,
+      "parameters": {
+        "intensity": 1.0
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "values.character_effect",
+      "values": [
+        0,
+        0.3
+      ]
+    },
+    {
+      "path": "interaction.feeling_effect",
+      "values": [
+        0,
+        0.2
+      ]
+    },
+    {
+      "path": "industry.impairment_effect",
+      "values": [
+        0,
+        0.5
+      ]
+    }
+  ],
+  "time": {
+    "years": 10,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "rule_breaking",
+      "close_ties",
+      "days_hungry",
+      "life_satisfaction",
+      "need_body",
+      "need_safety",
+      "need_belonging",
+      "need_esteem",
+      "need_purpose",
+      "stress",
+      "trauma",
+      "addiction",
+      "traumatised_share",
+      "addicted_share",
+      "coping_problem",
+      "coping_support",
+      "coping_avoidance",
+      "coping_faith",
+      "trait_conscientiousness",
+      "trait_psychopathy",
+      "goals_met",
+      "aspire_family",
+      "aspire_friendship",
+      "aspire_standing",
+      "aspire_security",
+      "aspire_faith",
+      "emotion_joy",
+      "emotion_anger",
+      "emotion_fear",
+      "emotion_frustration",
+      "emotion_revolt",
+      "emotion_panic",
+      "emotion_anxiety",
+      "emotion_sadness",
+      "emotion_crying",
+      "emotion_grief",
+      "emotion_jealousy",
+      "emotion_envy",
+      "emotion_guilt",
+      "emotion_embarrassment",
+      "emotion_regret",
+      "emotion_lust",
+      "emotion_disgust",
+      "emotion_hopefulness",
+      "emotion_depression",
+      "emotion_courage",
+      "emotion_excitement",
+      "emotion_paranoia",
+      "affect_love",
+      "affect_liking",
+      "affect_disliking",
+      "affect_trust",
+      "affect_distrust",
+      "affect_infatuation",
+      "affect_aversion",
+      "affect_desire",
+      "affect_hate",
+      "affect_interest",
+      "affect_worry",
+      "affect_prejudice",
+      "affect_denial",
+      "affect_contempt",
+      "affect_compassion",
+      "affect_pride",
+      "affect_shame",
+      "affect_disappointment"
+    ]
+  },
+  "replications": 20,
+  "seed": 1
+}

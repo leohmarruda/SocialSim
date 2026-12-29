@@ -1,5 +1,6 @@
 //! Couples, pregnancy, birth, ageing and death. Close kin do not pair.
 
+use crate::domains::common::kin;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
 
@@ -42,13 +43,6 @@ impl Demography {
     pub fn new(set: Settings) -> Self {
         Demography { set, hunger: 0, sheltered: 0, partner: 0, life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
     }
-}
-
-fn kin(world: &World, a: usize, b: usize) -> bool {
-    let (pa, pb) = (world.people[a].parents, world.people[b].parents);
-    let child_of = |p: Option<(usize, usize)>, x: usize| p.is_some_and(|(m, f)| m == x || f == x);
-    let siblings = matches!((pa, pb), (Some(x), Some(y)) if x.0 == y.0 || x.1 == y.1);
-    child_of(pa, b) || child_of(pb, a) || siblings
 }
 
 impl Domain for Demography {

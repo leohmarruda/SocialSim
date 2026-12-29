@@ -1,0 +1,198 @@
+//! Personality and mental health. Each person has lasting traits (the Big Five, the dark
+//! tetrad, greed, resilience), partly taken from their parents, and states that change
+//! with what happens to them: stress, trauma, addiction, and a usual way of coping.
+//!
+//! Stress rises with hunger, quarrels, loss and damaged houses. Loss, long hunger and
+//! disasters leave trauma, which fades over years. Stressed adults who cope by avoidance
+//! may slide into an addiction. It names no substance and costs no money yet.
+//!
+//! All strengths are guesses with no source behind them. Not a clinical model.
+//!
+//! Writes, for each person, every trait in TRAITS, "stress", "trauma", "addiction",
+//! "coping" (1 problem solving, 2 support, 3 avoidance, 4 faith; 0 not yet) and
+//! "impairment" (0 to 1, how much all this gets in the way of work). All from 0 to 1.
+
+use crate::domains::common::closeness;
+use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
+use serde::Deserialize;
+
+const TRAIT: u64 = 80; // plus 100 per trait
+const HABIT: u64 = 81;
+const LEAN: u64 = 82; // plus 100 per way of coping
+
+pub const TRAITS: [&str; 11] = [
+    "openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism",
+    "narcissism", "machiavellianism", "psychopathy", "sadism", "greed", "resilience",
+];
+const CONSCIENTIOUS: usize = 1;
+const EXTRAVERT: usize = 2;
+const NEUROTIC: usize = 4;
+const RESILIENT: usize = 10;
+/// The dark tetrad: low in most people.
+const DARK: std::ops::Range<usize> = 5..9;
+const COPING: [&str; 4] = ["coping_problem", "coping_support", "coping_avoidance", "coping_faith"];
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Settings {
+    heritability: f64,           // share of the parents' distance from average passed on
+    stress_recovery: f64,        // share of stress shed on a quiet day
+    trauma_half_life_days: f64,
+    addiction_risk: f64,         // daily chance of a step, for a stressed avoider
+}
+
+pub struct Personality {
+    set: Settings,
+    traits: [Id; 11],
+    stress: Id,
+    trauma: Id,
+    addiction: Id,
+    coping: Id,
+    impairment: Id,
+    hunger: Id,
+    partner: Id,
+    damage: Id,
+    devotion: Id,
+    known: usize,
+    alive: Vec<bool>,
+    hungry_days: Vec<u32>,
+    sum: [f64; 3], // stress, trauma, addiction over person-days
+    person_days: u64,
+}
+
+impl Personality {
+    pub fn new(set: Settings) -> Self {
+        Personality { set, traits: [0; 11], stress: 0, trauma: 0, addiction: 0, coping: 0, impairment: 0, hunger: 0, partner: 0, damage: 0, devotion: 0, known: 0, alive: Vec::new(), hungry_days: Vec::new(), sum: [0.0; 3], person_days: 0 }
+    }
+}
+
+impl Domain for Personality {
+    fn init(&mut self, world: &mut World) -> Result<(), String> {
+        if !(0.0..=1.0).contains(&self.set.heritability) || self.set.trauma_half_life_days <= 0.0 {
+            return Err("personality: heritability is 0 to 1 and the trauma half-life above 0".into());
+        }
+        self.traits = TRAITS.map(|n| world.person_value(n));
+        self.stress = world.person_value("stress");
+        self.trauma = world.person_value("trauma");
+        self.addiction = world.person_value("addiction");
+        self.coping = world.person_value("coping");
+        self.impairment = world.person_value("impairment");
+        self.hunger = world.person_value("hunger");
+        self.partner = world.person_value("partner");
+        self.damage = world.city_value("house_damage");
+        self.devotion = world.person_value("devotion");
+        Ok(())
+    }
+
+    fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+        let n = world.people.len();
+        self.hungry_days.resize(n, 0);
+        // Traits of those who are new.
+        for i in self.known..n {
+            for (t, &id) in self.traits.iter().enumerate() {
+                let stream = TRAIT + 100 * t as u64;
+                let (centre, own) = if DARK.contains(&t) {
+                    let u = rng.draw(stream, i, 0);
+                    (1.0 / 3.0, u * u)
+                } else {
+                    (0.5, (0..3).map(|k| rng.draw(stream + 10_000 * k, i, 1)).sum::<f64>() / 3.0)
+                };
+                let h = self.set.heritability;
+                let value = match world.people[i].parents {
+                    // Keeps the spread of a trait the same from one generation to the next.
+                    Some((m, f)) => {
+                        let parents = (world.of(id, m) + world.of(id, f)) / 2.0;
+                        centre + h * (parents - centre) + (1.0 - h * h / 2.0).sqrt() * (own - centre)
+                    }
+                    None => own,
+                };
+                out.set_person(id, i, value.clamp(0.01, 1.0));
+            }
+        }
+        // Who has died since yesterday.
+        let dead: Vec<usize> = (0..self.alive.len()).filter(|&i| self.alive[i] && !world.people[i].alive).collect();
+        let mut upset = vec![0.0f64; n];
+        for c in world.contacts.iter().filter(|c| !c.good) {
+            upset[c.a] += 0.03;
+            upset[c.b] += 0.03;
+        }
+        let damage = world.city(self.damage);
+        let fade = 0.5f64.powf(1.0 / self.set.trauma_half_life_days);
+        // Traits exist from the day after a person appears.
+        for i in world.living().filter(|&i| i < self.known) {
+            let of = |id: Id| world.of(id, i);
+            let neurotic = of(self.traits[NEUROTIC]);
+            let resilient = of(self.traits[RESILIENT]);
+            let conscientious = of(self.traits[CONSCIENTIOUS]);
+            let (was, trauma, addiction) = (of(self.stress), of(self.trauma), of(self.addiction));
+            let hungry = of(self.hunger) > 0.0;
+            self.hungry_days[i] = if hungry { self.hungry_days[i] + 1 } else { 0 };
+            let loss = dead.iter().map(|&d| closeness(world, i, d, of(self.partner))).fold(0.0, f64::max);
+
+            let blow = if hungry { 0.04 } else { 0.0 } + upset[i] + 0.5 * loss + 0.5 * damage + 0.005 * addiction + 0.005 * trauma;
+            let ties: f64 = world.ties[i].iter().map(|t| t.strength).sum();
+            // How they cope: what comes most naturally, chosen once they are stressed.
+            let mut coping = of(self.coping) as usize;
+            if coping == 0 && was > 0.3 {
+                let pull = [conscientious, if ties > 0.0 { of(self.traits[EXTRAVERT]) } else { 0.0 }, neurotic, of(self.devotion)];
+                let score = |k: usize| pull[k] + 0.3 * rng.draw(LEAN + 100 * k as u64, i, 0);
+                coping = 1 + (0..4).max_by(|&a, &b| score(a).total_cmp(&score(b))).expect("four ways");
+                out.set_person(self.coping, i, coping as f64);
+            }
+            let help = match coping {
+                1 => 1.3,
+                2 => 1.0 + 0.6 * (ties / 3.0).min(1.0),
+                3 => 1.4,
+                4 => 1.0 + 0.5 * of(self.devotion),
+                _ => 1.0,
+            };
+            let recovery = self.set.stress_recovery * help * (0.5 + resilient);
+            let stress = (was * (1.0 - recovery) + blow * (0.5 + neurotic) * (1.0 - 0.5 * resilient) * (1.0 - was)).clamp(0.0, 1.0);
+
+            let mut hurt = 0.6 * loss + 0.5 * damage;
+            if self.hungry_days[i] > 10 {
+                hurt += 0.01;
+            }
+            let trauma = (trauma * fade + hurt * (1.0 - 0.7 * resilient) * (1.0 - trauma)).clamp(0.0, 1.0);
+
+            // A habit fades over two years, faster among people who care.
+            let mut addiction = addiction * (1.0 - (1.0 + (ties / 3.0).min(1.0)) / 730.0);
+            let at_risk = stress > 0.5 && world.age(i) >= 16.0;
+            let escape = if coping == 3 { 1.0 } else { 0.1 };
+            if at_risk && rng.draw(HABIT, i, world.day) < self.set.addiction_risk * escape * (1.5 - conscientious) {
+                addiction += 0.1 * (1.0 - addiction);
+            }
+
+            out.set_person(self.stress, i, stress);
+            out.set_person(self.trauma, i, trauma);
+            out.set_person(self.addiction, i, addiction);
+            out.set_person(self.impairment, i, (0.3 * stress + 0.3 * trauma + 0.5 * addiction).min(1.0));
+            self.sum[0] += stress;
+            self.sum[1] += trauma;
+            self.sum[2] += addiction;
+            self.person_days += 1;
+        }
+        self.known = n;
+        self.alive = world.people.iter().map(|p| p.alive).collect();
+    }
+
+    fn report(&mut self, world: &World, out: &mut Indicators) {
+        let living: Vec<usize> = world.living().collect();
+        let n = living.len().max(1) as f64;
+        let share = |test: &dyn Fn(usize) -> bool| living.iter().filter(|&&i| test(i)).count() as f64 / n;
+        let days = self.person_days.max(1) as f64;
+        out.push(("stress".into(), self.sum[0] / days));
+        out.push(("trauma".into(), self.sum[1] / days));
+        out.push(("addiction".into(), self.sum[2] / days));
+        out.push(("traumatised_share".into(), share(&|i| world.of(self.trauma, i) > 0.3)));
+        out.push(("addicted_share".into(), share(&|i| world.of(self.addiction, i) > 0.3)));
+        for (t, name) in TRAITS.iter().enumerate() {
+            let mean = living.iter().map(|&i| world.of(self.traits[t], i)).sum::<f64>() / n;
+            out.push((format!("trait_{name}"), mean));
+        }
+        for (k, name) in COPING.iter().enumerate() {
+            out.push((name.to_string(), share(&|i| world.of(self.coping, i) as usize == k + 1)));
+        }
+        (self.sum, self.person_days) = ([0.0; 3], 0);
+    }
+}

@@ -22,22 +22,32 @@ pub struct Settings {
     good_base: f64,      // chance a meeting goes well between average strangers
     similarity_effect: f64,
     trust_effect: f64,
+    /// Added for how much the first thinks of the second. Needs motivation.
+    #[serde(default)]
+    feeling_effect: f64,
+    /// Added for two agreeable people, taken for sadistic ones. Needs personality.
+    #[serde(default)]
+    agreeableness_effect: f64,
 }
 
 pub struct Interaction {
     set: Settings,
     age_value: Id,
+    agreeableness: Id,
+    sadism: Id,
 }
 
 impl Interaction {
     pub fn new(set: Settings) -> Self {
-        Interaction { set, age_value: 0 }
+        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0 }
     }
 }
 
 impl Domain for Interaction {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.age_value = world.city_value("meeting_from_age");
+        self.agreeableness = world.person_value("agreeableness");
+        self.sadism = world.person_value("sadism");
         Ok(())
     }
 
@@ -78,7 +88,12 @@ impl Domain for Interaction {
                 let trust = ties.iter().find(|t| t.other == b).map_or(0.5, |t| t.trust);
                 let apart = (rng.draw(TEMPERAMENT, a, 0) - rng.draw(TEMPERAMENT, b, 0)).abs();
                 // Two random temperaments are a third apart on average.
+                let pair = |id: Id| (world.of(id, a) + world.of(id, b)) / 2.0;
+                let kindly = pair(self.agreeableness);
+                let manner = if kindly > 0.0 { kindly - 0.5 - 0.5 * (pair(self.sadism) - 1.0 / 3.0) } else { 0.0 };
                 let good = self.set.good_base
+                    + self.set.feeling_effect * world.regard_for(a, b)
+                    + self.set.agreeableness_effect * manner
                     + self.set.similarity_effect * (1.0 / 3.0 - apart)
                     + self.set.trust_effect * (trust - 0.5);
                 out.meet(a, b, rng.draw(stream(OUTCOME), a, world.day) < good);
