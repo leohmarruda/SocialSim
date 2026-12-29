@@ -55,12 +55,22 @@ pub struct Tie {
     pub trust: f64,    // 0 to 1, of this person in the other
 }
 
+/// What two people did together.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Act {
+    /// Any ordinary meeting.
+    Meet,
+    /// Consensual, between adults.
+    Sex,
+}
+
 /// Two people who met, and whether it went well.
 #[derive(Clone, Copy)]
 pub struct Contact {
     pub a: usize,
     pub b: usize,
     pub good: bool,
+    pub act: Act,
 }
 
 pub struct World {
@@ -205,7 +215,10 @@ impl Intents {
         self.joining.push((sex, age, parents));
     }
     pub fn meet(&mut self, a: usize, b: usize, good: bool) {
-        self.contacts.push(Contact { a, b, good });
+        self.contacts.push(Contact { a, b, good, act: Act::Meet });
+    }
+    pub fn sex(&mut self, a: usize, b: usize) {
+        self.contacts.push(Contact { a, b, good: true, act: Act::Sex });
     }
     /// Replaces one person's ties. Only one domain should own them.
     pub fn set_ties(&mut self, person: usize, ties: Vec<Tie>) {
@@ -316,7 +329,7 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     for (person, regard) in intents.regard {
         world.regard[person] = regard;
     }
-    intents.contacts.sort_by_key(|c| (c.a, c.b, c.good));
+    intents.contacts.sort_by_key(|c| (c.a, c.b, c.good, c.act));
     world.contacts = intents.contacts;
     for person in intents.gone {
         world.people[person].alive = false;

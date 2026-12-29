@@ -8,17 +8,24 @@
 //!
 //! All strengths are guesses with no source behind them. Not a clinical model.
 //!
+//! Each person also has a sex drive, and a gender that usually but not always matches
+//! their sex. Gender acts on nothing yet; sex drive acts on how often couples have sex.
+//!
 //! Writes, for each person, every trait in TRAITS, "stress", "trauma", "addiction",
 //! "coping" (1 problem solving, 2 support, 3 avoidance, 4 faith; 0 not yet) and
-//! "impairment" (0 to 1, how much all this gets in the way of work). All from 0 to 1.
+//! "impairment" (0 to 1, how much all this gets in the way of work), all from 0 to 1;
+//! also "sex_drive" (0 to 1), "sex" (1 female, 2 male) and "gender" (1 woman, 2 man,
+//! 3 neither).
 
 use crate::domains::common::closeness;
-use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
+use crate::engine::{Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
 
 const TRAIT: u64 = 80; // plus 100 per trait
 const HABIT: u64 = 81;
 const LEAN: u64 = 82; // plus 100 per way of coping
+const GENDER: u64 = 83;
+const DRIVE: u64 = 84;
 
 pub const TRAITS: [&str; 11] = [
     "openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism",
@@ -39,6 +46,13 @@ pub struct Settings {
     stress_recovery: f64,        // share of stress shed on a quiet day
     trauma_half_life_days: f64,
     addiction_risk: f64,         // daily chance of a step, for a stressed avoider
+    /// Share whose gender does not match their sex. A guess.
+    #[serde(default = "diverse")]
+    gender_diverse_share: f64,
+}
+
+fn diverse() -> f64 {
+    0.01
 }
 
 pub struct Personality {
@@ -49,6 +63,9 @@ pub struct Personality {
     addiction: Id,
     coping: Id,
     impairment: Id,
+    sex: Id,
+    gender: Id,
+    drive: Id,
     hunger: Id,
     partner: Id,
     damage: Id,
@@ -62,7 +79,7 @@ pub struct Personality {
 
 impl Personality {
     pub fn new(set: Settings) -> Self {
-        Personality { set, traits: [0; 11], stress: 0, trauma: 0, addiction: 0, coping: 0, impairment: 0, hunger: 0, partner: 0, damage: 0, devotion: 0, known: 0, alive: Vec::new(), hungry_days: Vec::new(), sum: [0.0; 3], person_days: 0 }
+        Personality { set, traits: [0; 11], stress: 0, trauma: 0, addiction: 0, coping: 0, impairment: 0, sex: 0, gender: 0, drive: 0, hunger: 0, partner: 0, damage: 0, devotion: 0, known: 0, alive: Vec::new(), hungry_days: Vec::new(), sum: [0.0; 3], person_days: 0 }
     }
 }
 
@@ -77,6 +94,9 @@ impl Domain for Personality {
         self.addiction = world.person_value("addiction");
         self.coping = world.person_value("coping");
         self.impairment = world.person_value("impairment");
+        self.sex = world.person_value("sex");
+        self.gender = world.person_value("gender");
+        self.drive = world.person_value("sex_drive");
         self.hunger = world.person_value("hunger");
         self.partner = world.person_value("partner");
         self.damage = world.city_value("house_damage");
@@ -108,6 +128,22 @@ impl Domain for Personality {
                 };
                 out.set_person(id, i, value.clamp(0.01, 1.0));
             }
+        }
+        for i in self.known..n {
+            let sex = if world.people[i].sex == Sex::Female { 1.0 } else { 2.0 };
+            let roll = rng.draw(GENDER, i, 0);
+            // Of those who differ, half are the other of woman and man, half neither.
+            let gender = if roll >= self.set.gender_diverse_share {
+                sex
+            } else if roll < self.set.gender_diverse_share / 2.0 {
+                3.0 - sex
+            } else {
+                3.0
+            };
+            out.set_person(self.sex, i, sex);
+            out.set_person(self.gender, i, gender);
+            let drive = (0..3).map(|k| rng.draw(DRIVE + 10_000 * k, i, 1)).sum::<f64>() / 3.0;
+            out.set_person(self.drive, i, drive.clamp(0.01, 1.0));
         }
         // Who has died since yesterday.
         let dead: Vec<usize> = (0..self.alive.len()).filter(|&i| self.alive[i] && !world.people[i].alive).collect();
@@ -190,6 +226,8 @@ impl Domain for Personality {
             let mean = living.iter().map(|&i| world.of(self.traits[t], i)).sum::<f64>() / n;
             out.push((format!("trait_{name}"), mean));
         }
+        out.push(("gender_differs_share".into(), share(&|i| world.of(self.gender, i) != world.of(self.sex, i))));
+        out.push(("sex_drive".into(), living.iter().map(|&i| world.of(self.drive, i)).sum::<f64>() / n));
         for (k, name) in COPING.iter().enumerate() {
             out.push((name.to_string(), share(&|i| world.of(self.coping, i) as usize == k + 1)));
         }

@@ -1,7 +1,8 @@
 //! Couples, pregnancy, birth, ageing and death. Close kin do not pair.
+//! Where the interaction domain models sex, a pregnancy needs it.
 
 use crate::domains::common::kin;
-use crate::engine::{Domain, Id, Indicators, Intents, Rng, Sex, World};
+use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
 
 const DEATH: u64 = 2;
@@ -15,6 +16,13 @@ pub struct Settings {
     last_fertile_age: f64,
     conceive_per_day: f64,
     pregnancy_days: u32,
+    /// Chance of pregnancy from one act, used instead of the daily one where sex is modelled.
+    #[serde(default = "per_act")]
+    conceive_per_act: f64,
+}
+
+fn per_act() -> f64 {
+    0.019
 }
 
 #[derive(Clone, Copy, Default)]
@@ -29,6 +37,7 @@ pub struct Demography {
     hunger: Id,
     sheltered: Id,
     partner: Id, // published: 1 + the partner's id, or 0
+    sex_modelled: Id,
     life: Vec<Life>,
     births: u32,
     deaths: [u32; 3], // by age or illness, lack of shelter, hunger
@@ -41,7 +50,7 @@ pub struct Demography {
 
 impl Demography {
     pub fn new(set: Settings) -> Self {
-        Demography { set, hunger: 0, sheltered: 0, partner: 0, life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
+        Demography { set, hunger: 0, sheltered: 0, partner: 0, sex_modelled: 0, life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
     }
 }
 
@@ -50,6 +59,7 @@ impl Domain for Demography {
         self.hunger = world.person_value("hunger");
         self.sheltered = world.person_value("sheltered");
         self.partner = world.person_value("partner");
+        self.sex_modelled = world.city_value("sex_modelled");
         self.life = vec![Life::default(); world.people.len()];
         Ok(())
     }
@@ -90,12 +100,22 @@ impl Domain for Demography {
                 continue;
             }
             let rested = life.last_birth.is_none_or(|d| day - d >= 365);
-            if let Some(m) = life.partner {
+            // The chance today, and who the father would be.
+            let (chance, father) = if world.city(self.sex_modelled) > 0.0 {
+                let other = world.contacts.iter().filter(|c| c.act == Act::Sex).find_map(|c| {
+                    let other = if c.a == w { Some(c.b) } else if c.b == w { Some(c.a) } else { None };
+                    other.filter(|&m| world.people[m].sex == Sex::Male)
+                });
+                (self.set.conceive_per_act, other)
+            } else {
+                (self.set.conceive_per_day, life.partner)
+            };
+            if let Some(m) = father {
                 if rested
                     && world.age(w) <= self.set.last_fertile_age
                     && world.of(self.hunger, w) == 0.0
                     && world.of(self.sheltered, w) > 0.0
-                    && rng.draw(CONCEIVE, w, day) < self.set.conceive_per_day
+                    && rng.draw(CONCEIVE, w, day) < chance
                 {
                     self.life[w].due = Some((day + self.set.pregnancy_days, m));
                 }

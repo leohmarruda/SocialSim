@@ -29,4 +29,6 @@ Motivation level 0 (`experiments/moods.json`) has only liking, disliking and moo
 Their effects on others (`values.character_effect`, `interaction.feeling_effect`,
 `interaction.agreeableness_effect`, `industry.impairment_effect`) are 0 unless set.
 Every trigger and strength in them is a guess.
+Sex is an interaction (`interaction.sex_per_week`, adults in a couple only). Where it is on,
+pregnancy needs it (`demography.conceive_per_act`); where it is 0, births work as before.
 

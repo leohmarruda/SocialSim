@@ -1,8 +1,12 @@
 //! Who meets whom outside the home, at one shared meeting place, and how it goes.
 //! People mostly see those they already have ties with, and sometimes someone new.
 //! Meetings go better between similar people and where there is trust.
+//!
+//! With "sex_per_week" above 0, adult couples also have sex, and demography then needs
+//! it for a pregnancy. A stronger sex drive (from personality) makes it more frequent.
+//! Writes the city value "sex_modelled".
 
-use crate::engine::{Domain, Id, Intents, Rng, World};
+use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
 /// Each person's lasting temperament, from 0 to 1.
@@ -10,6 +14,7 @@ pub const TEMPERAMENT: u64 = 14;
 const NEW_OR_KNOWN: u64 = 15;
 const WHOM: u64 = 16;
 const OUTCOME: u64 = 17;
+const SEX: u64 = 99;
 /// Room in the stream numbers for several meetings a day.
 const PER_MEETING: u64 = 10;
 
@@ -28,6 +33,9 @@ pub struct Settings {
     /// Added for two agreeable people, taken for sadistic ones. Needs personality.
     #[serde(default)]
     agreeableness_effect: f64,
+    /// How often an average couple has sex. 0 leaves it out.
+    #[serde(default)]
+    sex_per_week: f64,
 }
 
 pub struct Interaction {
@@ -35,11 +43,15 @@ pub struct Interaction {
     age_value: Id,
     agreeableness: Id,
     sadism: Id,
+    partner: Id,
+    drive: Id,
+    modelled: Id,
+    acts: u32,
 }
 
 impl Interaction {
     pub fn new(set: Settings) -> Self {
-        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0 }
+        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0, partner: 0, drive: 0, modelled: 0, acts: 0 }
     }
 }
 
@@ -48,11 +60,30 @@ impl Domain for Interaction {
         self.age_value = world.city_value("meeting_from_age");
         self.agreeableness = world.person_value("agreeableness");
         self.sadism = world.person_value("sadism");
+        self.partner = world.person_value("partner");
+        self.drive = world.person_value("sex_drive");
+        self.modelled = world.city_value("sex_modelled");
         Ok(())
     }
 
     fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
         out.set_city(self.age_value, self.set.from_age);
+        if self.set.sex_per_week > 0.0 {
+            out.set_city(self.modelled, 1.0);
+            // A drive never set counts as average.
+            let drive = |i: usize| Some(world.of(self.drive, i)).filter(|&d| d > 0.0).unwrap_or(0.5);
+            for a in world.living() {
+                let Some(b) = (world.of(self.partner, a) as usize).checked_sub(1) else { continue };
+                if b < a || !world.people[b].alive || world.age(a) < 18.0 || world.age(b) < 18.0 {
+                    continue;
+                }
+                let chance = self.set.sex_per_week / 7.0 * (drive(a) + drive(b));
+                if rng.draw(SEX, a, world.day) < chance {
+                    out.sex(a, b);
+                    self.acts += 1;
+                }
+            }
+        }
         let around: Vec<usize> = world.living().filter(|&i| world.age(i) >= self.set.from_age).collect();
         if around.len() < 2 {
             return;
@@ -99,5 +130,10 @@ impl Domain for Interaction {
                 out.meet(a, b, rng.draw(stream(OUTCOME), a, world.day) < good);
             }
         }
+    }
+
+    fn report(&mut self, _: &World, out: &mut Indicators) {
+        out.push(("sex_acts".into(), self.acts as f64));
+        self.acts = 0;
     }
 }

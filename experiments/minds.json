@@ -55,7 +55,8 @@
         "adult_age": 18,
         "last_fertile_age": 42,
         "conceive_per_day": 0.004,
-        "pregnancy_days": 270
+        "pregnancy_days": 270,
+        "conceive_per_act": 0.019
       }
     },
     "industry": {
@@ -118,7 +119,8 @@
         "similarity_effect": 1.0,
         "trust_effect": 0.3,
         "feeling_effect": 0.0,
-        "agreeableness_effect": 0.0
+        "agreeableness_effect": 0.0,
+        "sex_per_week": 1.5
       }
     },
     "relationships": {
@@ -202,7 +204,8 @@
         "heritability": 0.5,
         "stress_recovery": 0.05,
         "trauma_half_life_days": 730,
-        "addiction_risk": 0.02
+        "addiction_risk": 0.02,
+        "gender_diverse_share": 0.01
       }
     },
     "motivation": {
@@ -214,13 +217,6 @@
   },
   "variables": [
     {
-      "path": "values.character_effect",
-      "values": [
-        0,
-        0.3
-      ]
-    },
-    {
       "path": "interaction.feeling_effect",
       "values": [
         0,
@@ -228,10 +224,10 @@
       ]
     },
     {
-      "path": "industry.impairment_effect",
+      "path": "interaction.sex_per_week",
       "values": [
-        0,
-        0.5
+        1.5,
+        0
       ]
     }
   ],
@@ -310,7 +306,11 @@
       "affect_compassion",
       "affect_pride",
       "affect_shame",
-      "affect_disappointment"
+      "affect_disappointment",
+      "sex_acts",
+      "sex_drive",
+      "gender_differs_share",
+      "births"
     ]
   },
   "replications": 20,
