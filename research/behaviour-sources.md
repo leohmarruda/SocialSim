@@ -1,0 +1,37 @@
+# Sources for the behaviour numbers
+
+Searched 2026-12-29. **Nothing here has been read in full.** Every figure comes from search summaries of abstracts, secondary citations or press coverage. Read the source before citing it or setting a parameter from it.
+
+## Cooperating and free riding (our `temptation`, `contagion`)
+- Public goods experiments: about 50% of people are conditional cooperators and about a third free ride ([Fischbacher, Gächter and Fehr 2001](https://econpapers.repec.org/RePEc:zur:iewwpx:016)). A later study gives 55% and 23% ([CeDEx paper](https://nottingham.ac.uk/cedex/documents/papers/2009-04.pdf)); across the US, Japan and Austria the shares vary widely (conditional cooperators 42 to 81%, free riders 8 to 36%).
+- **For the model:** types of people (conditional, free rider, other) instead of one smooth "honesty". These are contribution games, not fishing quotas.
+
+## Communication, penalties and commons
+- [Janssen, Holahan, Lee and Ostrom 2010, Science](https://doi.org/10.1126/science.1183532): without communication people overharvest; communication helped strongly; stronger rules did not always help.
+- **For the model:** we have no communication at all. This is probably the largest missing mechanism.
+- [Cox, Arnold and Villamayor-Tomás 2010](https://doaj.org/article/4d0e363695e147a98796da286efd6a0a): review of 91 studies, design principles well supported. Graduated sanctions were **not** checked separately.
+
+## Penalties and being caught (our `deterrence`, `detection`, `ban_days`)
+- Certainty of punishment deters more than severity ([NIJ summary of Nagin](https://nij.ojp.gov/topics/articles/five-things-about-deterrence)). This is criminal justice, not commons.
+- **For the model:** our fear term grows with detection only, which agrees in direction. Ban length deters nobody; a small severity effect is worth testing.
+
+## Fishing rule compliance
+- Legitimacy and personal morals predict compliance about as well as economic deterrence, and a small group breaks rules persistently (Kuperan and Sutinen, seen only as cited elsewhere).
+- A [2024 review of co-managed small-scale fisheries](https://ecologyandsociety.org/vol29/iss4/art10/) counts case studies, not fishers, so it gives **no violation rate**.
+- [Binary compliance measures hide why people break rules](https://ecologyandsociety.org/vol29/iss4/art39/).
+
+## Hunger and rule breaking (our `hunger_push`)
+- Poverty and food insecurity are named as pressures toward illegal fishing ([Pew 2022](https://www.pew.org/ru/research-and-analysis/issue-briefs/2022/11/more-than-100000-fishing-related-deaths-occur-each-year-study-finds)). **No causal estimate found.** A [2025 study of Indonesian fishers](https://link.springer.com/article/10.1007/s40152-025-00451-y) is worth reading.
+
+## Who eats when food is short (our `sharing`)
+- South Sudan: young children first, adult women last, even in scarcity ([study](https://pmc.ncbi.nlm.nih.gov/articles/PMC4096807)).
+- South Asia: allocation between adults depends on income, status and season ([systematic review](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5480108/)).
+- A Brazilian Amazon study found children better fed than their mothers; other studies find men favoured.
+- **For the model:** some priority for children is supported. Adults getting *nothing* so that children eat fully is our assumption; weighted shares would be closer.
+
+## Models to compare with
+- [Janssen, DeCaro and Lee 2022, JASSS](https://doi.org/10.18564/jasss.4706): agent model of trust and communication in commons experiments, calibrated on data. **Best candidate to reproduce first.**
+- [CoMSES model library](https://arbutus.comses.net/codebases/8a059ef7-7e5e-4d04-8643-075f15c07a29/): small commons models with code (norms, sanctions).
+
+## Not yet searched
+Fish life history (birth and death rates by species), birth and death rates in small pre-industrial communities, hunter-gatherer food sharing.
