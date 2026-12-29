@@ -14,6 +14,7 @@ mod migration;
 mod morals;
 mod people;
 mod relationships;
+pub mod weather;
 
 use crate::engine::Domain;
 use serde::de::DeserializeOwned;

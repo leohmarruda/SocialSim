@@ -1,6 +1,6 @@
 //! The experiment file, and one replication of it.
 
-use crate::domains;
+use crate::domains::{self, weather::{Climate, Weather}};
 use crate::engine::{self, step, Indicators, Quantity, Rng, Sex, Sharing, World};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -77,6 +77,8 @@ pub struct City {
     quantities: BTreeMap<String, Start>,
     #[serde(default)]
     values: BTreeMap<String, f64>, // starting city values, such as the number of houses
+    #[serde(default)]
+    climate: Climate, // the land, from which every city gets its weather
 }
 
 #[derive(Deserialize, Serialize)]
@@ -211,10 +213,21 @@ impl Experiment {
         }
         engine::settle_start(&mut world, start);
 
-        let mut list = Vec::new();
+        let mut list: Vec<Box<dyn engine::Domain>> = Vec::new();
+        let mut climate = serde_json::to_value(city.climate).map_err(|e| e.to_string())?;
         for (name, choice) in &self.settings(condition) {
-            list.push(domains::build(name, choice.level, &choice.parameters)?);
+            if name == "weather" {
+                // An experiment may change parts of the city's climate.
+                for (key, value) in choice.parameters.as_object().ok_or("weather parameters must be an object")? {
+                    climate[key] = value.clone();
+                }
+            } else {
+                list.push(domains::build(name, choice.level, &choice.parameters)?);
+            }
         }
+        // Every city has weather, whether or not the experiment mentions it.
+        let climate = serde_json::from_value(climate).map_err(|e| format!("weather: {e}"))?;
+        list.push(Box::new(Weather::new(climate)));
         if reverse {
             list.reverse();
         }

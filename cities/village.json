@@ -419,5 +419,11 @@
   "values": {
     "houses": 20,
     "fish_availability": 1
+  },
+  "climate": {
+    "latitude": -23.0,
+    "altitude": 700,
+    "vegetation": 0.5,
+    "water": 0.4
   }
 }
