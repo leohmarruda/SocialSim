@@ -25,13 +25,16 @@ pub struct Industry {
     food_days: Id,
     wood_wanted: Id,
     availability: Id, // share of a full catch that the ecology allows
+    share: Id,        // published: what each may catch today, 0 if there is no quota
+    cheats: Id,       // set by law
+    banned_until: Id, // set by law
     caught: f64,
     days: u64,
 }
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, wood_wanted: 0, availability: 0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, caught: 0.0, days: 0 }
     }
 }
 
@@ -42,6 +45,9 @@ impl Domain for Industry {
         self.food_days = world.city_value("food_days");
         self.wood_wanted = world.city_value("wood_wanted");
         self.availability = world.city_value("fish_availability");
+        self.share = world.city_value("fish_share");
+        self.cheats = world.person_value("cheats");
+        self.banned_until = world.person_value("banned_until");
         Ok(())
     }
 
@@ -49,12 +55,16 @@ impl Domain for Industry {
         let adults: Vec<usize> = world.living().filter(|&i| world.age(i) >= self.set.adult_age).collect();
         let open = world.quantities[self.fish].stock >= self.set.closed_below;
         let fishing = open && world.city(self.food_days) < self.set.food_days_wanted;
-        let share = self.set.daily_quota.map_or(f64::INFINITY, |q| q / adults.len().max(1) as f64);
+        let banned = |i: usize| world.of(self.banned_until, i) > world.day as f64;
+        let allowed = adults.iter().filter(|&&i| !banned(i)).count();
+        let share = self.set.daily_quota.map_or(f64::INFINITY, |q| q / allowed.max(1) as f64);
+        out.set_city(self.share, if share.is_finite() { share } else { 0.0 });
         for i in adults {
-            if fishing {
+            if fishing && !banned(i) {
                 if rng.draw(LUCK_STREAM, i, world.day) < self.set.luck {
                     let reach = self.set.fish_per_day * world.city(self.availability);
-                    out.claim(self.fish, i, reach.min(share));
+                    let limit = if world.of(self.cheats, i) > 0.0 { f64::INFINITY } else { share };
+                    out.claim(self.fish, i, reach.min(limit));
                 }
             } else if world.city(self.wood_wanted) > 0.0 {
                 out.claim(self.wood, i, self.set.wood_per_day);

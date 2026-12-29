@@ -1,4 +1,5 @@
 //! Runs a whole experiment and writes its folder: results.json and one file per run.
+//! results.json is rewritten after every condition, with "complete" false until the end.
 
 use crate::experiment::{City, Condition, Experiment, Run};
 use serde::Serialize;
@@ -113,7 +114,8 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
     std::fs::create_dir(folder.join("runs")).map_err(io)?;
 
     let mut conditions = Vec::new();
-    for (c, condition) in ex.conditions().iter().enumerate() {
+    let all = ex.conditions();
+    for (c, condition) in all.iter().enumerate() {
         let settings = ex.settings(condition);
         let done = replicate(ex, city, condition)?;
         let mut runs = Vec::new();
@@ -133,19 +135,20 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
             runs.push(run);
         }
         let (day, n, indicators) = summarise(&runs, ex.every_days(), ex.last_day());
+        print!("[{}/{}] ", c + 1, all.len());
         print_condition(condition, &ended, &n, &indicators);
         conditions.push(json!({
             "id": format!("c{:02}", c + 1), "variables": condition, "ended": ended,
             "day": day, "runs_going": n, "indicators": indicators,
         }));
+        write(
+            &folder.join("results.json"),
+            &json!({
+                "experiment_file": file, "created": now, "code": code, "complete": c + 1 == all.len(),
+                "experiment": ex, "city": city, "conditions": conditions,
+            }),
+        )?;
     }
-    write(
-        &folder.join("results.json"),
-        &json!({
-            "experiment_file": file, "created": now, "code": code,
-            "experiment": ex, "city": city, "conditions": conditions,
-        }),
-    )?;
     Ok(folder)
 }
 

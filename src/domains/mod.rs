@@ -6,6 +6,7 @@ mod ecology_detailed;
 mod food;
 mod housing;
 mod industry;
+mod law;
 mod people;
 
 use crate::engine::Domain;
@@ -29,6 +30,7 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "food" => Box::new(food::Food::new(read(name, settings)?)),
         "housing" => Box::new(housing::Housing::new(read(name, settings)?)),
         "industry" => Box::new(industry::Industry::new(read(name, settings)?)),
+        "law" => Box::new(law::Law::new(read(name, settings)?)),
         "people" => Box::new(people::People::new(read(name, settings)?)),
         _ => return Err(format!("there is no domain '{name}'")),
     })

@@ -28,7 +28,7 @@ pub struct DomainChoice {
     parameters: Value,
 }
 
-/// A parameter, written "domain.parameter", and the values to try.
+/// A parameter, written "domain.parameter" or "domain.group.parameter", and the values to try.
 #[derive(Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Variable {
@@ -80,6 +80,10 @@ struct Start {
     sharing: Sharing,
 }
 
+fn pointer(path: &str) -> String {
+    format!("/{}", path.replace('.', "/"))
+}
+
 /// One combination of variable values.
 pub type Condition = BTreeMap<String, Value>;
 
@@ -107,7 +111,7 @@ impl Experiment {
         }
         for v in &self.variables {
             let known = v.path.split_once('.').is_some_and(|(d, p)| {
-                self.domains.get(d).is_some_and(|c| c.parameters.get(p).is_some())
+                self.domains.get(d).is_some_and(|c| c.parameters.pointer(&pointer(p)).is_some())
             });
             if !known || v.values.is_empty() {
                 return Err(format!("variable '{}' needs values and must name a listed parameter", v.path));
@@ -145,7 +149,8 @@ impl Experiment {
         let mut domains = self.domains.clone();
         for (path, value) in condition {
             let (d, p) = path.split_once('.').expect("checked");
-            domains.get_mut(d).expect("checked").parameters[p] = value.clone();
+            let parameters = &mut domains.get_mut(d).expect("checked").parameters;
+            *parameters.pointer_mut(&pointer(p)).expect("checked") = value.clone();
         }
         domains
     }

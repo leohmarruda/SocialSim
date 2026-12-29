@@ -10,16 +10,23 @@
         "fish": {
           "birth_rate": 0.025,
           "death_rate": 0.002,
-          "capacity": 20000,
           "maturation_days": 180,
           "season_strength": 0.8,
           "year_noise": 0.4,
-          "mate_limit": 500,
-          "full_catch_above": 4000
+          "mate_limit": 2.5,
+          "full_catch_above": 20,
+          "per_hectare": 100
         },
         "wood": {
           "rate": 0.001,
           "capacity": 500
+        },
+        "water": "lake",
+        "hectares": 200,
+        "start_share": 0.5,
+        "river": {
+          "young_lost": 0.3,
+          "arrivals_per_hectare": 0.02
         }
       }
     },
