@@ -119,6 +119,14 @@ impl Experiment {
         Ok(())
     }
 
+    pub fn every_days(&self) -> u32 {
+        self.indicators.every_days
+    }
+
+    pub fn last_day(&self) -> u32 {
+        365 * self.time.years
+    }
+
     /// Every combination of the variables' values.
     pub fn conditions(&self) -> Vec<Condition> {
         self.variables.iter().fold(vec![Condition::new()], |so_far, v| {
@@ -174,7 +182,7 @@ impl Experiment {
         }
 
         let rng = Rng(seed);
-        let last = 365 * self.time.years;
+        let last = self.last_day();
         let mut run = Run { end: End { day: last, reason: "time" }, day: Vec::new(), indicators: BTreeMap::new() };
         while world.day < last {
             step(&mut world, &mut list, &rng);

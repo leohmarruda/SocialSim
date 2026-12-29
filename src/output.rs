@@ -17,10 +17,10 @@ struct Summary {
     max: Vec<f64>,
 }
 
-fn summarise(runs: &[Run]) -> (Vec<u32>, Vec<usize>, BTreeMap<String, Summary>) {
+fn summarise(runs: &[Run], every: u32, last: u32) -> (Vec<u32>, Vec<usize>, BTreeMap<String, Summary>) {
     // Days on the common grid; the odd day on which one run stopped early is left out.
     let longest = runs.iter().max_by_key(|r| r.end.day).expect("at least one run");
-    let day = longest.day.clone();
+    let day: Vec<u32> = longest.day.iter().copied().filter(|&d| d % every == 0 || d == last).collect();
     let mut n = Vec::new();
     let mut out: BTreeMap<String, Summary> = BTreeMap::new();
     for (t, &d) in day.iter().enumerate() {
@@ -106,7 +106,7 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
             )?;
             runs.push(run);
         }
-        let (day, n, indicators) = summarise(&runs);
+        let (day, n, indicators) = summarise(&runs, ex.every_days(), ex.last_day());
         print_condition(condition, &ended, &n, &indicators);
         conditions.push(json!({
             "id": format!("c{:02}", c + 1), "variables": condition, "ended": ended,
@@ -126,7 +126,7 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
 fn print_condition(c: &Condition, ended: &BTreeMap<&str, u64>, n: &[usize], x: &BTreeMap<String, Summary>) {
     let vars: Vec<String> = c.iter().map(|(k, v)| format!("{k}={v}")).collect();
     println!("{}  ended: {ended:?}", vars.join(" "));
-    print!("  last day, {} runs:", n.last().unwrap_or(&0));
+    print!("  last recorded day, {} runs:", n.last().unwrap_or(&0));
     for (name, s) in x {
         print!("  {name}={:.3}", s.mean.last().unwrap_or(&0.0));
     }
