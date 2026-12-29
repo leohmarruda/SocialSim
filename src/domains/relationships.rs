@@ -5,7 +5,7 @@
 //! Relatedness is not stored: it follows from who each person's parents are, and one
 //! person can be several things to another.
 
-use crate::domains::common::{children, circles, relatives, RELATIONS};
+use crate::domains::common::{children, relatives, RELATIONS};
 use crate::domains::interaction::TEMPERAMENT;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, Tie, World};
 use serde::Deserialize;
@@ -153,17 +153,20 @@ impl Domain for Relationships {
         }
         out.push(("without_relatives".into(), without as f64 / n));
         out.push(("ties_with_relatives".into(), kin_ties as f64 / all.max(1) as f64));
-        // Circles of close friends, joined where either counts the other as close.
-        let mut friends = vec![Vec::new(); world.people.len()];
+        // Friendship is never exclusive; this is how far close friends know one another:
+        // the share of pairs among someone's close friends that are close friends too.
+        let close_to = |a: usize, b: usize| world.ties[a].iter().any(|t| t.other == b && t.strength > self.set.close_above);
+        let (mut pairs, mut joined) = (0usize, 0usize);
         for &i in &living {
-            for t in world.ties[i].iter().filter(|t| t.strength > self.set.close_above && world.people[t.other].alive) {
-                friends[i].push(t.other);
-                friends[t.other].push(i);
+            let friends: Vec<usize> = world.ties[i].iter().filter(|t| t.strength > self.set.close_above && world.people[t.other].alive).map(|t| t.other).collect();
+            for (n, &a) in friends.iter().enumerate() {
+                for &b in &friends[n + 1..] {
+                    pairs += 1;
+                    joined += (close_to(a, b) || close_to(b, a)) as usize;
+                }
             }
         }
-        let groups = circles(world.people.len(), |i| friends[i].clone());
-        out.push(("friend_circles".into(), groups.iter().filter(|&&g| g >= 3).count() as f64));
-        out.push(("largest_friend_circle".into(), groups.iter().copied().filter(|&g| g >= 3).max().unwrap_or(0) as f64));
+        out.push(("friend_clustering".into(), joined as f64 / pairs.max(1) as f64));
         out.push(("strength_home".into(), home / homes.max(1) as f64));
         out.push(("strength_away".into(), away / aways.max(1) as f64));
         out.push(("ties".into(), all as f64 / n));

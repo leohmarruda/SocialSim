@@ -115,10 +115,14 @@ impl Demography {
                 continue;
             }
             let free = |m: usize| sex(m) == Sex::Male && !self.life[m].partnered() && self.life[m].bonds.is_empty();
+            // Those open to several partners look first for others who are.
+            let alike = |m: usize| self.open_to_many(rng, m) == self.open_to_many(rng, w);
+            let stranger = |m: usize| free(m) && degree(world, w, m) == 0;
             let found = adults
                 .iter()
                 .copied()
-                .find(|&m| free(m) && degree(world, w, m) == 0)
+                .find(|&m| stranger(m) && alike(m))
+                .or_else(|| adults.iter().copied().find(|&m| stranger(m)))
                 .or_else(|| adults.iter().copied().find(|&m| free(m) && may_attract(world, rng, w, m)));
             if let Some(m) = found {
                 if self.life[w].bonds.is_empty() {
@@ -182,6 +186,10 @@ impl Domain for Demography {
             out.set_person(self.partner, i, first.map_or(0.0, |l| (l.0 + 1) as f64));
             out.set_person(self.open, i, self.open_to_many(rng, i) as u8 as f64);
             out.set_bonds(i, bonds.clone());
+        }
+        // The dead hold no bonds. The living still see theirs on the day of a death.
+        for i in (0..world.people.len()).filter(|&i| !world.people[i].alive && !world.lovers(i).is_empty()) {
+            out.set_bonds(i, Vec::new());
         }
         // Pregnancy and birth.
         for &w in &women {
@@ -273,7 +281,7 @@ impl Domain for Demography {
             several += (world.lovers(i).len() >= 2) as usize;
             related += world.lovers(i).iter().filter(|l| l.0 > i && degree(world, i, l.0) > 0).count();
         }
-        let groups = circles(world.people.len(), |i| world.lovers(i).iter().map(|l| l.0).collect());
+        let groups = circles(world.people.len(), |i| world.lovers(i).iter().map(|l| l.0).filter(|&o| world.people[o].alive).collect());
         out.push(("several_partners_share".into(), several as f64 / alive.max(1) as f64));
         out.push(("polycules".into(), groups.iter().filter(|&&g| g >= 3).count() as f64));
         out.push(("largest_polycule".into(), groups.iter().copied().filter(|&g| g >= 3).max().unwrap_or(0) as f64));
