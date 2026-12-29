@@ -1,4 +1,7 @@
 //! Houses wear out, need wood, and are added when people do not fit. The youngest are housed first.
+//!
+//! Not modelled yet: who owns or rents a house, houses of different size and quality,
+//! materials other than wood, plots and where they are, furniture, clothing.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

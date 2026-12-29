@@ -1,6 +1,15 @@
 //! One file per domain. To add one, write the file and name it in `build`.
 
 mod beliefs;
+mod innovation;
+mod movement;
+mod memory;
+mod health;
+mod energy;
+mod economy;
+mod customs;
+mod culture;
+mod buildings;
 mod common;
 mod demography;
 pub mod disasters;
@@ -68,6 +77,14 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "violence" => Box::new(violence::Violence::new(read(name, settings)?)),
         "personality" => Box::new(personality::Personality::new(read(name, settings)?)),
         "motivation" => Box::new(motivation::Motivation::new(read(name, settings)?)),
+        "buildings" => Box::new(buildings::Buildings::new(read(name, settings)?)),
+        "culture" => Box::new(culture::Culture::new(read(name, settings)?)),
+        "customs" => Box::new(customs::Customs::new(read(name, settings)?)),
+        "economy" => Box::new(economy::Economy::new(read(name, settings)?)),
+        "energy" => Box::new(energy::Energy::new(read(name, settings)?)),
+        "health" => Box::new(health::Health::new(read(name, settings)?)),
+        "memory" => Box::new(memory::Memory::new(read(name, settings)?)),
+        "movement" => Box::new(movement::Movement::new(read(name, settings)?)),
         "beliefs" => Box::new(beliefs::Beliefs::new(read(name, settings)?)),
         "interaction" => Box::new(interaction::Interaction::new(read(name, settings)?)),
         "relationships" => Box::new(relationships::Relationships::new(read(name, settings)?)),

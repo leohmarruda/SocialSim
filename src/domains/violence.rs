@@ -30,6 +30,7 @@ pub struct Violence {
     sadism: Id,
     anger: Id,
     addiction: Id,
+    law: Id, // from customs
     count: [u32; 2], // physical, sexual
     reported: u32,
     deaths: u32,
@@ -38,7 +39,7 @@ pub struct Violence {
 
 impl Violence {
     pub fn new(set: Settings) -> Self {
-        Violence { set, psychopathy: 0, sadism: 0, anger: 0, addiction: 0, count: [0; 2], reported: 0, deaths: 0, victims: Vec::new() }
+        Violence { set, psychopathy: 0, sadism: 0, anger: 0, addiction: 0, law: 0, count: [0; 2], reported: 0, deaths: 0, victims: Vec::new() }
     }
 }
 
@@ -48,6 +49,7 @@ impl Domain for Violence {
         self.sadism = world.person_value("sadism");
         self.anger = world.person_value("feel_anger");
         self.addiction = world.person_value("addiction");
+        self.law = world.city_value("law_violence");
         Ok(())
     }
 
@@ -68,7 +70,7 @@ impl Domain for Violence {
             ];
             for (k, &(act, stream, rate)) in kinds.iter().enumerate() {
                 let sexual = act == Act::SexualViolence;
-                if (sexual && !adult(i)) || rng.draw(stream, i, day) >= rate / 365.0 * likely {
+                if (sexual && !adult(i)) || rng.draw(stream, i, day) >= rate / 365.0 * likely * if world.city(self.law) > 0.0 { 0.7 } else { 1.0 } {
                     continue;
                 }
                 // Adults only, for anything sexual; otherwise the same side of 18.

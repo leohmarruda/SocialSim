@@ -364,7 +364,9 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
             q.received[person] += granted;
             left -= granted;
         }
-        let added: f64 = intents.additions.iter().filter(|a| a.0 == id).map(|a| a.1).sum();
+        let mut adds: Vec<f64> = intents.additions.iter().filter(|a| a.0 == id).map(|a| a.1).collect();
+        adds.sort_by(f64::total_cmp); // so the sum does not depend on the order of domains
+        let added: f64 = adds.into_iter().sum();
         q.stock = (left + added).max(0.0);
     }
     for (value, at, to) in intents.writes {

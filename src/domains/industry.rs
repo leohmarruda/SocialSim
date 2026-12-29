@@ -46,6 +46,7 @@ pub struct Industry {
     food_days: Id,
     pantry_days: Id,
     impairment: Id,
+    sick: Id,
     rule_quota: Id, // set by politics when it governs; 0 leaves the setting
     wood_wanted: Id,
     availability: Id, // share of a full catch that the ecology allows
@@ -58,7 +59,7 @@ pub struct Industry {
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, caught: 0.0, days: 0 }
     }
 }
 
@@ -68,6 +69,7 @@ impl Domain for Industry {
         self.wood = world.id("wood")?;
         self.food_days = world.city_value("food_days");
         self.impairment = world.person_value("impairment");
+        self.sick = world.person_value("sick");
         self.rule_quota = world.city_value("rule_quota");
         if self.set.decide_by == DecideBy::Household {
             self.pantry_days = world.person_value("pantry_days");
@@ -89,6 +91,9 @@ impl Domain for Industry {
         let share = decided.or(self.set.daily_quota).map_or(f64::INFINITY, |q| q / allowed.max(1) as f64);
         out.set_city(self.share, if share.is_finite() { share } else { 0.0 });
         for i in adults {
+            if world.of(self.sick, i) > 0.0 {
+                continue;
+            }
             let stored = match self.set.decide_by {
                 DecideBy::Town => world.city(self.food_days),
                 DecideBy::Household => world.of(self.pantry_days, i),

@@ -110,6 +110,7 @@ pub struct Personality {
     casual: Id,
     hunger: Id,
     damage: Id,
+    burden: Id, // from memory
     devotion: Id,
     known: usize,
     alive: Vec<bool>,
@@ -120,7 +121,7 @@ pub struct Personality {
 
 impl Personality {
     pub fn new(set: Settings) -> Self {
-        Personality { set, traits: [0; 11], stress: 0, trauma: 0, addiction: 0, coping: 0, impairment: 0, sex: 0, gender: 0, drive: 0, romantic: 0, sexual: 0, casual: 0, hunger: 0, damage: 0, devotion: 0, known: 0, alive: Vec::new(), hungry_days: Vec::new(), sum: [0.0; 3], person_days: 0 }
+        Personality { set, traits: [0; 11], stress: 0, trauma: 0, addiction: 0, coping: 0, impairment: 0, sex: 0, gender: 0, drive: 0, romantic: 0, sexual: 0, casual: 0, hunger: 0, damage: 0, burden: 0, devotion: 0, known: 0, alive: Vec::new(), hungry_days: Vec::new(), sum: [0.0; 3], person_days: 0 }
     }
 }
 
@@ -143,6 +144,7 @@ impl Domain for Personality {
         self.casual = world.person_value("sociosexuality");
         self.hunger = world.person_value("hunger");
         self.damage = world.city_value("house_damage");
+        self.burden = world.person_value("burden");
         self.devotion = world.person_value("devotion");
         Ok(())
     }
@@ -236,7 +238,7 @@ impl Domain for Personality {
             self.hungry_days[i] = if hungry { self.hungry_days[i] + 1 } else { 0 };
             let loss = dead.iter().map(|&d| closeness(world, i, d)).fold(0.0, f64::max);
 
-            let blow = if hungry { 0.04 } else { 0.0 } + upset[i] + 0.5 * loss + 0.5 * damage + 0.005 * addiction + 0.005 * trauma + harmed[i];
+            let blow = if hungry { 0.04 } else { 0.0 } + upset[i] + 0.5 * loss + 0.5 * damage + 0.005 * addiction + 0.005 * trauma + 0.002 * of(self.burden) + harmed[i];
             let ties: f64 = world.ties[i].iter().map(|t| t.strength).sum();
             // How they cope: what comes most naturally, chosen once they are stressed.
             let mut coping = of(self.coping) as usize;

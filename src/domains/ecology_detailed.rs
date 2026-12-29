@@ -7,6 +7,10 @@
 //! of fish follows from the size, replacing the city's figure.
 //!
 //! The shared quantity "fish" is the adults, which can be caught. The young are private.
+//!
+//! Not modelled yet (stubs): soil and its fertility; plants, trees by kind, seeds and
+//! weeds; crops and farming; farm animals, pets and wild animals; hunting; pollution,
+//! drinking water; how weather affects growth.
 
 use crate::domains::ecology::Growth;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};

@@ -5,6 +5,15 @@
 //! With "sex_per_week" above 0, adult couples also have sex, and demography then needs
 //! it for a pregnancy. A stronger sex drive (from personality) makes it more frequent.
 //! Writes the city value "sex_modelled".
+//!
+//! Gossip: after a good meeting one may tell the other about someone they know, and that
+//! person's "reputation" (-1 to 1, one figure for the whole town) moves towards the
+//! teller's trust in them. Reputation then helps or hurts their meetings.
+//! Conflict: a bad meeting may leave a quarrel, which makes the next ones worse until it
+//! is made up; police or those in office help settle it.
+//!
+//! Not modelled yet: what each person believes of each other, rumours that are false,
+//! theft, feuds between families or groups, mediation by courts.
 
 use crate::domains::common::drawn_to;
 use crate::engine::{Bond, Domain, Id, Indicators, Intents, Rng, World};
@@ -16,6 +25,9 @@ const NEW_OR_KNOWN: u64 = 15;
 const WHOM: u64 = 16;
 const OUTCOME: u64 = 17;
 const SEX: u64 = 99;
+const GOSSIP: u64 = 170;
+const QUARREL: u64 = 172;
+const SETTLE: u64 = 173;
 /// Room in the stream numbers for several meetings a day.
 const PER_MEETING: u64 = 10;
 
@@ -37,6 +49,14 @@ pub struct Settings {
     /// How often an average couple has sex. 0 leaves it out.
     #[serde(default)]
     sex_per_week: f64,
+    /// Chance that a good meeting includes talk about a third person.
+    #[serde(default)]
+    gossip_per_meeting: f64,
+    #[serde(default)]
+    reputation_effect: f64,
+    /// Chance that a bad meeting starts a quarrel.
+    #[serde(default)]
+    quarrel_chance: f64,
 }
 
 pub struct Interaction {
@@ -49,11 +69,15 @@ pub struct Interaction {
     gender: Id,
     modelled: Id,
     acts: u32,
+    reputation: Id,
+    officers: Id,
+    quarrels: std::collections::BTreeSet<(usize, usize)>,
+    gossips: u32,
 }
 
 impl Interaction {
     pub fn new(set: Settings) -> Self {
-        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0, drive: 0, pull: 0, gender: 0, modelled: 0, acts: 0 }
+        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0, drive: 0, pull: 0, gender: 0, modelled: 0, acts: 0, reputation: 0, officers: 0, quarrels: Default::default(), gossips: 0 }
     }
 }
 
@@ -66,11 +90,36 @@ impl Domain for Interaction {
         self.pull = world.person_value("attraction_sexual");
         self.gender = world.person_value("gender");
         self.modelled = world.city_value("sex_modelled");
+        self.reputation = world.person_value("reputation");
+        self.officers = world.city_value("police_officers");
         Ok(())
     }
 
     fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
         out.set_city(self.age_value, self.set.from_age);
+        // Yesterday's meetings: talk about others, and quarrels begun.
+        let mut standing: Vec<f64> = (0..world.people.len()).map(|i| world.of(self.reputation, i)).collect();
+        for (at, c) in world.contacts.iter().enumerate() {
+            let roll = |what: u64| rng.draw(what + 100 * at as u64, c.a, world.day);
+            if c.good && self.set.gossip_per_meeting > 0.0 && roll(GOSSIP) < self.set.gossip_per_meeting && !world.ties[c.a].is_empty() {
+                let about = world.ties[c.a][(roll(GOSSIP + 1) * world.ties[c.a].len() as f64) as usize];
+                if about.other != c.b && world.people[about.other].alive {
+                    standing[about.other] += 0.05 * (2.0 * about.trust - 1.0 - standing[about.other]);
+                    self.gossips += 1;
+                }
+            }
+            if !c.good && self.set.quarrel_chance > 0.0 && roll(QUARREL) < self.set.quarrel_chance {
+                self.quarrels.insert((c.a.min(c.b), c.a.max(c.b)));
+            }
+        }
+        // Quarrels are made up in time, sooner where someone keeps the peace.
+        let settle = if world.city(self.officers) > 0.0 { 1.0 / 30.0 } else { 1.0 / 90.0 };
+        self.quarrels.retain(|&(a, b)| world.people[a].alive && world.people[b].alive && rng.draw(SETTLE + 1000 * b as u64, a, world.day) >= settle);
+        if self.set.gossip_per_meeting > 0.0 {
+            for i in world.living() {
+                out.set_person(self.reputation, i, standing[i]);
+            }
+        }
         if self.set.sex_per_week > 0.0 {
             out.set_city(self.modelled, 1.0);
             // A drive never set counts as average.
@@ -131,6 +180,8 @@ impl Domain for Interaction {
                 let manner = if kindly > 0.0 { kindly - 0.5 - 0.5 * (pair(self.sadism) - 1.0 / 3.0) } else { 0.0 };
                 let good = self.set.good_base
                     + self.set.feeling_effect * world.regard_for(a, b)
+                    + self.set.reputation_effect * world.of(self.reputation, b)
+                    - if self.quarrels.contains(&(a.min(b), a.max(b))) { 0.3 } else { 0.0 }
                     + self.set.agreeableness_effect * manner
                     + self.set.similarity_effect * (1.0 / 3.0 - apart)
                     + self.set.trust_effect * (trust - 0.5);
@@ -141,6 +192,9 @@ impl Domain for Interaction {
 
     fn report(&mut self, _: &World, out: &mut Indicators) {
         out.push(("sex_acts".into(), self.acts as f64));
+        out.push(("gossip".into(), self.gossips as f64));
+        out.push(("quarrels".into(), self.quarrels.len() as f64));
+        self.gossips = 0;
         self.acts = 0;
     }
 }

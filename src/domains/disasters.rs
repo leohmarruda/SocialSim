@@ -7,6 +7,10 @@
 //! below the experiment's cut-off never happen, so that very rare events do not add
 //! noise between runs.
 //!
+//! With "response_effect", those who answer for the town (police officers from
+//! institutions, office holders from politics) cut deaths and lost houses. One responder
+//! for every twenty people gives the full effect; a clinic cuts deaths further.
+//!
 //! Every chance and strength here is a rough guess, not taken from hazard data.
 //! Writes the city values "fire", "flood", "earthquake", "tornado", "tsunami" (severity
 //! today, 0 is none) and, with harm, "house_damage" (share of houses lost today).
@@ -36,6 +40,11 @@ pub struct Disasters {
     wood: Option<Id>,
     count: [u32; 5],
     deaths: u32,
+    response_effect: f64,
+    officers: Id,
+    office: Id,
+    clinic: Id,
+    responders: usize,
 }
 
 /// The chance of each kind in a year, from the land alone.
@@ -53,9 +62,9 @@ fn yearly_chances(c: Climate) -> [f64; 5] {
 }
 
 impl Disasters {
-    pub fn new(at: Climate, harm: bool, ignore_below: f64) -> Self {
+    pub fn new(at: Climate, harm: bool, response_effect: f64, ignore_below: f64) -> Self {
         let yearly = yearly_chances(at).map(|p| if p < ignore_below { 0.0 } else { p });
-        Disasters { at, harm, yearly, ids: [0; 5], damage: 0, sky: 0, temperature: 0, wind: 0, wood: None, count: [0; 5], deaths: 0 }
+        Disasters { at, harm, yearly, ids: [0; 5], damage: 0, sky: 0, temperature: 0, wind: 0, wood: None, count: [0; 5], deaths: 0, response_effect, officers: 0, office: 0, clinic: 0, responders: 0 }
     }
 }
 
@@ -67,6 +76,9 @@ impl Domain for Disasters {
         self.temperature = world.city_value("temperature");
         self.wind = world.city_value("wind");
         self.wood = world.id("wood").ok();
+        self.officers = world.city_value("police_officers");
+        self.office = world.person_value("office");
+        self.clinic = world.city_value("clinic");
         Ok(())
     }
 
@@ -79,6 +91,11 @@ impl Domain for Disasters {
         let today = [fire_weather, flood_weather, 1.0, 1.0, 1.0];
 
         let mut damage = 0.0f64;
+        let office = world.living().filter(|&i| world.of(self.office, i) > 0.0).count();
+        self.responders = office + world.city(self.officers) as usize;
+        let ready = (self.responders as f64 / (0.05 * world.living().count().max(1) as f64)).min(1.0);
+        let spared = 1.0 - self.response_effect * ready;
+        let treated = if world.city(self.clinic) > 0.0 && self.response_effect > 0.0 { 0.8 } else { 1.0 };
         for k in 0..NAMES.len() {
             let happens = rng.draw(HAPPENS + k as u64, 0, day) < self.yearly[k] / 365.0 * today[k];
             // Small events are far more common than great ones.
@@ -91,9 +108,9 @@ impl Domain for Disasters {
             if !self.harm {
                 continue;
             }
-            damage = 1.0 - (1.0 - damage) * (1.0 - severity * HOUSES_LOST[k]);
+            damage = 1.0 - (1.0 - damage) * (1.0 - severity * HOUSES_LOST[k] * spared);
             for i in world.living() {
-                if rng.draw(DEATHS + k as u64, i, day) < severity * DIE[k] {
+                if rng.draw(DEATHS + k as u64, i, day) < severity * DIE[k] * spared * treated {
                     out.die(i);
                     self.deaths += 1;
                 }
@@ -112,6 +129,7 @@ impl Domain for Disasters {
             out.push((name.to_string(), n as f64));
         }
         out.push(("disaster_deaths".into(), self.deaths as f64));
+        out.push(("disaster_responders".into(), self.responders as f64));
         out.push(("disaster_kinds_possible".into(), self.yearly.iter().filter(|&&p| p > 0.0).count() as f64));
         (self.count, self.deaths) = ([0; 5], 0);
     }

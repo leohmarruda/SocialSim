@@ -40,3 +40,11 @@ Three or more joined by bonds also form a group relationship (`polycule`). Adole
 date (`demography.dating_from_age`), never sexually. `violence` is a domain of events only;
 sexual violence is between adults. Courts and police do not respond to it yet.
 Trust lives in relationships only. See "Less is more" in spec.md before adding anything.
+
+## Simple modules added 2026-12-29 (all grade 0)
+
+health, economy (accounts only), movement, energy, culture (festivals), memory, buildings,
+customs (two voted rules); gossip and quarrels in interaction; `disasters.response_effect`.
+Each file lists what it leaves out. `innovation.rs` is a stub for a later module.
+`experiments/whole.json` runs them together.
+
