@@ -74,11 +74,12 @@
       "parameters": {
         "penalty": "none",
         "detection": 0.2,
-        "ban_days": 30,
+        "ban_days": 7,
         "temptation": 0.2,
         "hunger_push": 0.3,
         "contagion": 0.5,
-        "deterrence": 0.3
+        "deterrence": 0.3,
+        "forget_days": 365
       }
     }
   },
@@ -93,7 +94,6 @@
     {
       "path": "ecology.hectares",
       "values": [
-        100,
         200,
         400
       ]
@@ -112,8 +112,7 @@
         null,
         10,
         15,
-        20,
-        30
+        20
       ]
     },
     {
@@ -129,6 +128,13 @@
       "values": [
         0.1,
         0.5
+      ]
+    },
+    {
+      "path": "law.ban_days",
+      "values": [
+        3,
+        30
       ]
     }
   ],

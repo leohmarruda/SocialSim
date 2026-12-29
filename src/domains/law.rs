@@ -17,7 +17,7 @@ enum Penalty {
     None,
     /// The same ban every time.
     Fixed,
-    /// Longer with each offence.
+    /// Longer with each offence still remembered.
     Graduated,
 }
 
@@ -27,6 +27,7 @@ pub struct Settings {
     penalty: Penalty,
     detection: f64, // chance that one offence is noticed
     ban_days: f64,  // days without fishing
+    forget_days: u32, // after this long an offence no longer counts
     temptation: f64,  // daily chance of cheating for the least honest person
     hunger_push: f64, // added when the person went without food
     contagion: f64,   // added per share of fishers seen breaking the quota
@@ -40,7 +41,7 @@ pub struct Law {
     share: Id,
     cheats: Id,
     banned_until: Id,
-    offences_by: Vec<u32>,
+    offences_by: Vec<Vec<u32>>, // days on which each person was caught
     trips: u64,
     offences: u64,
     bans: u64,
@@ -64,7 +65,7 @@ impl Domain for Law {
     }
 
     fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
-        self.offences_by.resize(world.people.len(), 0);
+        self.offences_by.resize(world.people.len(), Vec::new());
         let share = world.city(self.share);
         let caught = &world.quantities[self.fish].received;
         // Yesterday's trips: who took more than their share, and who was noticed.
@@ -75,8 +76,10 @@ impl Domain for Law {
                 over += 1;
                 let punish = self.set.penalty != Penalty::None && rng.draw(CAUGHT, i, world.day) < self.set.detection;
                 if punish {
-                    self.offences_by[i] += 1;
-                    let times = if self.set.penalty == Penalty::Graduated { self.offences_by[i] } else { 1 };
+                    let past = &mut self.offences_by[i];
+                    past.retain(|&d| world.day - d < self.set.forget_days);
+                    past.push(world.day);
+                    let times = if self.set.penalty == Penalty::Graduated { past.len() } else { 1 };
                     out.set_person(self.banned_until, i, world.day as f64 + self.set.ban_days * times as f64);
                     self.bans += 1;
                 }
