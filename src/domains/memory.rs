@@ -7,6 +7,8 @@
 //!
 //! Not modelled yet: what others remember of the same event, false or changing memories,
 //! ideas and reflections, learning from the past in choices.
+//!
+//! Childhood's lasting marks belong here and in personality. Not modelled yet.
 
 use crate::domains::common::closeness;
 use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, World};

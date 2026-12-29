@@ -5,6 +5,8 @@
 //! a day's work yields, what can be built, how people travel and keep in touch).
 //!
 //! Only level 0 exists. It acts on level 0 industry.
+//!
+//! Communication technology belongs here. Not modelled yet.
 
 /// Level 0: what a day's work yields grows by a fixed share each year.
 #[allow(unused_variables, dead_code)] // one shape for all level 0s

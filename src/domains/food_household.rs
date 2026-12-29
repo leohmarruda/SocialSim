@@ -29,6 +29,7 @@ pub struct HouseholdFood {
     store: Id,
     pantry_days: Id,
     food_days: Id,
+    outside: Id,
     loose: f64, // food of nobody's household: new catches before one exists, and leftovers
     hungry: u64,
     person_days: u64,
@@ -37,7 +38,7 @@ pub struct HouseholdFood {
 
 impl HouseholdFood {
     pub fn new(set: Settings) -> Self {
-        HouseholdFood { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0 }
+        HouseholdFood { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0 }
     }
 
     fn meal(&self, world: &World, person: usize) -> f64 {
@@ -55,6 +56,7 @@ impl Domain for HouseholdFood {
         self.pantry_days = world.writes("pantry_days");
         self.store = world.writes("food");
         self.food_days = world.writes("food_days");
+        self.outside = world.reads("food_from_outside");
         Ok(())
     }
 
@@ -81,6 +83,7 @@ impl Domain for HouseholdFood {
             }
         }
         let need: Vec<f64> = members.iter().map(|m| m.iter().map(|&i| self.meal(world, i)).sum()).collect();
+        self.loose += world.city(self.outside);
         // The pool goes first to households that have run out, then gifts follow.
         if let Some(keep) = self.set.give_above_days {
             for h in 1..=top {

@@ -9,6 +9,8 @@
 //! Not modelled yet: private property in food, trade between towns, travelling sellers,
 //! firms, employment, trades and skills, credit and debt, taxes, rents, fines paid in
 //! money, farming as work.
+//!
+//! Property (with law) and inequality belong here. Not modelled beyond money held.
 
 use crate::engine::{Domain, Id, Indicators, Intents, World, Rng};
 use serde::Deserialize;

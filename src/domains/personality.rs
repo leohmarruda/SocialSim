@@ -8,9 +8,10 @@
 //!
 //! All strengths are guesses with no source behind them. Not a clinical model.
 //!
-//! Each person also has a sex drive, and a gender that usually but not always matches
+//! Each adult also has a sex drive (libido). Each person has a gender that usually but not always matches
 //! their sex. Whom they are drawn to is a list of genders, held separately for romance and
-//! for sex and named by `common::orientation`. Sociosexuality is how willing someone is to
+//! for sex and named by `common::orientation`.
+//! Childhood's mark on character belongs here and in memory; it is not modelled yet. Sociosexuality is how willing someone is to
 //! have sex without commitment (Penke and Asendorpf's idea, here a single number). Sexual
 //! attraction and sociosexuality are recorded only from 18.
 //!
@@ -21,7 +22,7 @@
 //! Writes, for each person, every trait in TRAITS, "stress", "trauma", "addiction",
 //! "coping" (1 problem solving, 2 support, 3 avoidance, 4 faith; 0 not yet) and
 //! "impairment" (0 to 1, how much all this gets in the way of work), all from 0 to 1;
-//! also "sex_drive" (0 to 1), "sex" (1 female, 2 male) and "gender" (1 woman, 2 man,
+//! also "sex_drive" (0 to 1, adults), "sex" (1 female, 2 male) and "gender" (1 woman, 2 man,
 //! 3 neither); "attraction_romantic", "attraction_sexual" (8 plus a bit per gender) and
 //! "sociosexuality" (0 to 1).
 
@@ -192,7 +193,9 @@ impl Domain for Personality {
             out.set_person(self.sex, i, sex);
             out.set_person(self.gender, i, gender);
             let drive = (0..3).map(|k| rng.draw(DRIVE + 10_000 * k, i, 1)).sum::<f64>() / 3.0;
-            out.set_person(self.drive, i, drive.clamp(0.01, 1.0));
+            if world.age(i) >= 18.0 {
+                out.set_person(self.drive, i, drive.clamp(0.01, 1.0));
+            }
             let born = sex as u32;
             let pull = attraction(self.set.not_heterosexual_share, gender as u32, born, rng.draw(ATTRACTION, i, 0), rng.draw(ATTRACTION, i, 1));
             out.set_person(self.romantic, i, pull as f64);
@@ -208,6 +211,8 @@ impl Domain for Personality {
                 attraction(self.set.not_heterosexual_share, own, born, rng.draw(AGREE, i, 1), rng.draw(AGREE, i, 2))
             };
             out.set_person(self.sexual, i, pull as f64);
+            let drive = (0..3).map(|k| rng.draw(DRIVE + 10_000 * k, i, 1)).sum::<f64>() / 3.0;
+            out.set_person(self.drive, i, drive.clamp(0.01, 1.0));
             // Higher on average in men.
             let lean = if born == 2 { 0.1 } else { -0.05 };
             let casual = (0..3).map(|k| rng.draw(CASUAL + 10_000 * k, i, 1)).sum::<f64>() / 3.0 + lean;
@@ -304,8 +309,8 @@ impl Domain for Personality {
             out.push((format!("trait_{name}"), mean));
         }
         out.push(("gender_differs_share".into(), share(&|i| world.of(self.gender, i) != world.of(self.sex, i))));
-        out.push(("sex_drive".into(), living.iter().map(|&i| world.of(self.drive, i)).sum::<f64>() / n));
         let adults: Vec<usize> = living.iter().copied().filter(|&i| world.of(self.sexual, i) > 0.0).collect();
+        out.push(("sex_drive".into(), adults.iter().map(|&i| world.of(self.drive, i)).sum::<f64>() / adults.len().max(1) as f64));
         let named = |id: Id, name: &str| {
             let is = adults.iter().filter(|&&i| orientation(world.of(self.gender, i) as u32, world.of(id, i) as u32) == name).count();
             is as f64 / adults.len().max(1) as f64

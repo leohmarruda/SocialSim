@@ -55,3 +55,17 @@ money should not count as modelled until it changes something.
 Stubs, comments only: history, geography, anthropology, supernatural (and innovation beyond
 its level 0).
 
+
+## Four more modules (added 2026-12-29, grade 0, levels 0 and 1)
+
+`habits` (work, rest or company each day), `knowledge_and_skills` (skill from practice and from
+others), `technology` (tools lost without skilled keepers), `external_neighborhood_and_world`
+(help for the hungry). All four are in `whole.json` and `level0.json`, so results from those two
+are not comparable with earlier ones. Under `whole.json` food is usually short, so adults still
+work on about 97% of days and tools are never lost.
+
+Agreed homes for other topics, noted in each file and not modelled: childhood (personality,
+memory), water (ecology), sanitation and nutrition (health), property (law and economy),
+inequality (economy), communication (innovation).
+
+Choices made because of AI content policy are logged in `content-policy-log.md`.

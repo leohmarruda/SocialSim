@@ -86,6 +86,11 @@ pub const VALUES: &[Shared] = &[
     amount("meeting_from_age", City, "years"),
     v("reputation", Person, "-1 to 1", -1.0, 1.0),
     code("place", Person, 4.0),
+    // Days, know-how, tools and the world outside.
+    code("activity", Person, 3.0),
+    part("skill"),
+    amount("tool_yield", City, "times a day's work"),
+    amount("food_from_outside", City, "meals"),
     // Body.
     amount("sick", Person, "days of illness left"),
     // Character and mind.

@@ -6,6 +6,8 @@
 //!
 //! Reads "fish_share" (what each may catch today) and "hunger".
 //! Writes "banned_until", which industry obeys, and at level 1 "cheats".
+//!
+//! Property rights belong here and in economy. Not modelled yet.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

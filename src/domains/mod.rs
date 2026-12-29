@@ -1,6 +1,10 @@
 //! One file per domain. To add one, write the file and name it in `build`.
 
 mod anthropology;
+mod external_neighborhood_and_world;
+mod habits;
+mod knowledge_and_skills;
+mod technology;
 mod beliefs;
 mod geography;
 mod history;
@@ -64,6 +68,10 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
             "demography" => Box::new(demography::level0::Level0::new(read(name, settings)?)),
             "disasters" => Box::new(disasters::level0::Level0::new(read(name, settings)?)),
             "ecology" => Box::new(ecology::level0::Level0::new(read(name, settings)?)),
+            "external_neighborhood_and_world" => Box::new(external_neighborhood_and_world::level0::Level0::new(read(name, settings)?)),
+            "habits" => Box::new(habits::level0::Level0::new(read(name, settings)?)),
+            "knowledge_and_skills" => Box::new(knowledge_and_skills::level0::Level0::new(read(name, settings)?)),
+            "technology" => Box::new(technology::level0::Level0::new(read(name, settings)?)),
             "energy" => Box::new(energy::level0::Level0::new(read(name, settings)?)),
             "food" => Box::new(food::level0::Level0::new(read(name, settings)?)),
             "health" => Box::new(health::level0::Level0::new(read(name, settings)?)),
@@ -105,6 +113,10 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "buildings" => Box::new(buildings::Buildings::new(read(name, settings)?)),
         "culture_and_arts" => Box::new(culture_and_arts::CultureAndArts::new(read(name, settings)?)),
         "customs" => Box::new(customs::Customs::new(read(name, settings)?)),
+        "external_neighborhood_and_world" => Box::new(external_neighborhood_and_world::Outside::new(read(name, settings)?)),
+        "habits" => Box::new(habits::Habits::new(read(name, settings)?)),
+        "knowledge_and_skills" => Box::new(knowledge_and_skills::Knowledge::new(read(name, settings)?)),
+        "technology" => Box::new(technology::Technology::new(read(name, settings)?)),
         "economy" => Box::new(economy::Economy::new(read(name, settings)?)),
         "energy" => Box::new(energy::Energy::new(read(name, settings)?)),
         "health" => Box::new(health::Health::new(read(name, settings)?)),

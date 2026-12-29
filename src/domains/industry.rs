@@ -51,6 +51,9 @@ pub struct Industry {
     wood_wanted: Id,
     availability: Id, // share of a full catch that the ecology allows
     share: Id,        // published: what each may catch today, 0 if there is no quota
+    activity: Id,     // set by habits
+    skill: Id,        // set by knowledge_and_skills
+    tool_yield: Id,   // set by technology
     cheats: Id,       // set by law
     banned_until: Id, // set by law
     caught: f64,
@@ -59,7 +62,7 @@ pub struct Industry {
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, caught: 0.0, days: 0 }
     }
 }
 
@@ -79,6 +82,9 @@ impl Domain for Industry {
         self.share = world.writes("fish_share");
         self.cheats = world.reads("cheats");
         self.banned_until = world.reads("banned_until");
+        self.activity = world.reads("activity");
+        self.skill = world.reads("skill");
+        self.tool_yield = world.reads("tool_yield");
         Ok(())
     }
 
@@ -91,9 +97,10 @@ impl Domain for Industry {
         let share = decided.or(self.set.daily_quota).map_or(f64::INFINITY, |q| q / allowed.max(1) as f64);
         out.set_city(self.share, if share.is_finite() { share } else { 0.0 });
         for i in adults {
-            if world.of(self.sick, i) > 0.0 {
+            if world.of(self.sick, i) > 0.0 || world.known(self.activity, i).is_some_and(|a| a != 1.0) {
                 continue;
             }
+            let work = brought(world, self.skill, self.tool_yield, i);
             let stored = match self.set.decide_by {
                 DecideBy::Town => world.city(self.food_days),
                 DecideBy::Household => world.of(self.pantry_days, i),
@@ -102,12 +109,12 @@ impl Domain for Industry {
             if fishing && !banned(i) {
                 if rng.draw(LUCK_STREAM, i, world.day) < self.set.luck {
                     let able = 1.0 - self.set.impairment_effect * world.of(self.impairment, i);
-                    let reach = self.set.fish_per_day * world.city(self.availability) * able;
+                    let reach = self.set.fish_per_day * world.city(self.availability) * able * work;
                     let limit = if world.of(self.cheats, i) > 0.0 { f64::INFINITY } else { share };
                     out.claim(self.fish, i, reach.min(limit));
                 }
             } else if world.city(self.wood_wanted) > 0.0 {
-                out.claim(self.wood, i, self.set.wood_per_day);
+                out.claim(self.wood, i, self.set.wood_per_day * work);
             }
         }
     }
@@ -121,6 +128,13 @@ impl Domain for Industry {
         out.push(("fish_caught_per_day".into(), self.caught / self.days.max(1) as f64));
         (self.caught, self.days) = (0.0, 0);
     }
+}
+
+/// What a person's day brings with their skill and the town's tools, as a share of a
+/// master's with whole tools. 1 where neither is modelled.
+fn brought(world: &World, skill: Id, tool_yield: Id, person: usize) -> f64 {
+    let skill = world.known(skill, person).map_or(1.0, |s| 0.5 + 0.5 * s);
+    skill * world.known(tool_yield, 0).unwrap_or(1.0)
 }
 
 /// Level 0: what one working adult brings in a day: food while the town holds less than ten
@@ -153,11 +167,14 @@ pub mod level0 {
         share: usize,
         cheats: usize,
         pantry: usize,
+        activity: usize,
+        skill: usize,
+        tool_yield: usize,
     }
 
     impl Level0 {
         pub fn new(set: Settings) -> Self {
-            Level0 { set, food: 0, wood: 0, food_days: 0, wood_wanted: 0, banned: 0, sick: 0, productivity: 0, quota: 0, share: 0, cheats: 0, pantry: 0 }
+            Level0 { set, food: 0, wood: 0, food_days: 0, wood_wanted: 0, banned: 0, sick: 0, productivity: 0, quota: 0, share: 0, cheats: 0, pantry: 0, activity: 0, skill: 0, tool_yield: 0 }
         }
     }
 
@@ -174,23 +191,27 @@ pub mod level0 {
             self.share = world.writes("fish_share");
             self.cheats = world.reads("cheats");
             self.pantry = world.reads("pantry_days");
+            self.activity = world.reads("activity");
+            self.skill = world.reads("skill");
+            self.tool_yield = world.reads("tool_yield");
             Ok(())
         }
 
         fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
             let _ = rng;
-            let skill = world.known(self.productivity, 0).unwrap_or(1.0);
-            let adults: Vec<usize> = world.living().filter(|&i| world.age(i) >= 16.0 && world.of(self.sick, i) == 0.0).collect();
+            let better = world.known(self.productivity, 0).unwrap_or(1.0);
+            let adults: Vec<usize> = world.living().filter(|&i| world.age(i) >= 16.0 && world.of(self.sick, i) == 0.0 && world.known(self.activity, i).is_none_or(|a| a == 1.0)).collect();
             let limit = world.city(self.quota);
             let share = if limit > 0.0 { limit / adults.len().max(1) as f64 } else { 0.0 };
             out.set_city(self.share, share);
             for i in adults {
+                let work = better * super::brought(world, self.skill, self.tool_yield, i);
                 let stored = world.known(self.pantry, i).unwrap_or_else(|| world.city(self.food_days));
                 if stored < 10.0 && world.of(self.banned, i) <= world.day as f64 {
                     let kept = share > 0.0 && world.of(self.cheats, i) == 0.0;
-                    out.claim(self.food, i, (self.set.food_per_day * skill).min(if kept { share } else { f64::INFINITY }));
+                    out.claim(self.food, i, (self.set.food_per_day * work).min(if kept { share } else { f64::INFINITY }));
                 } else if world.city(self.wood_wanted) > 0.0 {
-                    out.claim(self.wood, i, self.set.wood_per_day * skill);
+                    out.claim(self.wood, i, self.set.wood_per_day * work);
                 }
             }
         }

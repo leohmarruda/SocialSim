@@ -73,13 +73,14 @@ pub struct Interaction {
     acts: u32,
     reputation: Id,
     officers: Id,
+    activity: Id,
     quarrels: std::collections::BTreeSet<(usize, usize)>,
     gossips: u32,
 }
 
 impl Interaction {
     pub fn new(set: Settings) -> Self {
-        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0, drive: 0, pull: 0, gender: 0, modelled: 0, acts: 0, reputation: 0, officers: 0, quarrels: Default::default(), gossips: 0 }
+        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0, drive: 0, pull: 0, gender: 0, modelled: 0, acts: 0, reputation: 0, officers: 0, activity: 0, quarrels: Default::default(), gossips: 0 }
     }
 }
 
@@ -97,6 +98,7 @@ impl Domain for Interaction {
         self.modelled = world.writes("sex_modelled");
         self.reputation = world.writes("reputation");
         self.officers = world.reads("police_officers");
+        self.activity = world.reads("activity");
         Ok(())
     }
 
@@ -151,7 +153,8 @@ impl Domain for Interaction {
             return;
         }
         for (position, &a) in around.iter().enumerate() {
-            for m in 0..self.set.meetings_per_day.min(PER_MEETING) {
+            let more = if world.of(self.activity, a) == 3.0 { 2 } else { 0 };
+            for m in 0..(self.set.meetings_per_day + more).min(PER_MEETING) {
                 let stream = |s: u64| s + 100 * m;
                 let ties = world.links(TIES, a);
                 let total: f64 = ties.iter().map(|t| t.strength()).sum();
@@ -219,24 +222,26 @@ pub mod level0 {
 
     pub struct Level0 {
         set: Settings,
+        activity: usize,
     }
 
     impl Level0 {
         pub fn new(set: Settings) -> Self {
-            Level0 { set }
+            Level0 { set, activity: 0 }
         }
     }
 
     impl Domain for Level0 {
         fn init(&mut self, world: &mut World) -> Result<(), String> {
-
+            self.activity = world.reads("activity");
             Ok(())
         }
 
         fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
             let around: Vec<usize> = world.living().filter(|&i| world.age(i) >= 5.0).collect();
             for (n, &a) in around.iter().enumerate() {
-                for m in 0..self.set.meetings_per_day.min(10) {
+                let more = if world.of(self.activity, a) == 3.0 { 2 } else { 0 };
+                for m in 0..(self.set.meetings_per_day + more).min(10) {
                     if around.len() < 2 {
                         break;
                     }

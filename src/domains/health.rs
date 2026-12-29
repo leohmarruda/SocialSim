@@ -7,6 +7,8 @@
 //!
 //! Not modelled yet: chronic illness, injury, childbirth, doctors and medicine, sanitation,
 //! water, nutrition, more than one disease, vaccination.
+//!
+//! Sanitation and nutrition belong here. Not modelled yet.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

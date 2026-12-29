@@ -39,6 +39,7 @@ pub struct Food {
     set: Settings,
     hunger: Id,
     food_days: Id,
+    outside: Id,
     larder: f64,
     hungry: u64,
     person_days: u64,
@@ -46,7 +47,7 @@ pub struct Food {
 
 impl Food {
     pub fn new(set: Settings) -> Self {
-        Food { set, hunger: 0, food_days: 0, larder: 0.0, hungry: 0, person_days: 0 }
+        Food { set, hunger: 0, food_days: 0, outside: 0, larder: 0.0, hungry: 0, person_days: 0 }
     }
 
     fn meal(&self, world: &World, person: usize) -> f64 {
@@ -61,11 +62,12 @@ impl Domain for Food {
         }
         self.hunger = world.writes("hunger");
         self.food_days = world.writes("food_days");
+        self.outside = world.reads("food_from_outside");
         Ok(())
     }
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
-        self.larder += (0..world.people.len()).map(|i| world.food_received(i)).sum::<f64>();
+        self.larder += (0..world.people.len()).map(|i| world.food_received(i)).sum::<f64>() + world.city(self.outside);
         let meals: Vec<(usize, f64)> = world.living().map(|i| (i, self.meal(world, i))).collect();
         let need: f64 = meals.iter().map(|m| m.1).sum();
         let (sharing, weight, young) = (self.set.sharing, self.set.child_weight, self.set.adult_age);
@@ -154,6 +156,7 @@ pub mod level0 {
         hunger: usize,
         pantry_days: usize,
         food_days: usize,
+        outside: usize,
         store: Vec<f64>,
         given: f64,
         hungry: u64,
@@ -162,7 +165,7 @@ pub mod level0 {
 
     impl Level0 {
         pub fn new(set: Settings) -> Self {
-            Level0 { set, hunger: 0, pantry_days: 0, food_days: 0, store: Vec::new(), given: 0.0, hungry: 0, person_days: 0 }
+            Level0 { set, hunger: 0, pantry_days: 0, food_days: 0, outside: 0, store: Vec::new(), given: 0.0, hungry: 0, person_days: 0 }
         }
     }
 
@@ -174,6 +177,7 @@ pub mod level0 {
             self.hunger = world.writes("hunger");
             self.pantry_days = world.writes("pantry_days");
             self.food_days = world.writes("food_days");
+            self.outside = world.reads("food_from_outside");
             world.reads_relation(BONDS);
             world.reads_relation(TIES);
             Ok(())
@@ -198,6 +202,13 @@ pub mod level0 {
             let mut need = vec![0.0; n];
             for i in world.living() {
                 need[feeder[i]] += meal(i);
+            }
+            // Help from outside is shared out by need.
+            let all: f64 = need.iter().sum();
+            if all > 0.0 {
+                for i in 0..n {
+                    self.store[i] += world.city(self.outside) * need[i] / all;
+                }
             }
             // A couple pools what it has, in proportion to what each must feed.
             for a in world.living() {

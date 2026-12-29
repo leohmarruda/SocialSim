@@ -1,4 +1,6 @@
 //! Ecology, level 1: logistic regrowth of any renewable quantity. Fish are always as easy to catch.
+//!
+//! Water (drinking, supply, drought) belongs in ecology. Not modelled yet.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
