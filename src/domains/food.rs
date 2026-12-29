@@ -14,15 +14,25 @@ enum Sharing {
     AdultsFirst,
     /// Everyone gets the same fraction of a meal.
     Equal,
+    /// Children get a larger fraction than adults, but adults are never left with
+    /// nothing while there is food. Some priority for children has field support
+    /// (research/behaviour-sources.md); the weight itself is a guess.
+    ChildrenPriority,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
     sharing: Sharing,
+    #[serde(default = "twice")]
+    child_weight: f64, // under children_priority, a child's fraction over an adult's
     adult_age: f64,
     adult_meal: f64,
     child_meal: f64,
+}
+
+fn twice() -> f64 {
+    2.0
 }
 
 pub struct Food {
@@ -45,6 +55,24 @@ impl Food {
     }
 }
 
+impl Food {
+    fn weighted(&self, world: &World, living: &[usize], need: f64) -> (f64, f64) {
+        if self.larder >= need {
+            return (1.0, 1.0);
+        }
+        let young: f64 = living.iter().filter(|&&i| world.age(i) < self.set.adult_age).map(|&i| self.meal(world, i)).sum();
+        let grown = need - young;
+        let w = self.set.child_weight.max(1.0);
+        let adults = self.larder / (w * young + grown);
+        if w * adults <= 1.0 {
+            (adults, w * adults)
+        } else {
+            // Children are full; the adults divide the rest.
+            (((self.larder - young) / grown).clamp(0.0, 1.0), 1.0)
+        }
+    }
+}
+
 impl Domain for Food {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.fish = world.id("fish")?;
@@ -59,15 +87,19 @@ impl Domain for Food {
         match self.set.sharing {
             Sharing::ChildrenFirst => living.sort_by(|&a, &b| world.age(a).total_cmp(&world.age(b))),
             Sharing::AdultsFirst => living.sort_by(|&a, &b| world.age(b).total_cmp(&world.age(a))),
-            Sharing::Equal => {}
+            Sharing::Equal | Sharing::ChildrenPriority => {}
         }
         let need: f64 = living.iter().map(|&i| self.meal(world, i)).sum();
         // Under equal sharing, the fraction of a meal that everyone gets today.
         let fraction = if need > 0.0 { (self.larder / need).min(1.0) } else { 1.0 };
+        // Under children's priority: the adults' and children's fractions.
+        let (adults, children) = self.weighted(world, &living, need);
         for i in living {
             let meal = self.meal(world, i);
             let got = match self.set.sharing {
                 Sharing::Equal => fraction,
+                Sharing::ChildrenPriority if world.age(i) < self.set.adult_age => children,
+                Sharing::ChildrenPriority => adults,
                 _ if self.larder >= meal => 1.0,
                 _ => 0.0,
             };

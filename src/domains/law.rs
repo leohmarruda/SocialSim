@@ -1,8 +1,11 @@
-//! Law and crime: whether people break the fishing quota, whether they are caught,
-//! and what happens to them. Without this domain everyone obeys.
+//! Law and crime: whether people who break the fishing quota are caught, and what
+//! happens to them. Without this domain or morals, everyone obeys.
+//!
+//! Level 1 also decides who cheats, by a simple rule. Level 2 only enforces, and leaves
+//! that choice to the morals domain, telling it how likely and how harsh punishment is.
 //!
 //! Reads "fish_share" (what each may catch today) and "hunger".
-//! Writes "cheats" and "banned_until" for each person, which industry obeys.
+//! Writes "banned_until", which industry obeys, and at level 1 "cheats".
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -34,8 +37,21 @@ pub struct Settings {
     deterrence: f64,  // removed per unit of detection, when there is a penalty
 }
 
+/// Level 2: enforcement only.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Enforcement {
+    penalty: Penalty,
+    detection: f64,
+    ban_days: f64,
+    forget_days: u32,
+}
+
 pub struct Law {
     set: Settings,
+    enforce_only: bool,
+    certainty: Id,
+    severity: Id,
     fish: Id,
     hunger: Id,
     share: Id,
@@ -50,7 +66,23 @@ pub struct Law {
 impl Law {
     pub fn new(set: Settings) -> Self {
         let (offences_by, trips, offences, bans) = (Vec::new(), 0, 0, 0);
-        Law { set, fish: 0, hunger: 0, share: 0, cheats: 0, banned_until: 0, offences_by, trips, offences, bans }
+        Law { set, enforce_only: false, certainty: 0, severity: 0, fish: 0, hunger: 0, share: 0, cheats: 0, banned_until: 0, offences_by, trips, offences, bans }
+    }
+}
+
+impl Law {
+    pub fn enforcement(e: Enforcement) -> Self {
+        let set = Settings {
+            penalty: e.penalty,
+            detection: e.detection,
+            ban_days: e.ban_days,
+            forget_days: e.forget_days,
+            temptation: 0.0,
+            hunger_push: 0.0,
+            contagion: 0.0,
+            deterrence: 0.0,
+        };
+        Law { enforce_only: true, ..Law::new(set) }
     }
 }
 
@@ -61,6 +93,10 @@ impl Domain for Law {
         self.share = world.city_value("fish_share");
         self.cheats = world.person_value("cheats");
         self.banned_until = world.person_value("banned_until");
+        if self.enforce_only {
+            self.certainty = world.city_value("sanction_certainty");
+            self.severity = world.city_value("sanction_severity_days");
+        }
         Ok(())
     }
 
@@ -88,6 +124,12 @@ impl Domain for Law {
         self.trips += trips;
         self.offences += over;
 
+        if self.enforce_only {
+            let punishes = self.set.penalty != Penalty::None;
+            out.set_city(self.certainty, if punishes { self.set.detection } else { 0.0 });
+            out.set_city(self.severity, if punishes { self.set.ban_days } else { 0.0 });
+            return;
+        }
         // Who means to break the quota today.
         let seen = over as f64 / trips.max(1) as f64;
         let fear = if self.set.penalty == Penalty::None { 0.0 } else { self.set.deterrence * self.set.detection };

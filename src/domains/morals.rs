@@ -1,0 +1,100 @@
+//! Morals: who means to break the fishing quota. Used with law level 2, which only enforces.
+//!
+//! People are of three kinds (Fischbacher, Gächter and Fehr 2001, from a summary only):
+//! free riders, conditional cooperators who do as others do, and the principled, the rest.
+//! Talking helps (Janssen and others 2010, from a summary only): at meetings the town
+//! rebuilds trust, which holds conditional cooperators to the rule.
+//! Being likely to be caught deters more than a harsh penalty (Nagin, criminal justice).
+//! See research/behaviour-sources.md. All strengths below are still guesses.
+
+use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
+use serde::Deserialize;
+
+const KIND: u64 = 12;
+const CHEAT: u64 = 13;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Settings {
+    free_rider_share: f64,
+    conditional_share: f64,
+    temptation: f64,      // daily chance that a free rider cheats
+    contagion: f64,       // chance a conditional cooperator cheats when everyone else does
+    hunger_push: f64,     // added for anyone who went without food
+    certainty_effect: f64, // removed per unit of chance of being caught
+    severity_effect: f64, // removed for a ban of 30 days or more
+    meeting_every_days: u32, // 0 means the town never meets
+    meeting_effect: f64,  // share of conditional cheating that full trust prevents
+}
+
+pub struct Morals {
+    set: Settings,
+    fish: Id,
+    hunger: Id,
+    share: Id,
+    cheats: Id,
+    certainty: Id,
+    severity: Id,
+    trust: f64, // 0 to 1; only meetings build it, broken rules wear it down
+    seen: f64,  // share of yesterday's trips that broke the quota
+}
+
+impl Morals {
+    pub fn new(set: Settings) -> Self {
+        Morals { set, fish: 0, hunger: 0, share: 0, cheats: 0, certainty: 0, severity: 0, trust: 0.0, seen: 0.0 }
+    }
+}
+
+impl Domain for Morals {
+    fn init(&mut self, world: &mut World) -> Result<(), String> {
+        if self.set.free_rider_share + self.set.conditional_share > 1.0 {
+            return Err("morals: the shares of free riders and conditional cooperators exceed 1".into());
+        }
+        self.fish = world.id("fish")?;
+        self.hunger = world.person_value("hunger");
+        self.share = world.city_value("fish_share");
+        self.cheats = world.person_value("cheats");
+        self.certainty = world.city_value("sanction_certainty");
+        self.severity = world.city_value("sanction_severity_days");
+        Ok(())
+    }
+
+    fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+        let share = world.city(self.share);
+        let caught = &world.quantities[self.fish].received;
+        let trips = world.living().filter(|&i| caught[i] > 0.0).count();
+        let over = world.living().filter(|&i| share > 0.0 && caught[i] > share + 1e-9).count();
+        self.seen = over as f64 / trips.max(1) as f64;
+
+        // Trust moves a little each day towards how well the rule is kept.
+        if trips > 0 {
+            self.trust += 0.01 * ((1.0 - self.seen) * self.trust - self.trust);
+        }
+        let every = self.set.meeting_every_days;
+        if every > 0 && world.day % every == 0 {
+            self.trust += 0.5 * (1.0 - self.seen - self.trust);
+        }
+
+        let fear = self.set.certainty_effect * world.city(self.certainty)
+            + self.set.severity_effect * (world.city(self.severity) / 30.0).min(1.0);
+        for i in world.living() {
+            let kind = rng.draw(KIND, i, 0); // the same all their life
+            let mut p = if kind < self.set.free_rider_share {
+                self.set.temptation
+            } else if kind < self.set.free_rider_share + self.set.conditional_share {
+                self.set.contagion * self.seen * (1.0 - self.set.meeting_effect * self.trust)
+            } else {
+                0.0
+            };
+            p -= fear;
+            if world.of(self.hunger, i) > 0.0 {
+                p += self.set.hunger_push;
+            }
+            out.set_person(self.cheats, i, (rng.draw(CHEAT, i, world.day) < p) as u8 as f64);
+        }
+    }
+
+    fn report(&mut self, _: &World, out: &mut Indicators) {
+        out.push(("trust".into(), self.trust));
+    }
+}
