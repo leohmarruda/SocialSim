@@ -13,6 +13,7 @@ Needs a Rust toolchain.
 
 ```sh
 cargo run --release -- experiments/minimal-city.json   # run one or more experiments
+cargo run --release -- report <results folder>         # rebuild that folder's report
 cargo run --release -- bench experiments/whole.json    # time each module
 cargo run --release -- tree <run file>                 # print a run's family tree
 cargo test --release                                   # takes a few minutes
@@ -31,8 +32,9 @@ the model from 100 to 10,000 citizens. Both keep the machine awake.
 - **Modules** (`src/domains/`) each cover one domain. Leaving a module out, or level 0, is
   the simplest version. Each file says what it does, what it leaves out and what could come
   later.
-- **Results** go to `results/<name>/<time>/`: a summary with the code version, and one file
-  per run. They are not kept in git.
+- **Results** go to `results/<name>/<time>/`: `report.html` to read in a browser (warnings,
+  things to check, a table of conditions and charts over time), `results.json` with the
+  summary and code version, and one file per run. They are not kept in git.
 
 Runs with the same seed give the same results, whatever order the modules run in.
 

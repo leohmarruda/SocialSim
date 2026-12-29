@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Experiment report</title>
+<style>
+:root{--page:#f9f9f9;--surface:#fff;--ink:#191919;--muted:#666;--grid:#e7e7e7;--axis:#c2c2c2;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;--warn:#fbb315}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--muted:#9c9c9c;--grid:#303030;--axis:#474747;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 64px}
+h1{margin:0 0 4px;font-size:26px}h2{font-size:18px;margin:32px 0 8px}h3{font-size:14px;margin:0 0 6px;font-weight:600}
+p{margin:4px 0}.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:12px 14px}
+.note{border-left:4px solid var(--warn);margin:8px 0}
+.scroll{overflow:auto;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface);cursor:pointer;font-weight:600}
+td.l,th.l{text-align:left}
+.key{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+#legend{position:sticky;top:0;background:var(--page);padding:8px 0;z-index:2;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--muted);font-size:11px}
+details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13px}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:6px 8px;font-size:12px;display:none;z-index:3}
+pre{overflow:auto;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<p id="question"></p>
+<p id="what" class="muted"></p>
+<p id="facts" class="muted"></p>
+<div id="warnings"></div>
+<h2>Things to look at</h2>
+<div class="card"><ul id="checks"></ul></div>
+<h2>Conditions</h2>
+<p class="muted">Tick up to 8 to compare in the charts. Figures are the last recorded period, averaged over the runs still going. Click a heading to sort.</p>
+<div class="card scroll"><table id="conditions"></table></div>
+<h2>Over time</h2>
+<div id="legend"></div>
+<div id="charts" class="charts"></div>
+<h2>Settings</h2>
+<div class="card">
+<details><summary>Evidence grade of each module (0 = a guess)</summary><table id="evidence"></table></details>
+<details><summary>Module levels and parameters</summary><pre id="parameters"></pre></details>
+<details><summary>Which module writes and reads each shared value</summary><table id="wiring"></table></details>
+</div>
+</main>
+<div id="tip"></div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const X = D.experiment, C = D.conditions, $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const fmt = v => v == null ? '–' : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en') : Number(v.toPrecision(3)).toString();
+const names = [...new Set(C.flatMap(c => Object.keys(c.indicators)))];
+const order = X.indicators.record.filter(n => names.includes(n));
+const setting = v => v === null ? 'none' : JSON.stringify(v);
+const variables = Object.keys(C[0] ? C[0].variables : {});
+const short = p => p.split('.').slice(-1)[0];
+const label = c => variables.length ? variables.map(v => short(v) + ' = ' + setting(c.variables[v])).join(', ') : 'all runs';
+const runs = c => Object.values(c.ended).reduce((a, b) => a + b, 0);
+const last = (c, n) => c.indicators[n] ? c.indicators[n].mean.at(-1) : null;
+
+$('title').textContent = X.name;
+document.title = X.name + ': experiment report';
+$('question').textContent = X.prompt;
+$('what').textContent = X.description;
+$('facts').textContent = `${C.length} condition(s), ${X.replications} run(s) each, up to ${X.time.years} years. ` +
+  `Run ${D.created}. Code ${(D.code.commit || 'unknown').slice(0, 7)}. File ${D.experiment_file}.`;
+const warn = t => $('warnings').append(el('div', t, 'card note'));
+if (!D.complete) warn('Incomplete: the experiment had not finished when this was written.');
+if (D.code.uncommitted_changes) warn('The code had uncommitted changes, so these results cannot be traced to a commit.');
+const grades = Object.values(D.evidence);
+if (grades.length && Math.min(...grades) === 0) warn(`${grades.filter(g => g === 0).length} of ${grades.length} modules are grade 0 (guesses). These results describe the model, not real communities.`);
+
+// Plausibility: what would make a reader doubt a run.
+const checks = [];
+const total = C.reduce((a, c) => a + runs(c), 0), extinct = C.reduce((a, c) => a + (c.ended.extinct || 0), 0);
+if (extinct) checks.push(`${extinct} of ${total} runs (${Math.round(100 * extinct / total)}%) ended with the town extinct.`);
+if (order.includes('population')) {
+  const moved = C.map(c => c.indicators.population.mean).filter(m => m[0] > 0).map(m => m.at(-1) / m[0]);
+  const low = moved.filter(r => r < 0.5).length, high = moved.filter(r => r > 2).length;
+  if (low) checks.push(`In ${low} condition(s) the population of surviving runs more than halved after the first record.`);
+  if (high) checks.push(`In ${high} condition(s) the population of surviving runs more than doubled after the first record.`);
+}
+const all = n => C.flatMap(c => c.indicators[n] ? [...c.indicators[n].min, ...c.indicators[n].max] : []);
+const flat = order.filter(n => new Set(all(n)).size === 1);
+if (flat.length) checks.push('Never changed in any run or period, so perhaps not working or not reachable: ' + flat.map(n => `${n} (${fmt(all(n)[0])})`).join(', ') + '.');
+if (!checks.length) checks.push('Nothing flagged by the automatic checks. That is not evidence that the runs are plausible.');
+checks.forEach(t => $('checks').append(el('li', t)));
+
+// Selection: a condition keeps its colour while it is ticked.
+const slots = Array(8).fill(null);
+C.slice(0, 4).forEach((c, i) => slots[i] = i);
+const picked = () => slots.map((i, s) => ({ i, s })).filter(p => p.i != null);
+const colour = s => `var(--s${s + 1})`;
+const key = s => { const k = el('span', null, 'key'); k.style.background = colour(s); return k; };
+
+let sortBy = null, down = true;
+function conditionTable() {
+  const head = ['', ...variables.map(short), 'runs', 'extinct', ...order];
+  const rows = C.map((c, i) => ({ i, v: [...variables.map(v => c.variables[v]), runs(c), c.ended.extinct || 0, ...order.map(n => last(c, n))] }));
+  if (sortBy != null) rows.sort((a, b) => (a.v[sortBy] > b.v[sortBy] ? 1 : a.v[sortBy] < b.v[sortBy] ? -1 : 0) * (down ? -1 : 1));
+  const t = $('conditions'); t.textContent = '';
+  const hr = t.insertRow();
+  head.forEach((h, k) => { const th = el('th', h); if (k) th.onclick = () => { down = sortBy === k - 1 ? !down : true; sortBy = k - 1; conditionTable(); }; hr.append(th); });
+  rows.forEach(r => {
+    const tr = t.insertRow(), box = el('input'); box.type = 'checkbox';
+    const at = slots.indexOf(r.i); box.checked = at >= 0; box.disabled = at < 0 && !slots.includes(null);
+    box.setAttribute('aria-label', 'show ' + label(C[r.i]));
+    box.onchange = () => { if (box.checked) slots[slots.indexOf(null)] = r.i; else slots[slots.indexOf(r.i)] = null; draw(); };
+    const first = el('td', null, 'l'); first.append(box); if (at >= 0) first.append(' ', key(at)); tr.append(first);
+    r.v.forEach((v, k) => tr.append(el('td', k < variables.length && v === null ? 'none' : typeof v === 'number' ? fmt(v) : v == null ? '–' : String(v))));
+  });
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+const s = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+
+function chart(name) {
+  const sel = picked().filter(p => C[p.i].indicators[name]);
+  const card = el('div', null, 'card'); card.append(el('h3', name));
+  if (!sel.length) { card.append(el('p', 'Tick a condition above.', 'muted')); return card; }
+  const W = 360, H = 180, L = 44, R = 8, T = 6, B = 22, band = sel.length === 1;
+  const days = sel.map(p => C[p.i].day).reduce((a, b) => a.length >= b.length ? a : b);
+  const values = sel.flatMap(p => { const x = C[p.i].indicators[name]; return band ? [...x.min, ...x.max] : x.mean; });
+  let lo = Math.min(0, ...values), hi = Math.max(...values); if (hi <= lo) hi = lo + 1;
+  const x1 = days.at(-1), x = d => L + (W - L - R) * (x1 === days[0] ? 0.5 : (d - days[0]) / (x1 - days[0]));
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': name + ' over time' }, card);
+  [0, 0.5, 1].forEach(f => { const v = lo + f * (hi - lo);
+    s('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: `var(${f ? '--grid' : '--axis'})` }, svg);
+    s('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = fmt(v); });
+  [[days[0], 'start'], [x1, 'end']].forEach(([d, a]) => s('text', { x: x(d), y: H - 6, 'text-anchor': a }, svg).textContent = 'year ' + +(d / 365).toFixed(1));
+  sel.forEach(p => {
+    const c = C[p.i], m = c.indicators[name], path = a => a.map((v, t) => `${x(c.day[t])},${y(v)}`);
+    if (band) s('polygon', { points: [...path(m.max), ...path(m.min).reverse()].join(' '), fill: colour(p.s), opacity: 0.15 }, svg);
+    s('polyline', { points: path(m.mean).join(' '), fill: 'none', stroke: colour(p.s), 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+    if (c.day.length === 1) s('circle', { cx: x(c.day[0]), cy: y(m.mean[0]), r: 4, fill: colour(p.s) }, svg);
+  });
+  const cross = s('line', { y1: T, y2: H - B, stroke: 'var(--axis)', visibility: 'hidden' }, svg);
+  const tip = $('tip');
+  svg.onpointermove = e => {
+    const box = svg.getBoundingClientRect(), at = (e.clientX - box.left) / box.width * W;
+    let t = 0; days.forEach((d, k) => { if (Math.abs(x(d) - at) < Math.abs(x(days[t]) - at)) t = k; });
+    cross.setAttribute('x1', x(days[t])); cross.setAttribute('x2', x(days[t])); cross.setAttribute('visibility', 'visible');
+    tip.textContent = ''; tip.append(el('div', 'year ' + +(days[t] / 365).toFixed(2), 'muted'));
+    sel.forEach(p => { const c = C[p.i], m = c.indicators[name], row = el('div');
+      row.append(key(p.s), m.mean[t] == null ? 'no runs left' : `${fmt(m.mean[t])} (${fmt(m.min[t])} to ${fmt(m.max[t])}, ${c.runs_going[t]} runs)`); tip.append(row); });
+    tip.style.display = 'block';
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px';
+    tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + 'px';
+  };
+  svg.onpointerleave = () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); };
+  const det = el('details'); det.append(el('summary', 'Figures'));
+  det.ontoggle = () => { if (!det.open || det.children.length > 1) return;
+    const wrap = el('div', null, 'scroll'), t = el('table'); wrap.append(t); det.append(wrap);
+    const hr = t.insertRow(); hr.append(el('th', 'year')); sel.forEach(p => { const th = el('th'); th.append(key(p.s), 'mean'); hr.append(th); });
+    days.forEach((d, k) => { const tr = t.insertRow(); tr.append(el('td', +(d / 365).toFixed(2))); sel.forEach(p => tr.append(el('td', fmt(C[p.i].indicators[name].mean[k])))); });
+  };
+  card.append(det);
+  return card;
+}
+
+function draw() {
+  conditionTable();
+  const l = $('legend'); l.textContent = '';
+  picked().forEach(p => { const item = el('span'); item.append(key(p.s), label(C[p.i])); l.append(item); });
+  if (picked().length === 1) l.append(el('span', 'Shaded: lowest to highest run.', 'muted'));
+  const box = $('charts'); box.textContent = ''; order.forEach(n => box.append(chart(n)));
+}
+draw();
+
+Object.entries(D.evidence).forEach(([n, g]) => { const tr = $('evidence').insertRow(); tr.append(el('td', n, 'l'), el('td', g)); });
+$('parameters').textContent = Object.entries(X.domains).map(([n, d]) => `${n} (level ${d.level}) ${JSON.stringify(d.parameters)}`).join('\n');
+Object.entries((C[0] && C[0].wiring) || {}).forEach(([n, w]) => { const tr = $('wiring').insertRow(); tr.append(el('td', n, 'l'), el('td', w[0] || 'nobody', 'l'), el('td', w[1].join(', '), 'l')); });
+</script>
+</body>
+</html>

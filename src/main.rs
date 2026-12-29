@@ -3,6 +3,7 @@ mod domains;
 mod engine;
 mod experiment;
 mod output;
+mod report;
 mod tree;
 
 use experiment::{City, Experiment};
@@ -28,6 +29,18 @@ fn main() {
         if let Err(e) = shown {
             eprintln!("{e}");
             std::process::exit(1);
+        }
+        return;
+    }
+    // "report <results folder>" writes report.html again from results.json.
+    if paths.first().is_some_and(|p| p == "report") {
+        let folder = paths.get(1).ok_or_else(|| "give a results folder".to_string());
+        match folder.and_then(|p| report::rebuild(p)) {
+            Ok(page) => println!("written to {}", page.display()),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
         }
         return;
     }

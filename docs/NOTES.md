@@ -5,8 +5,8 @@ The plan is in [dev-plan.md](dev-plan.md).
 ## Run next
     powershell -ExecutionPolicy Bypass -File run-overnight.ps1
 
-Five experiments, about 97,000 runs. Each writes `results/<name>/<time>/`; progress goes to
-`results/overnight.log`. Not yet run.
+Five experiments, about 97,000 runs. Each writes `results/<name>/<time>/` with a
+`report.html`; progress goes to `results/overnight.log`. Not yet run.
 
 | Experiment | Question |
 |---|---|

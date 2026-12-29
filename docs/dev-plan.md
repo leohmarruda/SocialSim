@@ -25,8 +25,134 @@ Status on 2026-12-29. Items are in the order proposed; the order is open to chan
 - **Innovation:** the discovery record and a pre-made list; generated discoveries after that.
 - **Space:** positions in the results, a map view, full places, fire fighting, then physical
   movement and collisions.
-- **Engineering:** time 10 and 50 years at 10,000 citizens, measure memory use, speed up
-  motivation and relationships.
+- **Engineering:** performance optimization, below.
+
+## Visual inspection (planned, not started)
+For checking that a run is plausible, looking into details and replaying it. A separate
+viewer that only reads files; the engine draws nothing.
+
+| Stage | Shows | Needs | Useful for |
+|---|---|---|---|
+| 1. Run report (first version done: `report.html`) | warnings, plausibility flags, conditions table, series over time; still to add: single runs, why towns died, family tree | only the result files | prima facie plausibility |
+| 2. Inspector | one day or one person: age, ties, hunger, what they did, events such as births, deaths, fires and cases | a recording switch that reruns a chosen seed and writes a trace | finding why something happened |
+| 3. Map replay | houses, people, fires and places over time | stage 2, `geography` level 2, and positions in the trace | spatial checks |
+
+- A run is repeatable, so nothing detailed has to be stored until someone asks: rerun the
+  same seed, condition and code version with recording on.
+- A trace covers a chosen span of days, and can sample people, to keep files small.
+- Recording must not change results; a test compares a run with and without it.
+- Proposed form: a single HTML page that opens local files, with no server.
+
+Stage 1 fits beside step 2 above; stages 2 and 3 when a result needs explaining.
+
+## Performance optimization (planned)
+Where it stands: replications already run one per core. A single run uses one core. At
+10,000 citizens motivation takes about half the time, relationships about a fifth and the
+engine about an eighth, and the engine's cost per person rises fastest with size.
+
+| # | Work | Why |
+|---|---|---|
+| 1 | Time 10 and 50 years at 10,000 citizens and measure memory | only the first year is measured; ties and feelings build up |
+| 2 | Compiler settings for release builds (link-time optimization, one code unit) | cheap to try |
+| 3 | Motivation: update feelings less often than daily, and keep fewer affects per person | the largest cost |
+| 4 | Relationships: cap ties and drop faint ones sooner | the second cost, and it grows with size |
+| 5 | Engine: profile it, then cut repeated work (each quantity now scans every claim) | grows fastest with size; the cause is not yet profiled |
+| 6 | Use several cores within one run | only if 1 to 5 are not enough |
+
+- Measure before and after with `run-bench.ps1`.
+- Items 2, 5 and 6 must leave results identical (the fingerprint test). Items 3 and 4 change
+  the model, so check that conclusions do not change.
+- Do this when run time limits an experiment, not before.
+
+## Thought, memory, communication and decisions (proposed, not started)
+A thought must be able to change what a citizen does, or it is only illustration.
+
+**Today:** each person keeps a few fading memories and thinks about the strongest; gossip
+moves one town-wide reputation figure; thoughts change nothing but stress. Each module that
+needs a choice (fishing, cheating, work or rest) makes its own, by chance and fixed rules.
+
+| Layer | Who | How often | Source | Reproducible |
+|---|---|---|---|---|
+| Routine | everyone | daily | rules | fully |
+| Repertoire | everyone | when a situation arises | a versioned library of thoughts and responses written beforehand by a language model | fully, if the library is published |
+| Deliberation | a few people | turning points, with a budget per run | a live call | replay only |
+
+- **Memory** is a structured record: what happened, to whom, when, how it felt, and whether
+  it was seen or heard. It shapes which thoughts come up, fades, and can change on retelling.
+- **Communication** passes such records, or claims about them, between people: who told
+  whom, how much it is believed, what was altered or false. Meetings, gatherings, leaders
+  and later writing carry it. It is how a memory outlives its witnesses and how an idea
+  spreads.
+- **Decision making** is one shared way of choosing: what options a person sees, what they
+  expect from each (from memory and what they were told), how much each need, value and tie
+  weighs, and habit when nothing presses. Most choices are quick and habitual; a few are
+  deliberated, and those are where the layers above act.
+- **Cognitive biases** change what is noticed, remembered, believed or chosen. Each is a
+  switch with a strength, different from person to person. Candidates, from general
+  knowledge and not yet sourced:
+
+  | Bias | Effect | Why it may matter here |
+  |---|---|---|
+  | Present bias | today counts far more than later | overfishing |
+  | Loss aversion | a loss weighs more than an equal gain | resisting a lower quota |
+  | Optimism | bad outcomes seem unlikely to happen to oneself | late reaction to a falling stock |
+  | Availability | recent and vivid events seem common | rules made after a crisis, then dropped |
+  | Shifting baseline | the stock one grew up with seems normal | slow decline goes unnoticed |
+  | Conformity | doing what most others do | norms holding or collapsing |
+  | Confirmation | news that fits is believed more | how rumours and warnings spread |
+  | Wishful thinking | what one wants to be true is believed more | a fisher concluding the stock is fine |
+  | Framing | the same fact moves people differently as a loss or a gain | how a quota proposal is put to the town |
+  | Anchoring | the first number heard pulls later judgements | the first proposed quota, or the catch of good years |
+  | In-group favouritism | own group trusted and excused | conflict over shared rules |
+
+  Start with present bias, shifting baseline and conformity. These are biases of the
+  simulated citizens, not of the language model, which is checked separately.
+- **Words are only a rendering.** The simulation works on the structured records; text is
+  made from them for inspection, and marked as generated.
+- **Every thought ends in an effect:** choose an action, change an attitude or a tie, tell
+  someone, or propose something. What cannot be expressed is logged as wanted.
+- **Conclusions rest only on rules and the frozen library.** Live deliberation is for
+  exploration, off by default and marked in the report; good results are reviewed and added
+  to the library.
+- **Bias:** models lean towards cooperation, so the library must include selfish, fearful
+  and foolish responses, and its mix is counted before use.
+- **Test:** same seeds with each layer off and on; keep a layer only if conclusions change.
+
+Order: structured memory, communication, decision making and a few biases by rules; the
+inspector; the library; then live deliberation in a town of about 150. This revises the spec's "language models are not used
+inside runs", so that line needs a decision before the last step.
+
+## Innovation (designed, only general know-how built)
+The record format, kinds and checks are in `src/domains/innovation.rs`.
+
+**Path of a discovery:** need, idea, checks, trial (may fail), spread (know-how through ties;
+rules and institutions by a town decision), loss when too few keep it up. Citizens can only
+combine effects the model has; anything else is logged as wanted. Harm to the town is not a
+reason to reject an idea.
+
+**Sources, one reviewed library:**
+- by hand, about six first: three tools that catch more and three rules that restrain;
+- directed generation outside runs, for given needs, including plausible but poor ideas;
+- exploratory live runs, to find what the library is missing.
+
+A conclusion rests only on the frozen library. A live discovery counts once it is added and
+tested in new runs with new seeds.
+
+**When an entry can appear:**
+| Condition | Examples | Effect |
+|---|---|---|
+| Hard | prerequisites, materials, skill, enough people to keep it | blocks it completely |
+| Soft | pressing need, remembered crisis, contact with others, spare time, personality | changes the chance |
+
+Keep hard conditions few and defensible. Need raises the chance, but the starving have no
+time to experiment, so both count.
+
+**Plausibility checks:** order of appearance; timing and frequency across runs; halve and
+double the chances to see whether conclusions flip; small or struck towns sometimes forget.
+The report should show a timeline of what each run discovered, adopted and lost.
+
+**Caution:** conclusions depend on the library, and a model will tend to propose what worked
+historically. Vary strengths or compare separately generated libraries.
 
 ## Rules
 - A mechanism stays only if it meets "Less is more" in the spec, and needs a test showing

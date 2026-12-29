@@ -1,7 +1,9 @@
 //! Runs a whole experiment and writes its folder: results.json and one file per run.
-//! results.json is rewritten after every condition, with "complete" false until the end.
+//! results.json and report.html are rewritten after every condition, with "complete" false
+//! until the end.
 
 use crate::experiment::{City, Condition, Experiment, Run};
+use crate::report;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -145,13 +147,12 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
             "id": format!("c{:02}", c + 1), "variables": condition, "ended": ended, "why_extinct": why,
             "wiring": runs.first().map(|r| &r.wiring), "day": day, "runs_going": n, "indicators": indicators,
         }));
-        write(
-            &folder.join("results.json"),
-            &json!({
-                "experiment_file": file, "created": now, "code": code, "complete": c + 1 == all.len(),
-                "experiment": ex, "city": city, "evidence": ex.evidence(), "conditions": conditions,
-            }),
-        )?;
+        let results = json!({
+            "experiment_file": file, "created": now, "code": code, "complete": c + 1 == all.len(),
+            "experiment": ex, "city": city, "evidence": ex.evidence(), "conditions": conditions,
+        });
+        write(&folder.join("results.json"), &results)?;
+        report::write(&folder, &results)?;
     }
     Ok(folder)
 }
