@@ -67,7 +67,11 @@ engine about an eighth, and the engine's cost per person rises fastest with size
 ## Thought, memory, communication and decisions (proposed, not started)
 A thought must be able to change what a citizen does, or it is only illustration.
 
-**Today:** each person keeps a few fading memories and thinks about the strongest; gossip
+**Built since (2026-12-29):** `values` level 2, a first version: beliefs about the fish from
+sight and talk, worry, present bias, shifting baseline and conformity. No memory records,
+repertoire or deliberation yet.
+
+**Before that:** each person keeps a few fading memories and thinks about the strongest; gossip
 moves one town-wide reputation figure; thoughts change nothing but stress. Each module that
 needs a choice (fishing, cheating, work or rest) makes its own, by chance and fixed rules.
 

@@ -39,7 +39,37 @@ pub struct Settings {
     wage_per_wood: f64,
 }
 
+/// Level 2: outside buyers as well. Adults sell them fish caught beyond the town's need,
+/// more the higher their price is against the food price, and the money comes into the
+/// town from outside.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Market {
+    food_price: f64,
+    food_days_wanted: f64,
+    wage_per_food: f64,
+    wage_per_wood: f64,
+    outside_price: f64,         // money for one fish
+    price_swing: f64,           // share by which the outside price moves in a year or so
+    fish_to_sell_per_day: f64,  // what one seller adds when the price equals the food price
+}
+
+struct Selling {
+    outside_price: f64,
+    price_swing: f64,
+    per_day: f64,
+    fish: Id,
+    share: Id,
+    cheats: Id,
+    holdback: Id,
+    banned: Id,
+    sick: Id,
+    sold: f64,
+    earned: f64,
+}
+
 pub struct Economy {
+    selling: Option<Selling>,
     set: Settings,
     money: Id,
     wood: Option<Id>,
@@ -59,7 +89,39 @@ pub struct Economy {
 
 impl Economy {
     pub fn new(set: Settings) -> Self {
-        Economy { set, money: 0, wood: None, wealth_value: 0, price: 0, food_days: 0, tax: [0; 2], rent: 0, owned: 0, taxed: 0.0, rents: 0.0, wealth: Vec::new(), wages: 0.0, unpaid: 0, meals: 0 }
+        Economy { selling: None, set, money: 0, wood: None, wealth_value: 0, price: 0, food_days: 0, tax: [0; 2], rent: 0, owned: 0, taxed: 0.0, rents: 0.0, wealth: Vec::new(), wages: 0.0, unpaid: 0, meals: 0 }
+    }
+}
+
+impl Economy {
+    pub fn market(m: Market) -> Self {
+        let set = Settings { food_price: m.food_price, food_days_wanted: m.food_days_wanted, wage_per_food: m.wage_per_food, wage_per_wood: m.wage_per_wood };
+        let selling = Selling { outside_price: m.outside_price, price_swing: m.price_swing, per_day: m.fish_to_sell_per_day, fish: 0, share: 0, cheats: 0, holdback: 0, banned: 0, sick: 0, sold: 0.0, earned: 0.0 };
+        Economy { selling: Some(selling), ..Economy::new(set) }
+    }
+
+    /// Sells to outside buyers; what each adult earns goes straight to them.
+    fn sell(&mut self, world: &World, out: &mut Intents) {
+        let Some(m) = &mut self.selling else { return };
+        let local = world.known(self.price, 0).unwrap_or(self.set.food_price).max(0.01);
+        let price = m.outside_price * (1.0 + m.price_swing * (std::f64::consts::TAU * world.day as f64 / 500.0).sin());
+        let each = m.per_day * (price / local).clamp(0.0, 3.0);
+        let mut left = world.quantities[m.fish].stock;
+        let caught = &world.quantities[m.fish].received;
+        let share = world.city(m.share);
+        for i in world.living().filter(|&i| world.age(i) >= 16.0) {
+            if world.of(m.sick, i) > 0.0 || world.of(m.banned, i) > world.day as f64 {
+                continue;
+            }
+            // Those who keep to the limit sell only what it still allows them.
+            let allowed = if share > 0.0 && world.of(m.cheats, i) == 0.0 { (share - caught[i]).max(0.0) } else { f64::INFINITY };
+            let fish = (each * (1.0 - world.of(m.holdback, i))).min(allowed).min(left).max(0.0);
+            left -= fish;
+            self.wealth[i] += fish * price;
+            m.sold += fish;
+            m.earned += fish * price;
+        }
+        out.add(m.fish, left - world.quantities[m.fish].stock);
     }
 }
 
@@ -73,6 +135,14 @@ impl Domain for Economy {
         self.tax = ["tax_rate", "tax_free"].map(|n| world.reads(n));
         self.rent = world.reads("rent_due");
         self.owned = world.reads("houses_owned");
+        if let Some(m) = &mut self.selling {
+            m.fish = world.id("fish")?;
+            m.share = world.reads("fish_share");
+            m.cheats = world.reads("cheats");
+            m.holdback = world.reads("holdback");
+            m.banned = world.reads("banned_until");
+            m.sick = world.reads("sick");
+        }
         Ok(())
     }
 
@@ -137,6 +207,7 @@ impl Domain for Economy {
         } else {
             paid += rents;
         }
+        self.sell(world, out);
         let [rate, free] = self.tax.map(|id| world.city(id));
         for &i in &adults {
             let due = rate * (self.wealth[i] - free).max(0.0);
@@ -162,6 +233,11 @@ impl Domain for Economy {
         out.push(("food_price".into(), world.city(self.price)));
         out.push(("wages".into(), self.wages));
         out.push(("unable_to_pay_share".into(), self.unpaid as f64 / self.meals.max(1) as f64));
+        if let Some(m) = &mut self.selling {
+            out.push(("fish_sold".into(), m.sold));
+            out.push(("outside_earnings".into(), m.earned));
+            (m.sold, m.earned) = (0.0, 0.0);
+        }
         out.push(("taxes".into(), self.taxed));
         out.push(("rents".into(), self.rents));
         (self.wages, self.unpaid, self.meals, self.taxed, self.rents) = (0.0, 0, 0, 0.0, 0.0);

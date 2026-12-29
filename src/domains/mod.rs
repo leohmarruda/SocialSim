@@ -2,7 +2,10 @@
 
 mod anthropology;
 mod association;
+mod commons;
 mod courts;
+mod decisions;
+mod elected;
 mod government;
 mod places;
 mod police;
@@ -59,7 +62,7 @@ use serde_json::Value;
 pub fn evidence(name: &str, level: u8) -> u8 {
     match (name, level) {
         // Built on sources known from summaries only.
-        ("values", _) | ("food", _) | ("law", 2) => 1,
+        ("values", 0 | 1) | ("food", _) | ("law", 2) => 1,
         _ => 0,
     }
 }
@@ -97,6 +100,10 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
     if level != 1 {
         return match (name, level) {
             ("geography", 2) => Ok(Box::new(places::Places::new(read(name, settings)?))),
+            ("values", 2) => Ok(Box::new(decisions::Decisions::new(read(name, settings)?))),
+            ("economy", 2) => Ok(Box::new(economy::Economy::market(read(name, settings)?))),
+            ("association", 2) => Ok(Box::new(commons::Commons::new(read(name, settings)?))),
+            ("government", 2) => Ok(Box::new(elected::Elected::new(read(name, settings)?))),
             ("motivation", 2) => Ok(Box::new(motivation::Motivation::new(read(name, settings)?))),
             ("food", 2) => Ok(Box::new(food_household::HouseholdFood::new(read(name, settings)?))),
             ("law", 2) => Ok(Box::new(law::Law::enforcement(read(name, settings)?))),

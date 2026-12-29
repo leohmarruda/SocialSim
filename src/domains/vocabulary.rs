@@ -108,6 +108,9 @@ pub const VALUES: &[Shared] = &[
     town("tax_rate"), amount("tax_free", City, "money"),
     amount("assoc_quota", City, "fish per day"),
     amount("houses_owned", Person, "houses"), amount("rent_due", Person, "money a day"),
+    // Belief and choice, and what an elected government sets.
+    part("worry"), part("holdback"), part("assoc_member"),
+    amount("police_funding", City, "times the usual"),
     // Body.
     amount("sick", Person, "days of illness left"),
     // Character and mind.

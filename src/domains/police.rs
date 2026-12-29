@@ -31,13 +31,14 @@ pub struct Police {
     set: Settings,
     officers: Id,
     hunger: Id,
+    funding: Id, // set by government level 2
     coverage: Id,
     now: f64,
 }
 
 impl Police {
     pub fn new(set: Settings) -> Self {
-        Police { set, officers: 0, hunger: 0, coverage: 0, now: 0.0 }
+        Police { set, officers: 0, hunger: 0, funding: 0, coverage: 0, now: 0.0 }
     }
 }
 
@@ -49,13 +50,14 @@ impl Domain for Police {
         }
         self.officers = world.reads("police_officers");
         self.hunger = world.reads("hunger");
+        self.funding = world.reads("police_funding");
         self.coverage = world.writes("police_coverage");
         Ok(())
     }
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
         let alive = world.living().count().max(1) as f64;
-        let officers = world.known(self.officers, 0).unwrap_or(self.set.officers_per_100 * alive / 100.0);
+        let officers = world.known(self.officers, 0).unwrap_or(self.set.officers_per_100 * alive / 100.0) * world.known(self.funding, 0).unwrap_or(1.0);
         let hungry = world.living().filter(|&i| world.of(self.hunger, i) > 0.0).count() as f64 / alive;
         self.now = self.set.best_coverage * (officers * self.set.people_per_officer / alive).min(1.0) * (1.0 - self.set.bribes_when_hungry * hungry);
         out.set_city(self.coverage, self.now);

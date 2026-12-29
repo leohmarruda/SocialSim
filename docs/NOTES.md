@@ -36,6 +36,10 @@ does, what it leaves out and future ideas.
   innovation.
 - `experiments/places.json`: adds the spatial level (`geography` level 2), police, courts,
   government, association and real estate.
+- `experiments/level2.json`: adds level 2 of `values` (decisions with talk and three biases),
+  `economy` (outside buyers), `association` (members and votes) and `government` (elections).
+  In it the lake stays plentiful while the town is often hungry, so it does not yet test
+  whether people protect a scarce resource.
 - History and anthropology act through the values domain. Innovation and the spirit act on
   level 1 industry. Tax and rent act through the economy domain.
 - Level 0 is either a single input or leaving the module out; weather's is a fixed mild day.

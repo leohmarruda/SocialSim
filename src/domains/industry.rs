@@ -63,6 +63,7 @@ pub struct Industry {
     spirit_yield: Id, // set by supernatural
     travel: [Id; 2],  // to water and to wood, set by geography level 2
     assoc_quota: Id,  // set by an association
+    holdback: Id,     // set by values level 2
     cheats: Id,       // set by law
     banned_until: Id, // set by law
     caught: f64,
@@ -71,7 +72,7 @@ pub struct Industry {
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, productivity: 0, spirit_yield: 0, travel: [0; 2], assoc_quota: 0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, productivity: 0, spirit_yield: 0, travel: [0; 2], assoc_quota: 0, holdback: 0, caught: 0.0, days: 0 }
     }
 }
 
@@ -98,6 +99,7 @@ impl Domain for Industry {
         self.spirit_yield = world.reads("spirit_yield");
         self.travel = ["travel_water", "travel_wood"].map(|n| world.reads(n));
         self.assoc_quota = world.reads("assoc_quota");
+        self.holdback = world.reads("holdback");
         Ok(())
     }
 
@@ -127,7 +129,7 @@ impl Domain for Industry {
                     let reach = self.set.fish_per_day * world.city(self.availability) * able * work * (1.0 - world.of(self.travel[0], i))
                         * world.known(self.spirit_yield, 0).unwrap_or(1.0);
                     let limit = if world.of(self.cheats, i) > 0.0 { f64::INFINITY } else { share };
-                    out.claim(self.fish, i, reach.min(limit));
+                    out.claim(self.fish, i, reach.min(limit) * (1.0 - world.of(self.holdback, i)));
                 }
             } else if world.city(self.wood_wanted) > 0.0 {
                 out.claim(self.wood, i, self.set.wood_per_day * work * (1.0 - world.of(self.travel[1], i)));

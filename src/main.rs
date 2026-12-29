@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn domain_order_does_not_change_results() {
-        for file in ["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json", "experiments/cheating-screen.json", "experiments/values.json", "experiments/network.json", "experiments/households.json", "experiments/weather.json", "experiments/disasters.json", "experiments/politics.json", "experiments/institutions.json", "experiments/beliefs.json", "experiments/minds.json", "experiments/moods.json", "experiments/bonds.json", "experiments/violence.json", "experiments/whole.json", "experiments/level0.json", "experiments/extended.json", "experiments/places.json"] {
+        for file in ["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json", "experiments/cheating-screen.json", "experiments/values.json", "experiments/network.json", "experiments/households.json", "experiments/weather.json", "experiments/disasters.json", "experiments/politics.json", "experiments/institutions.json", "experiments/beliefs.json", "experiments/minds.json", "experiments/moods.json", "experiments/bonds.json", "experiments/violence.json", "experiments/whole.json", "experiments/level0.json", "experiments/extended.json", "experiments/places.json", "experiments/level2.json"] {
             let (ex, city) = load(file).unwrap();
             for condition in ex.conditions() {
                 let a = ex.run(&city, &condition, 7, false).unwrap();
@@ -206,6 +206,33 @@ mod tests {
         check("government tax", run(&[], "government", "taxes"), run(&[("government", "tax_per_year", 1.0), ("government", "tax_free", 0.0)], "", "taxes"), true);
         check("association", run(&[], "association", "fish_caught_per_day"), run(&[("association", "members_when_calm", 1.0), ("association", "share_of_stock_per_day", 0.0001)], "", "fish_caught_per_day"), false);
         check("real estate", run(&[], "real_estate", "rents"), run(&[("real_estate", "rent_per_day", 1.0)], "", "rents"), true);
+    }
+
+    /// Each level 2 module moves what it is meant to.
+    #[test]
+    fn level_2_modules_have_an_effect() {
+        let (ex, city) = load("experiments/level2.json").unwrap();
+        let run = |domain: &str, name: &str, value: f64, watched: &str| {
+            let mut changed = serde_json::to_value(&ex).unwrap();
+            changed["domains"][domain]["parameters"][name] = if value.fract() == 0.0 { (value as u64).into() } else { value.into() };
+            changed["variables"] = serde_json::json!([]);
+            changed["time"]["years"] = 4.into();
+            changed["indicators"]["record"] = serde_json::json!([watched]);
+            let changed: Experiment = serde_json::from_value(changed).unwrap();
+            let condition = changed.conditions()[0].clone();
+            changed.run(&city, &condition, 5, false).unwrap().indicators[watched].iter().sum::<f64>()
+        };
+        for (what, domain, name, low, high, watched, more) in [
+            ("talk spreads what people see", "values", "talk", 0.0, 1.0, "belief_error", false),
+            ("present bias", "values", "present_bias", 0.0, 1.0, "rule_breaking", true),
+            ("outside buyers", "economy", "fish_to_sell_per_day", 0.0, 5.0, "fish_sold", true),
+            ("members vote", "association", "join_per_year", 0.0, 50.0, "association_votes", true),
+            ("police funding", "government", "funding_use", 0.0, 3.0, "police_coverage", true),
+        ] {
+            let (before, after) = (run(domain, name, low, watched), run(domain, name, high, watched));
+            println!("{what}: {watched} {before:.3} -> {after:.3}");
+            assert!(if more { after > before } else { after < before }, "{what}: {before} -> {after}");
+        }
     }
 
     /// Prints one line per experiment condition that changes if any result changes.
