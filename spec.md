@@ -63,6 +63,13 @@ A conclusion carries the lowest grade among the mechanisms it depends on. A high
 a domain should not replace a lower one by default unless its grade is at least as high.
 Today nothing is above grade 1.
 
+## Level 0 (decided 2026-12-29)
+The least a module can be and still be real: about one input, which is something a person
+does or risks, a rule, or a condition from outside. Town-wide statistics such as birth rate
+or household size are results, never inputs. A figure used to set an input cannot also be
+used to check the model, and a published death rate must have the causes removed that
+other modules add.
+
 ## The shared space (decided 2026-12-29)
 Modules hand each other values only through names declared in `src/domains/vocabulary.rs`,
 each with a scope, unit and range, and relations between two people. Everything else is

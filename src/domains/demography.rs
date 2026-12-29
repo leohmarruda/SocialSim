@@ -482,3 +482,91 @@ impl Domain for Demography {
         })
     }
 }
+
+/// Level 0: couples form, a couple may have a child, and each person may die. The risk of dying by
+/// age is a fixed curve, and hunger raises it. One input.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Indicators, Intents, Rng, World};
+    use crate::domains::common::kin;
+    use crate::domains::vocabulary::BONDS;
+    use crate::engine::{Link, Sex};
+    const DEATH: u64 = 2;
+    const CONCEIVE: u64 = 3;
+    const SEX_OF_CHILD: u64 = 4;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        conceive_per_day: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        hunger: usize,
+        partner: usize,
+        born_last: Vec<u32>,
+        births: u32,
+        deaths: u32,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, hunger: 0, partner: 0, born_last: Vec::new(), births: 0, deaths: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            self.hunger = world.reads("hunger");
+            self.partner = world.writes("partner");
+            world.writes_relation(BONDS);
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let day = world.day;
+            self.born_last.resize(world.people.len(), 0);
+            let adult = |i: usize| world.age(i) >= 18.0;
+            let held = |i: usize| world.links(BONDS, i).first().map(|l| l.other).filter(|&o| world.people[o].alive);
+            let mut pair: Vec<Option<usize>> = (0..world.people.len()).map(held).collect();
+            let free: Vec<usize> = world.living().filter(|&i| adult(i) && pair[i].is_none()).collect();
+            for &w in free.iter().filter(|&&i| world.people[i].sex == Sex::Female) {
+                let found = free.iter().copied().find(|&m| world.people[m].sex == Sex::Male && pair[m].is_none() && !kin(world, w, m));
+                if let Some(m) = found {
+                    (pair[w], pair[m]) = (Some(m), Some(w));
+                }
+            }
+            for i in world.living() {
+                out.set_person(self.partner, i, pair[i].map_or(0.0, |p| (p + 1) as f64));
+                out.set_links(BONDS, i, pair[i].map(|other| Link { other, values: [0.0, 0.0] }).into_iter().collect());
+            }
+            for w in world.living().filter(|&i| world.people[i].sex == Sex::Female) {
+                let Some(m) = pair[w] else { continue };
+                let rested = self.born_last[w] == 0 || day - self.born_last[w] >= 365;
+                if rested && world.age(w) <= 45.0 && world.of(self.hunger, w) == 0.0 && rng.draw(CONCEIVE, w, day) < self.set.conceive_per_day {
+                    let sex = if rng.draw(SEX_OF_CHILD, w, day) < 0.5 { Sex::Female } else { Sex::Male };
+                    out.join(sex, 0.0, Some((w, m)));
+                    self.born_last[w] = day.max(1);
+                    self.births += 1;
+                }
+            }
+            for i in world.living() {
+                let natural = (0.003 + 0.00005 * (0.09 * world.age(i)).exp()) / 365.0;
+                let starving = if world.of(self.hunger, i) > 20.0 { 0.05 } else { 0.0 };
+                if rng.draw(DEATH, i, day) < natural + starving {
+                    out.die(i);
+                    self.deaths += 1;
+                }
+            }
+        }
+
+        fn report(&mut self, world: &World, out: &mut Indicators) {
+            let alive = world.living().count();
+            out.push(("population".into(), alive as f64));
+            out.push(("extinct".into(), (alive == 0) as u8 as f64));
+            out.push(("births".into(), self.births as f64));
+            out.push(("deaths".into(), self.deaths as f64));
+            (self.births, self.deaths) = (0, 0);
+        }
+    }
+}

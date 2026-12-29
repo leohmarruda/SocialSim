@@ -237,3 +237,38 @@ impl Domain for Politics {
         (self.decisions, self.changes) = (0, 0);
     }
 }
+
+/// Level 0: the catch limit is a fixed rule.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Intents, Rng, World};
+
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        catch_limit_per_day: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        quota: usize,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, quota: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            self.quota = world.writes("rule_quota");
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let _ = (world, rng);
+            out.set_city(self.quota, self.set.catch_limit_per_day);
+        }
+    }
+}

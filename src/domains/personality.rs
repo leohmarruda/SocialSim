@@ -321,3 +321,37 @@ impl Domain for Personality {
         (self.sum, self.person_days) = ([0.0; 3], 0);
     }
 }
+
+/// Level 0: one temperament for life, how easily someone is upset. Nothing to set.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Intents, Rng, World};
+    const TEMPER: u64 = 189;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {}
+
+    pub struct Level0 {
+        set: Settings,
+        neuroticism: usize,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, neuroticism: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            self.neuroticism = world.writes("neuroticism");
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            for i in world.living().filter(|&i| world.known(self.neuroticism, i).is_none()) {
+                out.set_person(self.neuroticism, i, rng.draw(TEMPER, i, 0).max(0.01));
+            }
+        }
+    }
+}

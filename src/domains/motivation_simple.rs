@@ -1,4 +1,4 @@
-//! Motivation and emotions, level 0: whom each person likes or dislikes, and a mood
+//! Motivation and emotions, level 1: whom each person likes or dislikes, and a mood
 //! from 0 to 100. Nothing else. Strengths are guesses.
 //!
 //! Writes "mood" and "satisfaction" (mood over 100) for each person, and each person's

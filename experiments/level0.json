@@ -1,0 +1,217 @@
+{
+  "name": "level0",
+  "description": "The village with every module at its simplest.",
+  "prompt": "What does the least detailed town do?",
+  "base_city": "cities/village.json",
+  "domains": {
+    "beliefs": {
+      "level": 0,
+      "parameters": {
+        "share_religious": 0.7
+      }
+    },
+    "buildings": {
+      "level": 0,
+      "parameters": {
+        "standing": [
+          "clinic"
+        ]
+      }
+    },
+    "culture": {
+      "level": 0,
+      "parameters": {
+        "festivals_per_year": 4
+      }
+    },
+    "customs": {
+      "level": 0,
+      "parameters": {
+        "law_violence": false,
+        "law_quarantine": false
+      }
+    },
+    "demography": {
+      "level": 0,
+      "parameters": {
+        "conceive_per_day": 0.001
+      }
+    },
+    "disasters": {
+      "level": 0,
+      "parameters": {
+        "events_per_year": 0.05,
+        "death_per_person_event": 0.02
+      }
+    },
+    "ecology": {
+      "level": 0,
+      "parameters": {
+        "per_day": {
+          "fish": 200,
+          "wood": 5
+        }
+      }
+    },
+    "economy": {
+      "level": 0,
+      "parameters": {
+        "pay_per_day_worked": 1
+      }
+    },
+    "energy": {
+      "level": 0,
+      "parameters": {
+        "wood_per_person_day": 0.01
+      }
+    },
+    "food": {
+      "level": 0,
+      "parameters": {}
+    },
+    "health": {
+      "level": 0,
+      "parameters": {
+        "death_per_person_year": 0.003
+      }
+    },
+    "household": {
+      "level": 0,
+      "parameters": {}
+    },
+    "housing": {
+      "level": 0,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20
+      }
+    },
+    "industry": {
+      "level": 0,
+      "parameters": {
+        "food_per_day": 4,
+        "wood_per_day": 1
+      }
+    },
+    "innovation": {
+      "level": 0,
+      "parameters": {
+        "gain_per_year": 0.0
+      }
+    },
+    "institutions": {
+      "level": 0,
+      "parameters": {
+        "join_per_adult_year": 0.1
+      }
+    },
+    "interaction": {
+      "level": 0,
+      "parameters": {
+        "meetings_per_day": 1
+      }
+    },
+    "law": {
+      "level": 0,
+      "parameters": {
+        "detection": 0.2
+      }
+    },
+    "memory": {
+      "level": 0,
+      "parameters": {
+        "half_life_days": 365
+      }
+    },
+    "migration": {
+      "level": 0,
+      "parameters": {
+        "arrivals_per_year": 1,
+        "leave_per_adult_year": 0.01
+      }
+    },
+    "motivation": {
+      "level": 0,
+      "parameters": {
+        "recovery_per_day": 0.05
+      }
+    },
+    "movement": {
+      "level": 0,
+      "parameters": {
+        "encounter_chance": 0.2
+      }
+    },
+    "personality": {
+      "level": 0,
+      "parameters": {}
+    },
+    "politics": {
+      "level": 0,
+      "parameters": {
+        "catch_limit_per_day": 120
+      }
+    },
+    "relationships": {
+      "level": 0,
+      "parameters": {
+        "fade": 0.01
+      }
+    },
+    "values": {
+      "level": 0,
+      "parameters": {
+        "cheater_share": 0.1
+      }
+    },
+    "violence": {
+      "level": 0,
+      "parameters": {
+        "acts_per_adult_year": 0.02
+      }
+    },
+    "weather": {
+      "level": 0,
+      "parameters": {
+        "temperature": 20
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "demography.conceive_per_day",
+      "values": [
+        0.001,
+        0.002
+      ]
+    }
+  ],
+  "time": {
+    "years": 30,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "births",
+      "deaths",
+      "arrivals",
+      "departures",
+      "illness_deaths",
+      "disaster_deaths",
+      "assaults",
+      "days_hungry",
+      "houses",
+      "mood",
+      "ties",
+      "members_share",
+      "money_held",
+      "bans"
+    ]
+  },
+  "replications": 10,
+  "seed": 1
+}

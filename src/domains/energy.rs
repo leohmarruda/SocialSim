@@ -64,3 +64,43 @@ impl Domain for Energy {
         (self.burnt, self.short_sum, self.days) = (0.0, 0.0, 0);
     }
 }
+
+/// Level 0: what one person burns in a day, in wood.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Intents, Rng, World};
+
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        wood_per_person_day: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        wood: usize,
+        short: usize,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, wood: 0, short: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            self.wood = world.id("wood")?;
+            self.short = world.writes("energy_short");
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let _ = rng;
+            let need = self.set.wood_per_person_day * world.living().count() as f64;
+            let burn = need.min(world.quantities[self.wood].stock);
+            out.add(self.wood, -burn);
+            out.set_city(self.short, if need > 0.0 { 1.0 - burn / need } else { 0.0 });
+        }
+    }
+}

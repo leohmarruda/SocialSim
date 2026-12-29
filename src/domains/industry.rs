@@ -35,7 +35,7 @@ enum DecideBy {
     Household,
 }
 
-fn fish() -> String {
+pub fn fish() -> String {
     "fish".into()
 }
 
@@ -120,5 +120,75 @@ impl Domain for Industry {
     fn report(&mut self, _: &World, out: &mut Indicators) {
         out.push(("fish_caught_per_day".into(), self.caught / self.days.max(1) as f64));
         (self.caught, self.days) = (0.0, 0);
+    }
+}
+
+/// Level 0: what one working adult brings in a day: food while the town holds less than ten
+/// days of it, otherwise wood if the houses want it. A catch limit, if there is one, is
+/// shared equally and kept by all who do not mean to cheat.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Intents, Rng, World};
+
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        #[serde(default = "crate::domains::industry::fish")]
+        food_source: String,
+        food_per_day: f64,
+        wood_per_day: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        food: usize,
+        wood: usize,
+        food_days: usize,
+        wood_wanted: usize,
+        banned: usize,
+        sick: usize,
+        productivity: usize,
+        quota: usize,
+        share: usize,
+        cheats: usize,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, food: 0, wood: 0, food_days: 0, wood_wanted: 0, banned: 0, sick: 0, productivity: 0, quota: 0, share: 0, cheats: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            self.food = world.id(&self.set.food_source)?;
+            self.wood = world.id("wood")?;
+            self.food_days = world.reads("food_days");
+            self.wood_wanted = world.reads("wood_wanted");
+            self.banned = world.reads("banned_until");
+            self.sick = world.reads("sick");
+            self.productivity = world.reads("productivity");
+            self.quota = world.reads("rule_quota");
+            self.share = world.writes("fish_share");
+            self.cheats = world.reads("cheats");
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let _ = rng;
+            let skill = world.known(self.productivity, 0).unwrap_or(1.0);
+            let adults: Vec<usize> = world.living().filter(|&i| world.age(i) >= 16.0 && world.of(self.sick, i) == 0.0).collect();
+            let limit = world.city(self.quota);
+            let share = if limit > 0.0 { limit / adults.len().max(1) as f64 } else { 0.0 };
+            out.set_city(self.share, share);
+            for i in adults {
+                if world.city(self.food_days) < 10.0 && world.of(self.banned, i) <= world.day as f64 {
+                    let kept = share > 0.0 && world.of(self.cheats, i) == 0.0;
+                    out.claim(self.food, i, (self.set.food_per_day * skill).min(if kept { share } else { f64::INFINITY }));
+                } else if world.city(self.wood_wanted) > 0.0 {
+                    out.claim(self.wood, i, self.set.wood_per_day * skill);
+                }
+            }
+        }
     }
 }

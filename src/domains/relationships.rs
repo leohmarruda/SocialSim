@@ -194,3 +194,61 @@ impl Domain for Relationships {
         out.push(("difference_all".into(), apart_all / all.max(1) as f64));
     }
 }
+
+/// Level 0: a good meeting draws two closer, and ties fade.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Indicators, Intents, Rng, World};
+    use crate::domains::vocabulary::TIES;
+    use crate::engine::Link;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        fade: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            world.writes_relation(TIES);
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let _ = rng;
+            let mut ties: Vec<Vec<Link>> = (0..world.people.len())
+                .map(|i| {
+                    let kept = world.links(TIES, i).iter().filter(|l| world.people[l.other].alive);
+                    kept.map(|l| Link { other: l.other, values: [l.values[0] * (1.0 - self.set.fade), 0.5] }).collect()
+                })
+                .collect();
+            for c in world.contacts.iter().filter(|c| c.good) {
+                for (me, other) in [(c.a, c.b), (c.b, c.a)] {
+                    match ties[me].iter_mut().find(|l| l.other == other) {
+                        Some(l) => l.values[0] += 0.15 * (1.0 - l.values[0]),
+                        None => ties[me].push(Link { other, values: [0.15, 0.5] }),
+                    }
+                }
+            }
+            for i in world.living() {
+                let mut list = std::mem::take(&mut ties[i]);
+                list.retain(|l| l.values[0] > 0.02);
+                out.set_links(TIES, i, list);
+            }
+        }
+
+        fn report(&mut self, world: &World, out: &mut Indicators) {
+            let ties: usize = world.living().map(|i| world.links(TIES, i).len()).sum();
+            out.push(("ties".into(), ties as f64 / world.living().count().max(1) as f64));
+        }
+    }
+}

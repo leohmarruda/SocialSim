@@ -64,3 +64,47 @@ impl Domain for Ecology {
         out.push(("collapsed".into(), collapsed as u8 as f64));
     }
 }
+
+/// Level 0: the land yields a fixed amount of each resource a day, up to the city's starting
+/// stock.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Intents, Rng, World};
+
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        per_day: std::collections::BTreeMap<String, f64>,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        of: Vec<(usize, f64, f64)>,
+        availability: usize,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, of: Vec::new(), availability: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            for (name, &yields) in &self.set.per_day {
+                let id = world.id(name)?;
+                self.of.push((id, yields, world.quantities[id].stock));
+            }
+            self.availability = world.writes("fish_availability");
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let _ = rng;
+            for &(id, yields, full) in &self.of {
+                out.add(id, yields.min((full - world.quantities[id].stock).max(0.0)));
+            }
+            out.set_city(self.availability, 1.0);
+        }
+    }
+}

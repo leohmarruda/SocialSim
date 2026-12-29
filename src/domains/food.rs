@@ -49,6 +49,11 @@ impl Food {
         Food { set, hunger: 0, food_days: 0, larder: 0.0, hungry: 0, person_days: 0 }
     }
 
+    /// What level 0 uses.
+    pub fn equal_shares() -> Self {
+        Food::new(Settings { sharing: Sharing::Equal, child_weight: 1.0, adult_age: 16.0, adult_meal: 1.0, child_meal: 0.6 })
+    }
+
     fn meal(&self, world: &World, person: usize) -> f64 {
         if world.age(person) < self.set.adult_age { self.set.child_meal } else { self.set.adult_meal }
     }
@@ -134,4 +139,42 @@ pub fn serve(
             (i, got)
         })
         .collect()
+}
+
+/// Level 0: the larder is shared equally. Nothing to set.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Indicators, Intents, Rng, World};
+
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {}
+
+    pub struct Level0 {
+        set: Settings,
+        table: Option<crate::domains::food::Food>,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, table: None }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            let mut table = crate::domains::food::Food::equal_shares();
+            table.init(world)?;
+            self.table = Some(table);
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            self.table.as_mut().expect("set up").propose(world, rng, out);
+        }
+
+        fn report(&mut self, world: &World, out: &mut Indicators) {
+            self.table.as_mut().expect("set up").report(world, out);
+        }
+    }
 }

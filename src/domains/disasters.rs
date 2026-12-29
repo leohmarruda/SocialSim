@@ -134,3 +134,55 @@ impl Domain for Disasters {
         (self.count, self.deaths) = ([0; 5], 0);
     }
 }
+
+/// Level 0: a disaster strikes with some chance a year, and each person may die in it.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Indicators, Intents, Rng, World};
+    const STRIKES: u64 = 185;
+    const KILLS: u64 = 186;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        events_per_year: f64,
+        death_per_person_event: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        events: u32,
+        deaths: u32,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, events: 0, deaths: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            if rng.draw(STRIKES, 0, world.day) >= self.set.events_per_year / 365.0 {
+                return;
+            }
+            self.events += 1;
+            for i in world.living() {
+                if rng.draw(KILLS, i, world.day) < self.set.death_per_person_event {
+                    out.die(i);
+                    self.deaths += 1;
+                }
+            }
+        }
+
+        fn report(&mut self, world: &World, out: &mut Indicators) {
+            out.push(("disasters".into(), self.events as f64));
+            out.push(("disaster_deaths".into(), self.deaths as f64));
+            (self.events, self.deaths) = (0, 0);
+        }
+    }
+}

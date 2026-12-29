@@ -204,3 +204,49 @@ impl Domain for Interaction {
         self.acts = 0;
     }
 }
+
+/// Level 0: how many people each one seeks out in a day. Most meetings go well.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Intents, Rng, World};
+    const WHOM: u64 = 16;
+    const HOW: u64 = 17;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        meetings_per_day: u64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let around: Vec<usize> = world.living().filter(|&i| world.age(i) >= 5.0).collect();
+            for (n, &a) in around.iter().enumerate() {
+                for m in 0..self.set.meetings_per_day.min(10) {
+                    if around.len() < 2 {
+                        break;
+                    }
+                    let mut k = (rng.draw(WHOM + 100 * m, a, world.day) * (around.len() - 1) as f64) as usize;
+                    if k >= n {
+                        k += 1;
+                    }
+                    out.meet(a, around[k], rng.draw(HOW + 100 * m, a, world.day) < 0.7);
+                }
+            }
+        }
+    }
+}

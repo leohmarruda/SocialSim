@@ -71,3 +71,62 @@ impl Domain for Housing {
         out.push(("houses".into(), world.city(self.houses)));
     }
 }
+
+/// Level 0: how many fit in a house, and the wood it takes to build one. Houses do not wear.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Indicators, Intents, Rng, World};
+
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        room: f64,
+        build_wood: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        wood: usize,
+        houses: usize,
+        sheltered: usize,
+        wanted: usize,
+        store: f64,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, wood: 0, houses: 0, sheltered: 0, wanted: 0, store: 0.0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            self.wood = world.id("wood")?;
+            self.houses = world.writes("houses");
+            self.sheltered = world.writes("sheltered");
+            self.wanted = world.writes("wood_wanted");
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let _ = rng;
+            self.store += world.quantities[self.wood].received.iter().sum::<f64>();
+            let mut houses = world.city(self.houses);
+            let living: Vec<usize> = world.living().collect();
+            let crowded = living.len() as f64 > houses * self.set.room;
+            if crowded && self.store >= self.set.build_wood {
+                self.store -= self.set.build_wood;
+                houses += 1.0;
+            }
+            for (n, i) in living.into_iter().enumerate() {
+                out.set_person(self.sheltered, i, ((n as f64) < houses * self.set.room) as u8 as f64);
+            }
+            out.set_city(self.wanted, if crowded { (self.set.build_wood - self.store).max(0.0) } else { 0.0 });
+            out.set_city(self.houses, houses);
+        }
+
+        fn report(&mut self, world: &World, out: &mut Indicators) {
+            out.push(("houses".into(), world.city(self.houses)));
+        }
+    }
+}

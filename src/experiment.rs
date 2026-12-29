@@ -272,8 +272,13 @@ impl Experiment {
         let mut response = 0.0;
         let mut politics = Value::Object(Default::default());
         let settings = self.settings(condition);
+        let mut simple: Vec<&str> = Vec::new(); // universal modules taken at level 0
         for (name, choice) in &settings {
-            if name == "disasters" {
+            if choice.level == 0 && ["weather", "disasters", "politics"].contains(&name.as_str()) {
+                list.push(domains::build(name, 0, &choice.parameters)?);
+                names.push(name);
+                simple.push(name);
+            } else if name == "disasters" {
                 harm = choice.parameters["harm"].as_bool().ok_or("disasters needs \"harm\": true or false")?;
                 response = choice.parameters["response_effect"].as_f64().unwrap_or(0.0);
             } else if name == "politics" {
@@ -290,11 +295,19 @@ impl Experiment {
         }
         // Every city has weather, whether or not the experiment mentions it.
         let climate = serde_json::from_value(climate).map_err(|e| format!("weather: {e}"))?;
-        list.push(Box::new(Weather::new(climate, self.ignore_events_below)));
-        list.push(Box::new(Disasters::new(climate, harm, response, self.ignore_events_below)));
-        let politics = serde_json::from_value(politics).map_err(|e| format!("politics: {e}"))?;
-        list.push(Box::new(Politics::new(politics)));
-        names.extend(["weather", "disasters", "politics"]);
+        if !simple.contains(&"weather") {
+            list.push(Box::new(Weather::new(climate, self.ignore_events_below)));
+            names.push("weather");
+        }
+        if !simple.contains(&"disasters") {
+            list.push(Box::new(Disasters::new(climate, harm, response, self.ignore_events_below)));
+            names.push("disasters");
+        }
+        if !simple.contains(&"politics") {
+            let politics = serde_json::from_value(politics).map_err(|e| format!("politics: {e}"))?;
+            list.push(Box::new(Politics::new(politics)));
+            names.push("politics");
+        }
         if reverse {
             list.reverse();
             names.reverse();

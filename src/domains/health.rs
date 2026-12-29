@@ -110,3 +110,48 @@ impl Domain for Health {
         (self.illnesses, self.deaths, self.sick_days, self.person_days) = (0, 0, 0, 0);
     }
 }
+
+/// Level 0: each person's yearly chance of dying of illness. Leave this cause out of the
+/// demography risk when using published figures.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Indicators, Intents, Rng, World};
+    const ILL: u64 = 182;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        death_per_person_year: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        deaths: u32,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, deaths: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            for i in world.living() {
+                if rng.draw(ILL, i, world.day) < self.set.death_per_person_year / 365.0 {
+                    out.die(i);
+                    self.deaths += 1;
+                }
+            }
+        }
+
+        fn report(&mut self, world: &World, out: &mut Indicators) {
+            out.push(("illness_deaths".into(), self.deaths as f64));
+            self.deaths = 0;
+        }
+    }
+}

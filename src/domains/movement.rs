@@ -84,3 +84,47 @@ impl Domain for Movement {
         self.days = [0; 4];
     }
 }
+
+/// Level 0: each person's daily chance of running into someone.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Intents, Rng, World};
+    const RUN_INTO: u64 = 187;
+    const WHO: u64 = 188;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        encounter_chance: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let around: Vec<usize> = world.living().filter(|&i| world.age(i) >= 5.0).collect();
+            for (n, &a) in around.iter().enumerate() {
+                if around.len() < 2 || rng.draw(RUN_INTO, a, world.day) >= self.set.encounter_chance {
+                    continue;
+                }
+                let mut k = (rng.draw(WHO, a, world.day) * (around.len() - 1) as f64) as usize;
+                if k >= n {
+                    k += 1;
+                }
+                out.meet(a, around[k], true);
+            }
+        }
+    }
+}

@@ -148,3 +148,39 @@ impl Domain for Values {
         out.push(("trust".into(), self.trust));
     }
 }
+
+/// Level 0: some are born disposed to break the catch limit, and do. The rest never do.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Intents, Rng, World};
+    const KIND: u64 = 12;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        cheater_share: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        cheats: usize,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, cheats: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            self.cheats = world.writes("cheats");
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            for i in world.living() {
+                out.set_person(self.cheats, i, (rng.draw(KIND, i, 0) < self.set.cheater_share) as u8 as f64);
+            }
+        }
+    }
+}

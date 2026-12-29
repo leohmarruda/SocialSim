@@ -80,7 +80,7 @@
       }
     },
     "migration": {
-      "level": 0,
+      "level": 1,
       "parameters": {
         "arrivals_per_year": 2,
         "departures_per_year": 0,
@@ -194,7 +194,7 @@
       }
     },
     "motivation": {
-      "level": 0,
+      "level": 1,
       "parameters": {
         "intensity": 1.0
       }

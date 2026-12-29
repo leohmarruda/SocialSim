@@ -51,6 +51,7 @@ pub const VALUES: &[Shared] = &[
     amount("fish_availability", City, "share of a full catch"),
     // Work, food and things.
     amount("food_days", City, "days"),
+    amount("productivity", City, "times the starting yield"),
     amount("pantry_days", Person, "days"),
     amount("food", Group, "meals"),
     amount("hunger", Person, "days of food missed"),

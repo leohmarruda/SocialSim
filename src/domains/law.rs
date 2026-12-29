@@ -153,3 +153,61 @@ impl Domain for Law {
         (self.trips, self.offences, self.bans) = (0, 0, 0);
     }
 }
+
+/// Level 0: the chance that breaking the catch limit is noticed. A week's ban follows. Who
+/// means to break it is decided elsewhere.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Indicators, Intents, Rng, World};
+    const NOTICED: u64 = 10;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        detection: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        fish: usize,
+        share: usize,
+        banned: usize,
+        certainty: usize,
+        severity: usize,
+        bans: u32,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, fish: 0, share: 0, banned: 0, certainty: 0, severity: 0, bans: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            self.fish = world.id("fish")?;
+            self.share = world.reads("fish_share");
+            self.banned = world.writes("banned_until");
+            self.certainty = world.writes("sanction_certainty");
+            self.severity = world.writes("sanction_severity_days");
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let share = world.city(self.share);
+            let caught = &world.quantities[self.fish].received;
+            for i in world.living().filter(|&i| share > 0.0 && caught[i] > share + 1e-9) {
+                if rng.draw(NOTICED, i, world.day) < self.set.detection {
+                    out.set_person(self.banned, i, world.day as f64 + 7.0);
+                    self.bans += 1;
+                }
+            }
+            out.set_city(self.certainty, self.set.detection);
+            out.set_city(self.severity, 7.0);
+        }
+
+        fn report(&mut self, world: &World, out: &mut Indicators) {
+            out.push(("bans".into(), self.bans as f64));
+            self.bans = 0;
+        }
+    }
+}

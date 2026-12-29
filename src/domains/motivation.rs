@@ -588,3 +588,53 @@ impl Domain for Motivation {
         (self.emotion_sum, self.need_sum, self.satisfaction_sum, self.person_days) = ([0.0; 22], [0.0; 5], 0.0, 0);
     }
 }
+
+/// Level 0: a mood from 0 to 100 that hunger lowers and that returns to 60.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Indicators, Intents, Rng, World};
+
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {
+        recovery_per_day: f64,
+    }
+
+    pub struct Level0 {
+        set: Settings,
+        mood: usize,
+        satisfaction: usize,
+        hunger: usize,
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { set, mood: 0, satisfaction: 0, hunger: 0 }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            self.mood = world.writes("mood");
+            self.satisfaction = world.writes("satisfaction");
+            self.hunger = world.reads("hunger");
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            let _ = rng;
+            for i in world.living() {
+                let was = world.known(self.mood, i).unwrap_or(60.0);
+                let hungry = if world.of(self.hunger, i) > 0.0 { 3.0 } else { 0.0 };
+                let mood = (was + self.set.recovery_per_day * (60.0 - was) - hungry).clamp(1.0, 100.0);
+                out.set_person(self.mood, i, mood);
+                out.set_person(self.satisfaction, i, mood / 100.0);
+            }
+        }
+
+        fn report(&mut self, world: &World, out: &mut Indicators) {
+            let n = world.living().count().max(1) as f64;
+            out.push(("mood".into(), world.living().map(|i| world.of(self.mood, i)).sum::<f64>() / n));
+        }
+    }
+}
