@@ -124,7 +124,8 @@ impl Domain for Industry {
 }
 
 /// Level 0: what one working adult brings in a day: food while the town holds less than ten
-/// days of it, otherwise wood if the houses want it. A catch limit, if there is one, is
+/// days of it (their own store, or else the
+/// town's), otherwise wood if the houses want it. A catch limit, if there is one, is
 /// shared equally and kept by all who do not mean to cheat.
 #[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
@@ -151,11 +152,12 @@ pub mod level0 {
         quota: usize,
         share: usize,
         cheats: usize,
+        pantry: usize,
     }
 
     impl Level0 {
         pub fn new(set: Settings) -> Self {
-            Level0 { set, food: 0, wood: 0, food_days: 0, wood_wanted: 0, banned: 0, sick: 0, productivity: 0, quota: 0, share: 0, cheats: 0 }
+            Level0 { set, food: 0, wood: 0, food_days: 0, wood_wanted: 0, banned: 0, sick: 0, productivity: 0, quota: 0, share: 0, cheats: 0, pantry: 0 }
         }
     }
 
@@ -171,6 +173,7 @@ pub mod level0 {
             self.quota = world.reads("rule_quota");
             self.share = world.writes("fish_share");
             self.cheats = world.reads("cheats");
+            self.pantry = world.reads("pantry_days");
             Ok(())
         }
 
@@ -182,7 +185,8 @@ pub mod level0 {
             let share = if limit > 0.0 { limit / adults.len().max(1) as f64 } else { 0.0 };
             out.set_city(self.share, share);
             for i in adults {
-                if world.city(self.food_days) < 10.0 && world.of(self.banned, i) <= world.day as f64 {
+                let stored = world.known(self.pantry, i).unwrap_or_else(|| world.city(self.food_days));
+                if stored < 10.0 && world.of(self.banned, i) <= world.day as f64 {
                     let kept = share > 0.0 && world.of(self.cheats, i) == 0.0;
                     out.claim(self.food, i, (self.set.food_per_day * skill).min(if kept { share } else { f64::INFINITY }));
                 } else if world.city(self.wood_wanted) > 0.0 {

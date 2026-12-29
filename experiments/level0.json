@@ -4,33 +4,6 @@
   "prompt": "What does the least detailed town do?",
   "base_city": "cities/village.json",
   "domains": {
-    "beliefs": {
-      "level": 0,
-      "parameters": {
-        "share_religious": 0.7
-      }
-    },
-    "buildings": {
-      "level": 0,
-      "parameters": {
-        "standing": [
-          "clinic"
-        ]
-      }
-    },
-    "culture": {
-      "level": 0,
-      "parameters": {
-        "festivals_per_year": 4
-      }
-    },
-    "customs": {
-      "level": 0,
-      "parameters": {
-        "law_violence": false,
-        "law_quarantine": false
-      }
-    },
     "demography": {
       "level": 0,
       "parameters": {
@@ -53,12 +26,6 @@
         }
       }
     },
-    "economy": {
-      "level": 0,
-      "parameters": {
-        "pay_per_day_worked": 1
-      }
-    },
     "energy": {
       "level": 0,
       "parameters": {
@@ -67,17 +34,15 @@
     },
     "food": {
       "level": 0,
-      "parameters": {}
+      "parameters": {
+        "give_share": 0.5
+      }
     },
     "health": {
       "level": 0,
       "parameters": {
         "death_per_person_year": 0.003
       }
-    },
-    "household": {
-      "level": 0,
-      "parameters": {}
     },
     "housing": {
       "level": 0,
@@ -99,12 +64,6 @@
         "gain_per_year": 0.0
       }
     },
-    "institutions": {
-      "level": 0,
-      "parameters": {
-        "join_per_adult_year": 0.1
-      }
-    },
     "interaction": {
       "level": 0,
       "parameters": {
@@ -117,34 +76,12 @@
         "detection": 0.2
       }
     },
-    "memory": {
-      "level": 0,
-      "parameters": {
-        "half_life_days": 365
-      }
-    },
     "migration": {
       "level": 0,
       "parameters": {
         "arrivals_per_year": 1,
         "leave_per_adult_year": 0.01
       }
-    },
-    "motivation": {
-      "level": 0,
-      "parameters": {
-        "recovery_per_day": 0.05
-      }
-    },
-    "movement": {
-      "level": 0,
-      "parameters": {
-        "encounter_chance": 0.2
-      }
-    },
-    "personality": {
-      "level": 0,
-      "parameters": {}
     },
     "politics": {
       "level": 0,
@@ -163,26 +100,14 @@
       "parameters": {
         "cheater_share": 0.1
       }
-    },
-    "violence": {
-      "level": 0,
-      "parameters": {
-        "acts_per_adult_year": 0.02
-      }
-    },
-    "weather": {
-      "level": 0,
-      "parameters": {
-        "temperature": 20
-      }
     }
   },
   "variables": [
     {
-      "path": "demography.conceive_per_day",
+      "path": "food.give_share",
       "values": [
-        0.001,
-        0.002
+        0,
+        0.5
       ]
     }
   ],
@@ -202,13 +127,9 @@
       "departures",
       "illness_deaths",
       "disaster_deaths",
-      "assaults",
       "days_hungry",
+      "food_given",
       "houses",
-      "mood",
-      "ties",
-      "members_share",
-      "money_held",
       "bans"
     ]
   },

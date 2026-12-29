@@ -49,11 +49,6 @@ impl Food {
         Food { set, hunger: 0, food_days: 0, larder: 0.0, hungry: 0, person_days: 0 }
     }
 
-    /// What level 0 uses.
-    pub fn equal_shares() -> Self {
-        Food::new(Settings { sharing: Sharing::Equal, child_weight: 1.0, adult_age: 16.0, adult_meal: 1.0, child_meal: 0.6 })
-    }
-
     fn meal(&self, world: &World, person: usize) -> f64 {
         if world.age(person) < self.set.adult_age { self.set.child_meal } else { self.set.adult_meal }
     }
@@ -141,40 +136,120 @@ pub fn serve(
         .collect()
 }
 
-/// Level 0: the larder is shared equally. Nothing to set.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
+/// Level 0: each keeps what they bring in, a couple pools it, parents feed their children,
+/// and whoever has more than three days' food gives part of the rest to those they have
+/// ties with who are short. One input: that part.
 pub mod level0 {
+    use crate::domains::vocabulary::{BONDS, TIES};
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
 
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
-    pub struct Settings {}
+    pub struct Settings {
+        give_share: f64,
+    }
 
     pub struct Level0 {
         set: Settings,
-        table: Option<crate::domains::food::Food>,
+        hunger: usize,
+        pantry_days: usize,
+        food_days: usize,
+        store: Vec<f64>,
+        given: f64,
+        hungry: u64,
+        person_days: u64,
     }
 
     impl Level0 {
         pub fn new(set: Settings) -> Self {
-            Level0 { set, table: None }
+            Level0 { set, hunger: 0, pantry_days: 0, food_days: 0, store: Vec::new(), given: 0.0, hungry: 0, person_days: 0 }
         }
     }
 
     impl Domain for Level0 {
         fn init(&mut self, world: &mut World) -> Result<(), String> {
-            let mut table = crate::domains::food::Food::equal_shares();
-            table.init(world)?;
-            self.table = Some(table);
+            if !world.has_food() {
+                return Err("the city has no quantity marked as food".into());
+            }
+            self.hunger = world.writes("hunger");
+            self.pantry_days = world.writes("pantry_days");
+            self.food_days = world.writes("food_days");
+            world.reads_relation(BONDS);
+            world.reads_relation(TIES);
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
-            self.table.as_mut().expect("set up").propose(world, rng, out);
+        fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
+            let n = world.people.len();
+            self.store.resize(n, 0.0);
+            for i in 0..n {
+                self.store[i] += world.food_received(i);
+            }
+            // Whose store each one eats from: a child eats from a parent's, the fuller one.
+            let alive = |p: usize| world.people[p].alive;
+            let feeder: Vec<usize> = (0..n)
+                .map(|i| {
+                    let parents = world.people[i].parents.into_iter().flat_map(|(m, f)| [m, f]).filter(|&p| alive(p));
+                    let fuller = parents.max_by(|&a, &b| self.store[a].total_cmp(&self.store[b]));
+                    fuller.filter(|_| world.age(i) < 16.0).unwrap_or(i)
+                })
+                .collect();
+            let meal = |i: usize| if world.age(i) < 16.0 { 0.6 } else { 1.0 };
+            let mut need = vec![0.0; n];
+            for i in world.living() {
+                need[feeder[i]] += meal(i);
+            }
+            // A couple pools what it has, in proportion to what each must feed.
+            for a in world.living() {
+                if let Some(b) = world.links(BONDS, a).first().map(|l| l.other).filter(|&b| b > a && alive(b)) {
+                    let (both, wanted) = (self.store[a] + self.store[b], need[a] + need[b]);
+                    if wanted > 0.0 {
+                        self.store[a] = both * need[a] / wanted;
+                        self.store[b] = both - self.store[a];
+                    }
+                }
+            }
+            // Those with plenty help those they know who are short.
+            for giver in world.living() {
+                let mut spare = self.set.give_share * (self.store[giver] - 3.0 * need[giver]).max(0.0);
+                for tie in world.links(TIES, giver) {
+                    let short = (need[tie.other] - self.store[tie.other]).max(0.0);
+                    let gift = short.min(spare);
+                    if gift > 0.0 && alive(tie.other) {
+                        self.store[giver] -= gift;
+                        self.store[tie.other] += gift;
+                        spare -= gift;
+                        self.given += gift;
+                    }
+                }
+            }
+            let fraction: Vec<f64> = (0..n).map(|i| if need[i] > 0.0 { (self.store[i] / need[i]).min(1.0) } else { 1.0 }).collect();
+            let (mut stored, mut wanted) = (0.0, 0.0);
+            for i in world.living() {
+                let got = fraction[feeder[i]];
+                let fed = got >= 1.0;
+                out.set_person(self.hunger, i, if fed { 0.0 } else { world.of(self.hunger, i) + (1.0 - got) });
+                self.hungry += !fed as u64;
+                self.person_days += 1;
+            }
+            for i in world.living() {
+                if need[i] > 0.0 {
+                    self.store[i] = (self.store[i] - need[i]).max(0.0);
+                }
+                stored += self.store[i];
+                wanted += need[i];
+            }
+            for i in world.living() {
+                let at = feeder[i];
+                out.set_person(self.pantry_days, i, if need[at] > 0.0 { self.store[at] / need[at] } else { 0.0 });
+            }
+            out.set_city(self.food_days, if wanted > 0.0 { stored / wanted } else { 0.0 });
         }
 
-        fn report(&mut self, world: &World, out: &mut Indicators) {
-            self.table.as_mut().expect("set up").report(world, out);
+        fn report(&mut self, _: &World, out: &mut Indicators) {
+            out.push(("days_hungry".into(), self.hungry as f64 / self.person_days.max(1) as f64));
+            out.push(("food_given".into(), self.given));
+            (self.hungry, self.person_days, self.given) = (0, 0, 0.0);
         }
     }
 }

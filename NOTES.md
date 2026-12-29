@@ -48,3 +48,8 @@ customs (two voted rules); gossip and quarrels in interaction; `disasters.respon
 Each file lists what it leaves out. `innovation.rs` is a stub for a later module.
 `experiments/whole.json` runs them together.
 
+Level 0 exists for demography, migration, health, disasters, ecology, industry, food, energy,
+housing, politics, law, values, innovation, interaction and relationships. The last two
+matter because level 0 food is shared along ties. Economy level 1 affects nothing yet:
+money should not count as modelled until it changes something.
+
