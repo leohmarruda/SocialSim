@@ -1,0 +1,418 @@
+{
+  "people": [
+    {
+      "sex": "male",
+      "age": 9
+    },
+    {
+      "sex": "female",
+      "age": 37
+    },
+    {
+      "sex": "male",
+      "age": 55
+    },
+    {
+      "sex": "female",
+      "age": 52
+    },
+    {
+      "sex": "male",
+      "age": 49
+    },
+    {
+      "sex": "female",
+      "age": 5
+    },
+    {
+      "sex": "male",
+      "age": 17
+    },
+    {
+      "sex": "female",
+      "age": 8
+    },
+    {
+      "sex": "male",
+      "age": 32
+    },
+    {
+      "sex": "female",
+      "age": 49
+    },
+    {
+      "sex": "male",
+      "age": 29
+    },
+    {
+      "sex": "female",
+      "age": 31
+    },
+    {
+      "sex": "male",
+      "age": 42
+    },
+    {
+      "sex": "female",
+      "age": 25
+    },
+    {
+      "sex": "male",
+      "age": 51
+    },
+    {
+      "sex": "female",
+      "age": 14
+    },
+    {
+      "sex": "male",
+      "age": 7
+    },
+    {
+      "sex": "female",
+      "age": 32
+    },
+    {
+      "sex": "male",
+      "age": 2
+    },
+    {
+      "sex": "female",
+      "age": 58
+    },
+    {
+      "sex": "male",
+      "age": 54
+    },
+    {
+      "sex": "female",
+      "age": 25
+    },
+    {
+      "sex": "male",
+      "age": 28
+    },
+    {
+      "sex": "female",
+      "age": 39
+    },
+    {
+      "sex": "male",
+      "age": 49
+    },
+    {
+      "sex": "female",
+      "age": 50
+    },
+    {
+      "sex": "male",
+      "age": 1
+    },
+    {
+      "sex": "female",
+      "age": 45
+    },
+    {
+      "sex": "male",
+      "age": 29
+    },
+    {
+      "sex": "female",
+      "age": 18
+    },
+    {
+      "sex": "male",
+      "age": 47
+    },
+    {
+      "sex": "female",
+      "age": 52
+    },
+    {
+      "sex": "male",
+      "age": 15
+    },
+    {
+      "sex": "female",
+      "age": 38
+    },
+    {
+      "sex": "male",
+      "age": 7
+    },
+    {
+      "sex": "female",
+      "age": 58
+    },
+    {
+      "sex": "male",
+      "age": 21
+    },
+    {
+      "sex": "female",
+      "age": 2
+    },
+    {
+      "sex": "male",
+      "age": 2
+    },
+    {
+      "sex": "female",
+      "age": 2
+    },
+    {
+      "sex": "male",
+      "age": 42
+    },
+    {
+      "sex": "female",
+      "age": 35
+    },
+    {
+      "sex": "male",
+      "age": 1
+    },
+    {
+      "sex": "female",
+      "age": 57
+    },
+    {
+      "sex": "male",
+      "age": 25
+    },
+    {
+      "sex": "female",
+      "age": 44
+    },
+    {
+      "sex": "male",
+      "age": 14
+    },
+    {
+      "sex": "female",
+      "age": 28
+    },
+    {
+      "sex": "male",
+      "age": 47
+    },
+    {
+      "sex": "female",
+      "age": 2
+    },
+    {
+      "sex": "male",
+      "age": 34
+    },
+    {
+      "sex": "female",
+      "age": 15
+    },
+    {
+      "sex": "male",
+      "age": 49
+    },
+    {
+      "sex": "female",
+      "age": 29
+    },
+    {
+      "sex": "male",
+      "age": 32
+    },
+    {
+      "sex": "female",
+      "age": 36
+    },
+    {
+      "sex": "male",
+      "age": 15
+    },
+    {
+      "sex": "female",
+      "age": 23
+    },
+    {
+      "sex": "male",
+      "age": 15
+    },
+    {
+      "sex": "female",
+      "age": 44
+    },
+    {
+      "sex": "male",
+      "age": 15
+    },
+    {
+      "sex": "female",
+      "age": 49
+    },
+    {
+      "sex": "male",
+      "age": 30
+    },
+    {
+      "sex": "female",
+      "age": 19
+    },
+    {
+      "sex": "male",
+      "age": 60
+    },
+    {
+      "sex": "female",
+      "age": 2
+    },
+    {
+      "sex": "male",
+      "age": 27
+    },
+    {
+      "sex": "female",
+      "age": 54
+    },
+    {
+      "sex": "male",
+      "age": 59
+    },
+    {
+      "sex": "female",
+      "age": 36
+    },
+    {
+      "sex": "male",
+      "age": 60
+    },
+    {
+      "sex": "female",
+      "age": 42
+    },
+    {
+      "sex": "male",
+      "age": 7
+    },
+    {
+      "sex": "female",
+      "age": 12
+    },
+    {
+      "sex": "male",
+      "age": 41
+    },
+    {
+      "sex": "female",
+      "age": 47
+    },
+    {
+      "sex": "male",
+      "age": 56
+    },
+    {
+      "sex": "female",
+      "age": 19
+    },
+    {
+      "sex": "male",
+      "age": 8
+    },
+    {
+      "sex": "female",
+      "age": 48
+    },
+    {
+      "sex": "male",
+      "age": 22
+    },
+    {
+      "sex": "female",
+      "age": 58
+    },
+    {
+      "sex": "male",
+      "age": 47
+    },
+    {
+      "sex": "female",
+      "age": 46
+    },
+    {
+      "sex": "male",
+      "age": 33
+    },
+    {
+      "sex": "female",
+      "age": 60
+    },
+    {
+      "sex": "male",
+      "age": 28
+    },
+    {
+      "sex": "female",
+      "age": 33
+    },
+    {
+      "sex": "male",
+      "age": 54
+    },
+    {
+      "sex": "female",
+      "age": 59
+    },
+    {
+      "sex": "male",
+      "age": 43
+    },
+    {
+      "sex": "female",
+      "age": 13
+    },
+    {
+      "sex": "male",
+      "age": 20
+    },
+    {
+      "sex": "female",
+      "age": 19
+    },
+    {
+      "sex": "male",
+      "age": 38
+    },
+    {
+      "sex": "female",
+      "age": 57
+    },
+    {
+      "sex": "male",
+      "age": 32
+    },
+    {
+      "sex": "female",
+      "age": 55
+    },
+    {
+      "sex": "male",
+      "age": 33
+    },
+    {
+      "sex": "female",
+      "age": 26
+    }
+  ],
+  "quantities": {
+    "fish": {
+      "initial": 100000,
+      "sharing": "proportional"
+    },
+    "wood": {
+      "initial": 5000,
+      "sharing": "proportional"
+    }
+  },
+  "values": {
+    "houses": 20,
+    "fish_availability": 1
+  }
+}

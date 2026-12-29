@@ -45,16 +45,36 @@ struct Value {
     per_person: bool,
 }
 
+/// One side of a tie between two people.
+#[derive(Clone, Copy)]
+pub struct Tie {
+    pub other: usize,
+    pub strength: f64, // 0 to 1
+    pub trust: f64,    // 0 to 1, of this person in the other
+}
+
+/// Two people who met, and whether it went well.
+#[derive(Clone, Copy)]
+pub struct Contact {
+    pub a: usize,
+    pub b: usize,
+    pub good: bool,
+}
+
 pub struct World {
     pub day: u32,
     pub people: Vec<Person>,
     pub quantities: Vec<Quantity>,
+    /// Each person's ties to others.
+    pub ties: Vec<Vec<Tie>>,
+    /// Who met yesterday.
+    pub contacts: Vec<Contact>,
     values: Vec<Value>,
 }
 
 impl World {
     pub fn new(quantities: Vec<Quantity>) -> Self {
-        World { day: 0, people: Vec::new(), quantities, values: Vec::new() }
+        World { day: 0, people: Vec::new(), quantities, ties: Vec::new(), contacts: Vec::new(), values: Vec::new() }
     }
 
     pub fn id(&self, name: &str) -> Result<Id, String> {
@@ -104,6 +124,7 @@ impl World {
     pub fn add_person(&mut self, sex: Sex, age: f64, parents: Option<(usize, usize)>) {
         let born = self.day as i64 - (age * 365.0) as i64;
         self.people.push(Person { sex, born, parents, alive: true });
+        self.ties.push(Vec::new());
         for q in &mut self.quantities {
             q.received.push(0.0);
         }
@@ -121,6 +142,8 @@ pub struct Intents {
     writes: Vec<(Id, usize, f64)>,
     joining: Vec<(Sex, f64, Option<(usize, usize)>)>,
     gone: Vec<usize>,
+    contacts: Vec<Contact>,
+    ties: Vec<(usize, Vec<Tie>)>,
 }
 
 impl Intents {
@@ -139,6 +162,13 @@ impl Intents {
     /// A birth (age 0, with parents) or an arrival from outside.
     pub fn join(&mut self, sex: Sex, age: f64, parents: Option<(usize, usize)>) {
         self.joining.push((sex, age, parents));
+    }
+    pub fn meet(&mut self, a: usize, b: usize, good: bool) {
+        self.contacts.push(Contact { a, b, good });
+    }
+    /// Replaces one person's ties. Only one domain should own them.
+    pub fn set_ties(&mut self, person: usize, ties: Vec<Tie>) {
+        self.ties.push((person, ties));
     }
     pub fn die(&mut self, person: usize) {
         self.gone.push(person);
@@ -231,6 +261,10 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     for (value, person, to) in intents.writes {
         world.values[value].data[person] = to;
     }
+    for (person, ties) in intents.ties {
+        world.ties[person] = ties;
+    }
+    world.contacts = intents.contacts;
     for person in intents.gone {
         world.people[person].alive = false;
     }

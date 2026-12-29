@@ -6,10 +6,12 @@ mod ecology_detailed;
 mod food;
 mod housing;
 mod industry;
+mod interaction;
 mod law;
 mod migration;
 mod morals;
 mod people;
+mod relationships;
 
 use crate::engine::Domain;
 use serde::de::DeserializeOwned;
@@ -36,6 +38,8 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "industry" => Box::new(industry::Industry::new(read(name, settings)?)),
         "law" => Box::new(law::Law::new(read(name, settings)?)),
         "morals" => Box::new(morals::Morals::new(read(name, settings)?)),
+        "interaction" => Box::new(interaction::Interaction::new(read(name, settings)?)),
+        "relationships" => Box::new(relationships::Relationships::new(read(name, settings)?)),
         "people" => Box::new(people::People::new(read(name, settings)?)),
         _ => return Err(format!("there is no domain '{name}'")),
     })

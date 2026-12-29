@@ -25,6 +25,22 @@ pub struct Settings {
     severity_effect: f64, // removed for a ban of 30 days or more
     meeting_every_days: u32, // 0 means the town never meets
     meeting_effect: f64,  // share of conditional cheating that full trust prevents
+    #[serde(default)]
+    follow: Follow,
+    /// Removed for someone with many ties, whose opinion is at stake. Needs relationships.
+    #[serde(default)]
+    censure_effect: f64,
+}
+
+/// Whose behaviour conditional cooperators copy.
+#[derive(Deserialize, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+enum Follow {
+    /// Everyone who fished yesterday.
+    #[default]
+    Town,
+    /// Those they have ties with, weighted by strength.
+    Ties,
 }
 
 pub struct Morals {
@@ -79,14 +95,27 @@ impl Domain for Morals {
             + self.set.severity_effect * (world.city(self.severity) / 30.0).min(1.0);
         for i in world.living() {
             let kind = rng.draw(KIND, i, 0); // the same all their life
+            let ties = &world.ties[i];
+            let known: f64 = ties.iter().map(|t| t.strength).sum();
+            let seen = match self.set.follow {
+                Follow::Town => self.seen,
+                Follow::Ties => {
+                    let broke: f64 = ties
+                        .iter()
+                        .filter(|t| share > 0.0 && caught[t.other] > share + 1e-9)
+                        .map(|t| t.strength)
+                        .sum();
+                    if known > 0.0 { broke / known } else { 0.0 }
+                }
+            };
             let mut p = if kind < self.set.free_rider_share {
                 self.set.temptation
             } else if kind < self.set.free_rider_share + self.set.conditional_share {
-                self.set.contagion * self.seen * (1.0 - self.set.meeting_effect * self.trust)
+                self.set.contagion * seen * (1.0 - self.set.meeting_effect * self.trust)
             } else {
                 0.0
             };
-            p -= fear;
+            p -= fear + self.set.censure_effect * (known / 3.0).min(1.0);
             if world.of(self.hunger, i) > 0.0 {
                 p += self.set.hunger_push;
             }

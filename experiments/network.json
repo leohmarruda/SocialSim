@@ -1,0 +1,171 @@
+{
+  "name": "network",
+  "description": "A village of 100. Do a few close ties and many weak ones appear, and does like befriend like?",
+  "prompt": "What kind of network comes out of daily meetings?",
+  "base_city": "cities/village.json",
+  "domains": {
+    "ecology": {
+      "level": 2,
+      "parameters": {
+        "fish": {
+          "birth_rate": 0.025,
+          "death_rate": 0.002,
+          "maturation_days": 180,
+          "season_strength": 0.8,
+          "year_noise": 0.4,
+          "mate_limit": 2.5,
+          "full_catch_above": 20,
+          "per_hectare": 100
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 5000
+        },
+        "water": "lake",
+        "hectares": 2000,
+        "start_share": 0.5,
+        "river": {
+          "young_lost": 0.3,
+          "arrivals_per_hectare": 0.02
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "sharing": "equal",
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6,
+        "child_weight": 2
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": 120,
+        "closed_below": 0
+      }
+    },
+    "law": {
+      "level": 2,
+      "parameters": {
+        "penalty": "none",
+        "detection": 0.2,
+        "ban_days": 7,
+        "forget_days": 365
+      }
+    },
+    "migration": {
+      "level": 0,
+      "parameters": {
+        "arrivals_per_year": 2,
+        "departures_per_year": 0,
+        "adult_age": 18,
+        "youngest_arrival": 18,
+        "oldest_arrival": 30
+      }
+    },
+    "morals": {
+      "level": 1,
+      "parameters": {
+        "free_rider_share": 0.3,
+        "conditional_share": 0.5,
+        "temptation": 0.2,
+        "contagion": 0.5,
+        "hunger_push": 0.3,
+        "certainty_effect": 0.3,
+        "severity_effect": 0.05,
+        "meeting_every_days": 0,
+        "meeting_effect": 0.5,
+        "follow": "ties",
+        "censure_effect": 0.0
+      }
+    },
+    "interaction": {
+      "level": 1,
+      "parameters": {
+        "meetings_per_day": 1,
+        "from_age": 5,
+        "meet_new": 0.1,
+        "good_base": 0.6,
+        "similarity_effect": 1.0,
+        "trust_effect": 0.3
+      }
+    },
+    "relationships": {
+      "level": 1,
+      "parameters": {
+        "gain": 0.15,
+        "bad_loss": 0.2,
+        "fade": 0.01,
+        "forget_below": 0.02,
+        "trust_step": 0.1,
+        "reputation_loss": 0.1,
+        "close_above": 0.5
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "interaction.meet_new",
+      "values": [
+        0.02,
+        0.1,
+        0.5
+      ]
+    },
+    {
+      "path": "interaction.similarity_effect",
+      "values": [
+        0,
+        1.0
+      ]
+    }
+  ],
+  "time": {
+    "years": 10,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "ties",
+      "close_ties",
+      "isolated",
+      "tie_trust",
+      "difference_close",
+      "difference_all",
+      "rule_breaking",
+      "days_hungry"
+    ]
+  },
+  "replications": 20,
+  "seed": 1
+}
