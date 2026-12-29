@@ -49,13 +49,14 @@ pub struct Institutions {
     member_of: Id,
     officers: Id,
     hunger: Id,
+    devotion: Id, // from beliefs: the devout join the church first
     active: usize,
     members: usize,
 }
 
 impl Institutions {
     pub fn new(set: Settings) -> Self {
-        Institutions { set, member_of: 0, officers: 0, hunger: 0, active: 0, members: 0 }
+        Institutions { set, member_of: 0, officers: 0, hunger: 0, devotion: 0, active: 0, members: 0 }
     }
 }
 
@@ -67,6 +68,7 @@ impl Domain for Institutions {
         self.member_of = world.person_value("member_of");
         self.officers = world.city_value("police_officers");
         self.hunger = world.person_value("hunger");
+        self.devotion = world.person_value("devotion");
         Ok(())
     }
 
@@ -90,7 +92,11 @@ impl Domain for Institutions {
             }
             if inside.len() < want {
                 let mut outside: Vec<usize> = adults.iter().copied().filter(|&i| member[i] & bit == 0).collect();
-                outside.sort_by(|&a, &b| rng.draw(JOIN + 100 * n as u64, a, 0).total_cmp(&rng.draw(JOIN + 100 * n as u64, b, 0)));
+                let keen = |i: usize| {
+                    let pull = if inst.kind == Kind::Church { world.of(self.devotion, i) } else { 0.0 };
+                    rng.draw(JOIN + 100 * n as u64, i, 0) - 2.0 * pull
+                };
+                outside.sort_by(|&a, &b| keen(a).total_cmp(&keen(b)));
                 for i in outside.into_iter().take(want - inside.len()) {
                     member[i] |= bit;
                     inside.push(i);

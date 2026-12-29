@@ -91,7 +91,7 @@
         "oldest_arrival": 30
       }
     },
-    "morals": {
+    "values": {
       "level": 1,
       "parameters": {
         "free_rider_share": 0.3,

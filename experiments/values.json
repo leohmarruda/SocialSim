@@ -1,5 +1,5 @@
 {
-  "name": "morals",
+  "name": "values",
   "description": "The surviving lake town with kinds of people, town meetings, and three ways of sharing food.",
   "prompt": "Do meetings and penalties keep the town alive when people differ in how they cooperate?",
   "base_city": "cities/minimal-lake.json",
@@ -89,7 +89,7 @@
         "oldest_arrival": 30
       }
     },
-    "morals": {
+    "values": {
       "level": 1,
       "parameters": {
         "free_rider_share": 0.3,
@@ -114,7 +114,7 @@
       ]
     },
     {
-      "path": "morals.meeting_every_days",
+      "path": "values.meeting_every_days",
       "values": [
         0,
         30

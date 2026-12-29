@@ -1,4 +1,4 @@
-//! Morals: who means to break the fishing quota. Used with law level 2, which only enforces.
+//! Values: who means to break the fishing quota. Used with law level 2, which only enforces.
 //!
 //! People are of three kinds (Fischbacher, Gächter and Fehr 2001, from a summary only):
 //! free riders, conditional cooperators who do as others do, and the principled, the rest.
@@ -30,6 +30,9 @@ pub struct Settings {
     /// Removed for someone with many ties, whose opinion is at stake. Needs relationships.
     #[serde(default)]
     censure_effect: f64,
+    /// Removed for the wholly devout. Needs beliefs.
+    #[serde(default)]
+    devotion_effect: f64,
 }
 
 /// Whose behaviour conditional cooperators copy.
@@ -43,7 +46,7 @@ enum Follow {
     Ties,
 }
 
-pub struct Morals {
+pub struct Values {
     set: Settings,
     fish: Id,
     hunger: Id,
@@ -51,20 +54,21 @@ pub struct Morals {
     cheats: Id,
     certainty: Id,
     severity: Id,
+    devotion: Id,
     trust: f64, // 0 to 1; only meetings build it, broken rules wear it down
     seen: f64,  // share of yesterday's trips that broke the quota
 }
 
-impl Morals {
+impl Values {
     pub fn new(set: Settings) -> Self {
-        Morals { set, fish: 0, hunger: 0, share: 0, cheats: 0, certainty: 0, severity: 0, trust: 0.0, seen: 0.0 }
+        Values { set, fish: 0, hunger: 0, share: 0, cheats: 0, certainty: 0, severity: 0, devotion: 0, trust: 0.0, seen: 0.0 }
     }
 }
 
-impl Domain for Morals {
+impl Domain for Values {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         if self.set.free_rider_share + self.set.conditional_share > 1.0 {
-            return Err("morals: the shares of free riders and conditional cooperators exceed 1".into());
+            return Err("values: the shares of free riders and conditional cooperators exceed 1".into());
         }
         self.fish = world.id("fish")?;
         self.hunger = world.person_value("hunger");
@@ -72,6 +76,7 @@ impl Domain for Morals {
         self.cheats = world.person_value("cheats");
         self.certainty = world.city_value("sanction_certainty");
         self.severity = world.city_value("sanction_severity_days");
+        self.devotion = world.person_value("devotion");
         Ok(())
     }
 
@@ -115,7 +120,7 @@ impl Domain for Morals {
             } else {
                 0.0
             };
-            p -= fear + self.set.censure_effect * (known / 3.0).min(1.0);
+            p -= fear + self.set.censure_effect * (known / 3.0).min(1.0) + self.set.devotion_effect * world.of(self.devotion, i);
             if world.of(self.hunger, i) > 0.0 {
                 p += self.set.hunger_push;
             }

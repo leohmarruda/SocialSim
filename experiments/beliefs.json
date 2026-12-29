@@ -1,0 +1,233 @@
+{
+  "name": "beliefs",
+  "description": "The self-governing village with religions and ideologies.",
+  "prompt": "Do beliefs change how the town keeps its rules and sets its quota?",
+  "base_city": "cities/village.json",
+  "domains": {
+    "ecology": {
+      "level": 2,
+      "parameters": {
+        "fish": {
+          "birth_rate": 0.025,
+          "death_rate": 0.002,
+          "maturation_days": 180,
+          "season_strength": 0.8,
+          "year_noise": 0.4,
+          "mate_limit": 2.5,
+          "full_catch_above": 20,
+          "per_hectare": 100
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 5000
+        },
+        "water": "lake",
+        "hectares": 2000,
+        "start_share": 0.5,
+        "river": {
+          "young_lost": 0.3,
+          "arrivals_per_hectare": 0.02
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "sharing": "equal",
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6,
+        "child_weight": 2
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": 120,
+        "closed_below": 0
+      }
+    },
+    "law": {
+      "level": 2,
+      "parameters": {
+        "penalty": "graduated",
+        "detection": 0.2,
+        "ban_days": 7,
+        "forget_days": 365
+      }
+    },
+    "migration": {
+      "level": 0,
+      "parameters": {
+        "arrivals_per_year": 2,
+        "departures_per_year": 0,
+        "adult_age": 18,
+        "youngest_arrival": 18,
+        "oldest_arrival": 30
+      }
+    },
+    "values": {
+      "level": 1,
+      "parameters": {
+        "free_rider_share": 0.3,
+        "conditional_share": 0.5,
+        "temptation": 0.2,
+        "contagion": 0.5,
+        "hunger_push": 0.3,
+        "certainty_effect": 0.3,
+        "severity_effect": 0.05,
+        "meeting_every_days": 0,
+        "meeting_effect": 0.5,
+        "follow": "ties",
+        "censure_effect": 0.0,
+        "devotion_effect": 0.0
+      }
+    },
+    "interaction": {
+      "level": 1,
+      "parameters": {
+        "meetings_per_day": 1,
+        "from_age": 5,
+        "meet_new": 0.1,
+        "good_base": 0.6,
+        "similarity_effect": 1.0,
+        "trust_effect": 0.3
+      }
+    },
+    "relationships": {
+      "level": 1,
+      "parameters": {
+        "gain": 0.15,
+        "bad_loss": 0.2,
+        "fade": 0.01,
+        "forget_below": 0.02,
+        "trust_step": 0.1,
+        "reputation_loss": 0.1,
+        "close_above": 0.5
+      }
+    },
+    "politics": {
+      "level": 1,
+      "parameters": {
+        "govern": true,
+        "system": "council",
+        "records": "written",
+        "enforcer": "police",
+        "start_quota": 120,
+        "groups": 3
+      }
+    },
+    "institutions": {
+      "level": 1,
+      "parameters": {
+        "list": [
+          {
+            "kind": "government",
+            "share_of_adults": 0.08,
+            "meets_every_days": 7
+          },
+          {
+            "kind": "police",
+            "share_of_adults": 0.05,
+            "meets_every_days": 1
+          },
+          {
+            "kind": "court",
+            "share_of_adults": 0.04,
+            "meets_every_days": 14
+          },
+          {
+            "kind": "church",
+            "share_of_adults": 0.4,
+            "meets_every_days": 7
+          },
+          {
+            "kind": "association",
+            "share_of_adults": 0.2,
+            "meets_every_days": 14
+          },
+          {
+            "kind": "company",
+            "share_of_adults": 0.3,
+            "meets_every_days": 1
+          },
+          {
+            "kind": "social_movement",
+            "share_of_adults": 0.3,
+            "meets_every_days": 3,
+            "when_hungry_above": 0.2
+          }
+        ]
+      }
+    },
+    "beliefs": {
+      "level": 1,
+      "parameters": {
+        "religions": 2,
+        "without_religion": 0.3,
+        "influence": 0.02,
+        "conversion": 0.002
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "values.devotion_effect",
+      "values": [
+        0,
+        0.15
+      ]
+    },
+    {
+      "path": "beliefs.influence",
+      "values": [
+        0,
+        0.02
+      ]
+    }
+  ],
+  "time": {
+    "years": 10,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "rule_breaking",
+      "quota_now",
+      "days_hungry",
+      "leaning_spread",
+      "religious_share",
+      "largest_religion_share",
+      "conversions"
+    ]
+  },
+  "replications": 20,
+  "seed": 1
+}

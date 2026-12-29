@@ -1,8 +1,8 @@
 //! Law and crime: whether people who break the fishing quota are caught, and what
-//! happens to them. Without this domain or morals, everyone obeys.
+//! happens to them. Without this domain or values, everyone obeys.
 //!
 //! Level 1 also decides who cheats, by a simple rule. Level 2 only enforces, and leaves
-//! that choice to the morals domain, telling it how likely and how harsh punishment is.
+//! that choice to the values domain, telling it how likely and how harsh punishment is.
 //!
 //! Reads "fish_share" (what each may catch today) and "hunger".
 //! Writes "banned_until", which industry obeys, and at level 1 "cheats".

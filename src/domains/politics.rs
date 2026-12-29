@@ -96,6 +96,7 @@ pub struct Politics {
     detection: Id,
     hunger: Id,
     police: Id,
+    leaning: Id, // from beliefs: -1 protect to +1 use
     stock: Option<Id>,
     quota: f64,
     history: Vec<f64>, // the food stock at each meeting
@@ -107,7 +108,7 @@ pub struct Politics {
 impl Politics {
     pub fn new(set: Settings) -> Self {
         let quota = set.start_quota;
-        Politics { set, group: 0, office: 0, quota_value: 0, detection: 0, hunger: 0, police: 0, stock: None, quota, history: Vec::new(), seated: Vec::new(), decisions: 0, changes: 0 }
+        Politics { set, group: 0, office: 0, quota_value: 0, detection: 0, hunger: 0, police: 0, leaning: 0, stock: None, quota, history: Vec::new(), seated: Vec::new(), decisions: 0, changes: 0 }
     }
 
     /// The most trusted first; ties of trust are broken by lot.
@@ -138,6 +139,7 @@ impl Domain for Politics {
         self.detection = world.city_value("detection_now");
         self.hunger = world.person_value("hunger");
         self.police = world.city_value("police_officers");
+        self.leaning = world.person_value("leaning");
         self.stock = world.id("fish").ok();
         Ok(())
     }
@@ -191,7 +193,8 @@ impl Domain for Politics {
                         .map(|&i| {
                             let (a, b) = (rng.draw(PERCEIVE, i, day), rng.draw(PERCEIVE + 1, i, day));
                             let error = 0.1 * (-2.0 * (1.0 - a).ln()).sqrt() * (TAU * b).cos();
-                            if change + error < -0.05 {
+                            // Those who lean to use need a clearer fall before they cut.
+                            if change + error < -0.05 - 0.04 * world.of(self.leaning, i) {
                                 -1
                             } else if world.of(self.hunger, i) > 0.0 {
                                 1

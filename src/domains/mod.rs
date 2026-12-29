@@ -1,5 +1,6 @@
 //! One file per domain. To add one, write the file and name it in `build`.
 
+mod beliefs;
 mod demography;
 pub mod disasters;
 mod ecology;
@@ -13,10 +14,10 @@ mod institutions;
 mod interaction;
 mod law;
 mod migration;
-mod morals;
 mod people;
 pub mod politics;
 mod relationships;
+mod values;
 pub mod weather;
 
 use crate::engine::Domain;
@@ -46,7 +47,8 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "institutions" => Box::new(institutions::Institutions::new(read(name, settings)?)),
         "industry" => Box::new(industry::Industry::new(read(name, settings)?)),
         "law" => Box::new(law::Law::new(read(name, settings)?)),
-        "morals" => Box::new(morals::Morals::new(read(name, settings)?)),
+        "values" => Box::new(values::Values::new(read(name, settings)?)),
+        "beliefs" => Box::new(beliefs::Beliefs::new(read(name, settings)?)),
         "interaction" => Box::new(interaction::Interaction::new(read(name, settings)?)),
         "relationships" => Box::new(relationships::Relationships::new(read(name, settings)?)),
         "people" => Box::new(people::People::new(read(name, settings)?)),
