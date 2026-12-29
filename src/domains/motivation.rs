@@ -5,7 +5,7 @@
 //! At 16 each person takes a life aspiration and works through its goals.
 //!
 //! Emotions are passing states of one person, each fading at its own pace. Affects are
-//! durable and have an object: another person, or oneself (pride, shame, disappointment).
+//! durable and have an object (trust is not among them: relationships holds it): another person, or oneself (pride, shame, disappointment).
 //! Kin love each other. Infatuation, desire and lust arise only between adults, a woman and
 //! a man as demography forms couples, and only rarely between relatives. Those open to
 //! several partners are much less jealous.
@@ -17,7 +17,7 @@
 //! yet), "goals_met", "feel_<emotion>"; and, for the engine, each person's regard for
 //! others (-1 to 1).
 
-use crate::domains::common::{closeness, may_attract};
+use crate::domains::common::{closeness, drawn_to, may_attract};
 use crate::engine::{Act, Bond, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -56,8 +56,8 @@ const EXCITEMENT: usize = 20;
 const PARANOIA: usize = 21;
 const PLEASANT: [usize; 5] = [JOY, LUST, HOPE, COURAGE, EXCITEMENT];
 
-const AFFECTS: [(&str, f32); 18] = [
-    ("love", 720.0), ("liking", 180.0), ("disliking", 180.0), ("trust", 365.0), ("distrust", 365.0),
+const AFFECTS: [(&str, f32); 16] = [
+    ("love", 720.0), ("liking", 180.0), ("disliking", 180.0),
     ("infatuation", 90.0), ("aversion", 365.0), ("desire", 14.0), ("hate", 720.0), ("interest", 30.0),
     ("worry", 7.0), ("prejudice", 720.0), ("denial", 14.0), ("contempt", 90.0), ("compassion", 30.0),
     ("pride", 180.0), ("shame", 90.0), ("disappointment", 90.0),
@@ -65,21 +65,19 @@ const AFFECTS: [(&str, f32); 18] = [
 const LOVE: usize = 0;
 const LIKING: usize = 1;
 const DISLIKING: usize = 2;
-const TRUST: usize = 3;
-const DISTRUST: usize = 4;
-const INFATUATION: usize = 5;
-const AVERSION: usize = 6;
-const DESIRE: usize = 7;
-const HATE: usize = 8;
-const INTEREST: usize = 9;
-const WORRY: usize = 10;
-const PREJUDICE: usize = 11;
-const DENIAL: usize = 12;
-const CONTEMPT: usize = 13;
-const COMPASSION: usize = 14;
-const PRIDE: usize = 15;
-const SHAME: usize = 16;
-const DISAPPOINTMENT: usize = 17;
+const INFATUATION: usize = 3;
+const AVERSION: usize = 4;
+const DESIRE: usize = 5;
+const HATE: usize = 6;
+const INTEREST: usize = 7;
+const WORRY: usize = 8;
+const PREJUDICE: usize = 9;
+const DENIAL: usize = 10;
+const CONTEMPT: usize = 11;
+const COMPASSION: usize = 12;
+const PRIDE: usize = 13;
+const SHAME: usize = 14;
+const DISAPPOINTMENT: usize = 15;
 /// Fainter than this is forgotten.
 const FAINT: f32 = 0.02;
 
@@ -92,7 +90,7 @@ pub struct Settings {
     intensity: f64, // scales how strongly anything is felt; 1 is as written
 }
 
-type Affect = (u32, [f32; 18]);
+type Affect = (u32, [f32; 16]);
 
 #[derive(Clone, Default)]
 struct Mind {
@@ -110,7 +108,7 @@ impl Mind {
         let at = match self.affects.iter().position(|a| a.0 == other as u32) {
             Some(at) => at,
             None => {
-                self.affects.push((other as u32, [0.0; 18]));
+                self.affects.push((other as u32, [0.0; 16]));
                 self.affects.len() - 1
             }
         };
@@ -139,6 +137,8 @@ pub struct Motivation {
     hunger: Id,
     sheltered: Id,
     open: Id,
+    pull: Id,
+    gender: Id,
     food_days: Id,
     pantry_days: Id,
     office: Id,
@@ -172,7 +172,7 @@ pub struct Motivation {
 
 impl Motivation {
     pub fn new(set: Settings) -> Self {
-        Motivation { set, needs: [0; 5], satisfaction: 0, mood: 0, mood_sum: 0.0, low_mood: 0, aspiration: 0, goals: 0, feel: [0; 22], hunger: 0, sheltered: 0, open: 0, food_days: 0, pantry_days: 0, office: 0, group: 0, religion: 0, devotion: 0, savings: 0, household: 0, damage: 0, share: 0, banned: 0, openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0, narcissism: 0, greed: 0, psychopathy: 0, sadism: 0, resilience: 0, stress: 0, fish: None, minds: Vec::new(), alive: Vec::new(), emotion_sum: [0.0; 22], need_sum: [0.0; 5], satisfaction_sum: 0.0, person_days: 0 }
+        Motivation { set, needs: [0; 5], satisfaction: 0, mood: 0, mood_sum: 0.0, low_mood: 0, aspiration: 0, goals: 0, feel: [0; 22], hunger: 0, sheltered: 0, open: 0, pull: 0, gender: 0, food_days: 0, pantry_days: 0, office: 0, group: 0, religion: 0, devotion: 0, savings: 0, household: 0, damage: 0, share: 0, banned: 0, openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0, narcissism: 0, greed: 0, psychopathy: 0, sadism: 0, resilience: 0, stress: 0, fish: None, minds: Vec::new(), alive: Vec::new(), emotion_sum: [0.0; 22], need_sum: [0.0; 5], satisfaction_sum: 0.0, person_days: 0 }
     }
 }
 
@@ -188,6 +188,8 @@ impl Domain for Motivation {
         self.hunger = person("hunger");
         self.sheltered = person("sheltered");
         self.open = person("open_to_many");
+        self.pull = person("attraction_sexual");
+        self.gender = person("gender");
         self.pantry_days = person("pantry_days");
         self.office = person("office");
         self.group = person("group");
@@ -218,7 +220,7 @@ impl Domain for Motivation {
         let (n, day) = (world.people.len(), world.day);
         let alive = |i: usize| world.people[i].alive;
         let of = |id: Id, i: usize| world.of(id, i);
-        let may_court = |a: usize, b: usize| world.people[a].sex != world.people[b].sex && may_attract(world, rng, a, b);
+        let may_court = |a: usize, b: usize| drawn_to(world, self.pull, self.gender, a, b) && may_attract(world, rng, a, b);
         let romantic = |a: usize, b: usize| world.lovers(a).iter().any(|l| l.0 == b && l.1 == Bond::Romantic);
         let dead: Vec<usize> = (0..self.alive.len()).filter(|&i| self.alive[i] && !alive(i)).collect();
         let first_new = self.minds.len();
@@ -256,7 +258,6 @@ impl Domain for Motivation {
                     stir(&mut self.minds, against, ANGER, 0.5 * heavy);
                     stir(&mut self.minds, against, SADNESS, 0.6 * heavy);
                     self.minds[against].grow(by, HATE, 0.6 * heavy);
-                    self.minds[against].grow(by, DISTRUST, 0.9);
                     self.minds[against].grow(by, AVERSION, 0.8 * heavy);
                 }
                 if alive(by) {
@@ -282,7 +283,6 @@ impl Domain for Motivation {
                 if c.good {
                     let wary = self.minds[me].holds(other, PREJUDICE);
                     self.minds[me].grow(other, LIKING, 0.08 * (1.0 - 0.5 * wary));
-                    self.minds[me].grow(other, TRUST, 0.04);
                     if let Some(a) = self.minds[me].affects.iter_mut().find(|a| a.0 == other as u32) {
                         a.1[PREJUDICE] *= 0.9;
                         a.1[DISLIKING] *= 0.9;
@@ -292,7 +292,6 @@ impl Domain for Motivation {
                 } else {
                     let liked = self.minds[me].holds(other, LIKING);
                     self.minds[me].grow(other, DISLIKING, 0.12);
-                    self.minds[me].grow(other, DISTRUST, 0.05);
                     self.minds[me].grow(other, DISAPPOINTMENT, 0.3 * liked);
                     stir(&mut self.minds, me, ANGER, 0.15);
                     stir(&mut self.minds, me, EMBARRASSMENT, 0.1 * of(self.agreeableness, me));
@@ -308,7 +307,6 @@ impl Domain for Motivation {
                 if broke(other) && !broke(me) {
                     let strict = of(self.conscientiousness, me);
                     self.minds[me].grow(other, CONTEMPT, 0.1 * strict);
-                    self.minds[me].grow(other, DISTRUST, 0.1);
                     stir(&mut self.minds, me, DISGUST, 0.1 * strict);
                     stir(&mut self.minds, me, ANGER, 0.05);
                 }
@@ -544,8 +542,8 @@ impl Domain for Motivation {
                 .iter()
                 .filter(|a| a.0 as usize != i && alive(a.0 as usize))
                 .map(|(o, v)| {
-                    let warm = v[LOVE] + v[LIKING] + 0.5 * v[TRUST] + v[INFATUATION] + 0.3 * v[COMPASSION];
-                    let cold = v[DISLIKING] + v[HATE] + 0.5 * v[DISTRUST] + v[AVERSION] + v[CONTEMPT] + 0.5 * v[PREJUDICE];
+                    let warm = v[LOVE] + v[LIKING] + v[INFATUATION] + 0.3 * v[COMPASSION];
+                    let cold = v[DISLIKING] + v[HATE] + v[AVERSION] + v[CONTEMPT] + 0.5 * v[PREJUDICE];
                     (*o as usize, ((warm - cold) as f64).clamp(-1.0, 1.0))
                 })
                 .collect();

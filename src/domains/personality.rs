@@ -9,15 +9,23 @@
 //! All strengths are guesses with no source behind them. Not a clinical model.
 //!
 //! Each person also has a sex drive, and a gender that usually but not always matches
-//! their sex. Gender acts on nothing yet; sex drive acts on how often couples have sex.
+//! their sex. Whom they are drawn to is a list of genders, held separately for romance and
+//! for sex and named by `common::orientation`. Sociosexuality is how willing someone is to
+//! have sex without commitment (Penke and Asendorpf's idea, here a single number). Sexual
+//! attraction and sociosexuality are recorded only from 18.
+//!
+//! Sex drive acts on how often couples have sex; the attractions on who bonds with whom;
+//! sociosexuality on sexual bonds. The shares of orientations, their agreement and the
+//! difference between the sexes are rough figures from memory, not yet checked.
 //!
 //! Writes, for each person, every trait in TRAITS, "stress", "trauma", "addiction",
 //! "coping" (1 problem solving, 2 support, 3 avoidance, 4 faith; 0 not yet) and
 //! "impairment" (0 to 1, how much all this gets in the way of work), all from 0 to 1;
 //! also "sex_drive" (0 to 1), "sex" (1 female, 2 male) and "gender" (1 woman, 2 man,
-//! 3 neither).
+//! 3 neither); "attraction_romantic", "attraction_sexual" (8 plus a bit per gender) and
+//! "sociosexuality" (0 to 1).
 
-use crate::domains::common::closeness;
+use crate::domains::common::{closeness, orientation};
 use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
 
@@ -26,6 +34,11 @@ const HABIT: u64 = 81;
 const LEAN: u64 = 82; // plus 100 per way of coping
 const GENDER: u64 = 83;
 const DRIVE: u64 = 84;
+const ATTRACTION: u64 = 85;
+const AGREE: u64 = 86;
+const CASUAL: u64 = 87;
+
+const NAMES: [&str; 8] = ["hetero", "homo", "bi", "pan", "a", "gyne", "andro", "skolio"];
 
 pub const TRAITS: [&str; 11] = [
     "openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism",
@@ -49,6 +62,32 @@ pub struct Settings {
     /// Share whose gender does not match their sex. A guess.
     #[serde(default = "diverse")]
     gender_diverse_share: f64,
+    /// Share not simply drawn to the other sex. A rough figure.
+    #[serde(default = "other_than_hetero")]
+    not_heterosexual_share: f64,
+}
+
+fn other_than_hetero() -> f64 {
+    0.08
+}
+
+/// A list of genders drawn to, as 8 plus bits, from two lasting draws: whether it is the
+/// usual one, and which other. `own` is the person's gender and `born` their sex.
+fn attraction(other_share: f64, own: u32, born: u32, usual: f64, which: f64) -> u32 {
+    let others = 3 - born; // the bit of the other sex, as a gender
+    let mask = if usual >= other_share {
+        1 << (others - 1)
+    } else if which < 0.5 {
+        3 // women and men
+    } else if which < 0.8 {
+        1 << (born - 1) // the same sex
+    } else if which < 0.87 {
+        7 // every gender
+    } else {
+        0 // none
+    };
+    // Someone of neither gender who is drawn to the usual is drawn to both.
+    8 + if own == 3 && usual >= other_share { 3 } else { mask }
 }
 
 fn diverse() -> f64 {
@@ -66,6 +105,9 @@ pub struct Personality {
     sex: Id,
     gender: Id,
     drive: Id,
+    romantic: Id,
+    sexual: Id,
+    casual: Id,
     hunger: Id,
     damage: Id,
     devotion: Id,
@@ -78,7 +120,7 @@ pub struct Personality {
 
 impl Personality {
     pub fn new(set: Settings) -> Self {
-        Personality { set, traits: [0; 11], stress: 0, trauma: 0, addiction: 0, coping: 0, impairment: 0, sex: 0, gender: 0, drive: 0, hunger: 0, damage: 0, devotion: 0, known: 0, alive: Vec::new(), hungry_days: Vec::new(), sum: [0.0; 3], person_days: 0 }
+        Personality { set, traits: [0; 11], stress: 0, trauma: 0, addiction: 0, coping: 0, impairment: 0, sex: 0, gender: 0, drive: 0, romantic: 0, sexual: 0, casual: 0, hunger: 0, damage: 0, devotion: 0, known: 0, alive: Vec::new(), hungry_days: Vec::new(), sum: [0.0; 3], person_days: 0 }
     }
 }
 
@@ -96,6 +138,9 @@ impl Domain for Personality {
         self.sex = world.person_value("sex");
         self.gender = world.person_value("gender");
         self.drive = world.person_value("sex_drive");
+        self.romantic = world.person_value("attraction_romantic");
+        self.sexual = world.person_value("attraction_sexual");
+        self.casual = world.person_value("sociosexuality");
         self.hunger = world.person_value("hunger");
         self.damage = world.city_value("house_damage");
         self.devotion = world.person_value("devotion");
@@ -142,6 +187,25 @@ impl Domain for Personality {
             out.set_person(self.gender, i, gender);
             let drive = (0..3).map(|k| rng.draw(DRIVE + 10_000 * k, i, 1)).sum::<f64>() / 3.0;
             out.set_person(self.drive, i, drive.clamp(0.01, 1.0));
+            let born = sex as u32;
+            let pull = attraction(self.set.not_heterosexual_share, gender as u32, born, rng.draw(ATTRACTION, i, 0), rng.draw(ATTRACTION, i, 1));
+            out.set_person(self.romantic, i, pull as f64);
+        }
+        // What is recorded only of adults, once.
+        for i in (0..self.known).filter(|&i| world.people[i].alive && world.age(i) >= 18.0 && world.of(self.sexual, i) == 0.0) {
+            let romantic = world.of(self.romantic, i) as u32;
+            let (own, born) = (world.of(self.gender, i) as u32, world.of(self.sex, i) as u32);
+            // Usually the same as the romantic list.
+            let pull = if rng.draw(AGREE, i, 0) < 0.95 {
+                romantic
+            } else {
+                attraction(self.set.not_heterosexual_share, own, born, rng.draw(AGREE, i, 1), rng.draw(AGREE, i, 2))
+            };
+            out.set_person(self.sexual, i, pull as f64);
+            // Higher on average in men.
+            let lean = if born == 2 { 0.1 } else { -0.05 };
+            let casual = (0..3).map(|k| rng.draw(CASUAL + 10_000 * k, i, 1)).sum::<f64>() / 3.0 + lean;
+            out.set_person(self.casual, i, casual.clamp(0.01, 1.0));
         }
         // Who has died since yesterday.
         let dead: Vec<usize> = (0..self.alive.len()).filter(|&i| self.alive[i] && !world.people[i].alive).collect();
@@ -235,6 +299,16 @@ impl Domain for Personality {
         }
         out.push(("gender_differs_share".into(), share(&|i| world.of(self.gender, i) != world.of(self.sex, i))));
         out.push(("sex_drive".into(), living.iter().map(|&i| world.of(self.drive, i)).sum::<f64>() / n));
+        let adults: Vec<usize> = living.iter().copied().filter(|&i| world.of(self.sexual, i) > 0.0).collect();
+        let named = |id: Id, name: &str| {
+            let is = adults.iter().filter(|&&i| orientation(world.of(self.gender, i) as u32, world.of(id, i) as u32) == name).count();
+            is as f64 / adults.len().max(1) as f64
+        };
+        for name in NAMES {
+            out.push((format!("{name}sexual_share"), named(self.sexual, name)));
+            out.push((format!("{name}romantic_share"), named(self.romantic, name)));
+        }
+        out.push(("sociosexuality".into(), adults.iter().map(|&i| world.of(self.casual, i)).sum::<f64>() / adults.len().max(1) as f64));
         for (k, name) in COPING.iter().enumerate() {
             out.push((name.to_string(), share(&|i| world.of(self.coping, i) as usize == k + 1)));
         }

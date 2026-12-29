@@ -2,8 +2,9 @@
 //!
 //! Most people keep to one partner. A share are open to several, and take another only
 //! when everyone already bonded to either of the two is open too. Bonds are romantic or
-//! sexual, between adults, and between a woman and a man (same-sex bonds are not modelled
-//! yet). Relatives bond only rarely. Romantic bonds end with death; sexual ones may end.
+//! sexual, between adults who are both drawn that way (personality says to whom; without it,
+//! to the other sex). Pregnancy needs a female and a male. Those with no bond may take a
+//! sexual one, the more readily the higher their sociosexuality. Relatives bond only rarely. Romantic bonds end with death; sexual ones may end.
 //! Where the interaction domain models sex, a pregnancy needs it.
 //!
 //! Where three or more are joined by such bonds they also form a group relationship of
@@ -15,7 +16,7 @@
 //! Writes "polycule" (the group's number, or 0) for each person, each person's bonds, "partner" (1 + the first romantic partner, or 0) and
 //! "open_to_many". Every rate here is a guess.
 
-use crate::domains::common::{degree, may_attract};
+use crate::domains::common::{degree, drawn_to, may_attract};
 use crate::engine::{Act, Bond, Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
 
@@ -32,6 +33,7 @@ const DATE: u64 = 106;
 const DATE_WHOM: u64 = 107;
 const PARTING: u64 = 108; // plus 1000 per other person
 const GROUP_TALK: u64 = 109;
+const FLING: u64 = 120;
 
 const DATE_PER_DAY: f64 = 0.003;
 const DATING_ENDS_PER_DAY: f64 = 1.0 / 180.0;
@@ -80,6 +82,10 @@ pub struct Demography {
     sex_modelled: Id,
     open: Id,
     polycule: Id,
+    gender: Id,
+    romantic: Id,
+    sexual: Id,
+    casual: Id,
     formed: Vec<u32>, // the day each group began
     life: Vec<Life>,
     births: u32,
@@ -93,7 +99,7 @@ pub struct Demography {
 
 impl Demography {
     pub fn new(set: Settings) -> Self {
-        Demography { set, hunger: 0, sheltered: 0, partner: 0, sex_modelled: 0, open: 0, polycule: 0, formed: Vec::new(), life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
+        Demography { set, hunger: 0, sheltered: 0, partner: 0, sex_modelled: 0, open: 0, polycule: 0, gender: 0, romantic: 0, sexual: 0, casual: 0, formed: Vec::new(), life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
     }
 }
 
@@ -115,6 +121,12 @@ impl Life {
 impl Demography {
     fn open_to_many(&self, rng: &Rng, i: usize) -> bool {
         rng.draw(OPEN, i, 0) < self.set.non_monogamous_share
+    }
+
+    /// Each drawn to the other, for that kind of bond.
+    fn mutual(&self, world: &World, a: usize, b: usize, kind: Bond) -> bool {
+        let pull = if kind == Bond::Sexual { self.sexual } else { self.romantic };
+        drawn_to(world, pull, self.gender, a, b) && drawn_to(world, pull, self.gender, b, a)
     }
 
     fn bond(&mut self, a: usize, b: usize, kind: Bond) {
@@ -161,7 +173,7 @@ impl Demography {
             let choice: Vec<usize> = teens
                 .iter()
                 .copied()
-                .filter(|&b| world.people[b].sex != world.people[a].sex && self.life[b].bonds.is_empty())
+                .filter(|&b| b != a && self.mutual(world, a, b, Bond::Dating) && self.life[b].bonds.is_empty())
                 .filter(|&b| (world.age(a) - world.age(b)).abs() <= 2.0 && degree(world, a, b) == 0)
                 .collect();
             if let Some(&b) = choice.get((rng.draw(DATE_WHOM, a, day) * choice.len() as f64) as usize) {
@@ -223,25 +235,48 @@ impl Demography {
         let sex = |i: usize| world.people[i].sex;
         self.date(world, rng);
         // First couples: someone unrelated if there is anyone, else a relative in the rare
-        // case that the two are drawn to each other.
-        for &w in adults.iter().filter(|&&i| sex(i) == Sex::Female) {
+        // case that the two are drawn to each other. Women look first, then men.
+        let single: Vec<usize> = adults.iter().copied().filter(|&i| !self.life[i].partnered() && !self.life[i].dating()).collect();
+        let seekers = single.iter().filter(|&&i| sex(i) == Sex::Female).chain(single.iter().filter(|&&i| sex(i) == Sex::Male));
+        for &w in seekers {
             if self.life[w].partnered() || self.life[w].dating() {
                 continue;
             }
-            let free = |m: usize| sex(m) == Sex::Male && !self.life[m].partnered() && self.life[m].bonds.is_empty();
+            let free = |m: usize| m != w && !self.life[m].partnered() && !self.life[m].dating() && self.mutual(world, w, m, Bond::Romantic);
             // Those open to several partners look first for others who are.
             let alike = |m: usize| self.open_to_many(rng, m) == self.open_to_many(rng, w);
             let stranger = |m: usize| free(m) && degree(world, w, m) == 0;
-            let found = adults
+            let found = single
                 .iter()
                 .copied()
                 .find(|&m| stranger(m) && alike(m))
-                .or_else(|| adults.iter().copied().find(|&m| stranger(m)))
-                .or_else(|| adults.iter().copied().find(|&m| free(m) && may_attract(world, rng, w, m)));
+                .or_else(|| single.iter().copied().find(|&m| stranger(m)))
+                .or_else(|| single.iter().copied().find(|&m| free(m) && may_attract(world, rng, w, m)));
             if let Some(m) = found {
-                if self.life[w].bonds.is_empty() {
+                // Casual bonds end for those who keep to one partner.
+                for i in [w, m] {
+                    if !self.open_to_many(rng, i) {
+                        for (other, _) in std::mem::take(&mut self.life[i].bonds) {
+                            self.life[other].bonds.retain(|l| l.0 != i);
+                        }
+                    }
+                }
+                if !self.life[w].bonds.iter().any(|l| l.0 == m) {
                     self.bond(w, m, Bond::Romantic);
                 }
+            }
+        }
+        // Sex without commitment, between two who have no bond at all.
+        for &a in &adults {
+            let willing = world.of(self.casual, a);
+            if !self.life[a].bonds.is_empty() || rng.draw(FLING, a, day) >= SEEK_PER_DAY * willing * willing {
+                continue;
+            }
+            let found = adults.iter().copied().find(|&b| {
+                b != a && self.life[b].bonds.is_empty() && world.of(self.casual, b) > 0.3 && self.mutual(world, a, b, Bond::Sexual) && may_attract(world, rng, a, b)
+            });
+            if let Some(b) = found {
+                self.bond(a, b, Bond::Sexual);
             }
         }
         // Sexual bonds may end.
@@ -262,7 +297,12 @@ impl Demography {
             if !self.open_to_many(rng, a) || rng.draw(SEEK, a, day) >= SEEK_PER_DAY {
                 continue;
             }
-            let can = |b: usize| world.age(b) >= grown && world.people[b].alive && sex(b) != sex(a) && self.may_add(rng, a, b) && may_attract(world, rng, a, b);
+            // Romantic or sexual; the readier for sex without commitment, the likelier sexual.
+            let willing = Some(world.of(self.casual, a)).filter(|&c| c > 0.0).unwrap_or(0.5);
+            let kind = if rng.draw(KIND_OF_BOND, a, day) < willing { Bond::Sexual } else { Bond::Romantic };
+            let can = |b: usize| {
+                b != a && world.age(b) >= grown && world.people[b].alive && self.mutual(world, a, b, kind) && self.may_add(rng, a, b) && may_attract(world, rng, a, b)
+            };
             let mut choice: Vec<usize> = world.ties[a].iter().map(|t| t.other).filter(|&b| can(b)).collect();
             if choice.is_empty() {
                 choice = adults.iter().copied().filter(|&b| can(b)).collect();
@@ -271,7 +311,6 @@ impl Demography {
                 continue;
             }
             let b = choice[(rng.draw(CHOOSE, a, day) * choice.len() as f64) as usize];
-            let kind = if rng.draw(KIND_OF_BOND, a, day) < 0.5 { Bond::Romantic } else { Bond::Sexual };
             self.bond(a, b, kind);
         }
     }
@@ -285,6 +324,10 @@ impl Domain for Demography {
         self.sex_modelled = world.city_value("sex_modelled");
         self.open = world.person_value("open_to_many");
         self.polycule = world.person_value("polycule");
+        self.gender = world.person_value("gender");
+        self.romantic = world.person_value("attraction_romantic");
+        self.sexual = world.person_value("attraction_sexual");
+        self.casual = world.person_value("sociosexuality");
         self.life = vec![Life::default(); world.people.len()];
         Ok(())
     }

@@ -147,6 +147,14 @@ impl Experiment {
         Ok(())
     }
 
+    /// The evidence grade of each domain the experiment names; weather, disasters and
+    /// politics, which every city has, are grade 0.
+    pub fn evidence(&self) -> BTreeMap<String, u8> {
+        let mut all: BTreeMap<String, u8> = ["weather", "disasters", "politics"].map(|n| (n.to_string(), 0)).into();
+        all.extend(self.domains.iter().map(|(n, c)| (n.clone(), domains::evidence(n, c.level))));
+        all
+    }
+
     pub fn every_days(&self) -> u32 {
         self.indicators.every_days
     }

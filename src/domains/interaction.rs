@@ -6,6 +6,7 @@
 //! it for a pregnancy. A stronger sex drive (from personality) makes it more frequent.
 //! Writes the city value "sex_modelled".
 
+use crate::domains::common::drawn_to;
 use crate::engine::{Bond, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -44,13 +45,15 @@ pub struct Interaction {
     agreeableness: Id,
     sadism: Id,
     drive: Id,
+    pull: Id,
+    gender: Id,
     modelled: Id,
     acts: u32,
 }
 
 impl Interaction {
     pub fn new(set: Settings) -> Self {
-        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0, drive: 0, modelled: 0, acts: 0 }
+        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0, drive: 0, pull: 0, gender: 0, modelled: 0, acts: 0 }
     }
 }
 
@@ -60,6 +63,8 @@ impl Domain for Interaction {
         self.agreeableness = world.person_value("agreeableness");
         self.sadism = world.person_value("sadism");
         self.drive = world.person_value("sex_drive");
+        self.pull = world.person_value("attraction_sexual");
+        self.gender = world.person_value("gender");
         self.modelled = world.city_value("sex_modelled");
         Ok(())
     }
@@ -72,7 +77,8 @@ impl Domain for Interaction {
             let drive = |i: usize| Some(world.of(self.drive, i)).filter(|&d| d > 0.0).unwrap_or(0.5);
             for a in world.living() {
                 for &(b, bond) in world.lovers(a) {
-                    if bond == Bond::Dating || b < a || !world.people[b].alive || world.age(a) < 18.0 || world.age(b) < 18.0 {
+                    let wanted = drawn_to(world, self.pull, self.gender, a, b) && drawn_to(world, self.pull, self.gender, b, a);
+                    if bond == Bond::Dating || !wanted || b < a || !world.people[b].alive || world.age(a) < 18.0 || world.age(b) < 18.0 {
                         continue;
                     }
                     // Someone with several lovers divides their time.

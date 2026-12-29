@@ -40,6 +40,29 @@ The experiment file, not the prompt, is what runs. It is stored with the results
 
 Experiments are JSON files in `experiments/`. Each execution writes a new folder, `results/<name>/<time>/`, with `results.json` (the whole experiment, the city, the code version, and mean, spread and range per condition over time) and `runs/<id>.json` (parameters, variable values, seed, end and series of one run). Summaries cover the runs still going on each day, and `runs_going` says how many that is.
 
+## Less is more (decided 2026-12-29)
+Complexity is added only where it helps explain an outcome, or where there is evidence that
+its effect is large. To be added or kept, a variable or mechanism needs one of:
+
+1. an indicator that cannot be explained without it, or
+2. published evidence of a sizeable effect.
+
+A test for keeping it: switch it off and see whether any conclusion changes (same seeds).
+
+**Evidence grades**, one for each domain level, written into every results file:
+
+| Grade | Meaning |
+|---|---|
+| 0 | Assumption: a guess |
+| 1 | Source: a named study or theory, known from a summary |
+| 2 | Direction: the study has been read, and supports that the effect exists and its sign |
+| 3 | Size: the strength comes from data |
+| 4 | Checked: the model reproduces an observed pattern it was not fitted to |
+
+A conclusion carries the lowest grade among the mechanisms it depends on. A higher level of
+a domain should not replace a lower one by default unless its grade is at least as high.
+Today nothing is above grade 1.
+
 ## Complexity levels [proposed]
 - **0:** off, or held constant.
 - **1:** simple rules with few parameters.

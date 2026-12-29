@@ -184,6 +184,16 @@
           }
         ]
       }
+    },
+    "personality": {
+      "level": 1,
+      "parameters": {
+        "heritability": 0.5,
+        "stress_recovery": 0.05,
+        "trauma_half_life_days": 730,
+        "addiction_risk": 0.02,
+        "gender_diverse_share": 0.01
+      }
     }
   },
   "variables": [
@@ -216,7 +226,13 @@
       "ties_with_relatives",
       "friend_clustering",
       "dating_share",
-      "polycule_years"
+      "polycule_years",
+      "heterosexual_share",
+      "homosexual_share",
+      "bisexual_share",
+      "asexual_share",
+      "aromantic_share",
+      "sociosexuality"
     ]
   },
   "replications": 10,

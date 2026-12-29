@@ -29,6 +29,17 @@ use crate::engine::Domain;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+/// How well a domain level is supported, from 0 to 4 (the scale is in spec.md). A result
+/// is no better supported than the weakest domain that shaped it. Raise a grade only when
+/// the work for it has been done.
+pub fn evidence(name: &str, level: u8) -> u8 {
+    match (name, level) {
+        // Built on sources known from summaries only.
+        ("values", _) | ("food", _) | ("law", 2) => 1,
+        _ => 0,
+    }
+}
+
 /// Makes a domain from its name and its part of the experiment file.
 pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>, String> {
     fn read<T: DeserializeOwned>(name: &str, v: &Value) -> Result<T, String> {

@@ -149,7 +149,7 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
             &folder.join("results.json"),
             &json!({
                 "experiment_file": file, "created": now, "code": code, "complete": c + 1 == all.len(),
-                "experiment": ex, "city": city, "conditions": conditions,
+                "experiment": ex, "city": city, "evidence": ex.evidence(), "conditions": conditions,
             }),
         )?;
     }

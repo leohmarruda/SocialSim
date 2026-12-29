@@ -35,8 +35,8 @@ Every run file holds the family tree under `people`; `livetownsim tree <run file
 Relatedness comes from parents (`relatives_*` indicators, from the relationships domain).
 Since 2026-12-29 relatives bond only rarely (`DESPITE_KINSHIP` in `domains/common.rs`), and
 `demography.non_monogamous_share` (default 0.05) allows several romantic or sexual partners.
-Same-sex bonds are not modelled yet.
+With the personality domain, bonds follow each person's romantic and sexual attraction.
 Three or more joined by bonds also form a group relationship (`polycule`). Adolescents may
 date (`demography.dating_from_age`), never sexually. `violence` is a domain of events only;
 sexual violence is between adults. Courts and police do not respond to it yet.
-
+Trust lives in relationships only. See "Less is more" in spec.md before adding anything.
