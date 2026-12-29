@@ -32,6 +32,16 @@
 //! - traits shaped by childhood and by events;
 //! - leaders and followers;
 //! - traits that suit a person to a trade or office.
+//!
+//! Stubs, not implemented:
+//! - intelligence: one general ability. It speeds learning, raises the chance that an idea
+//!   works and lengthens how far ahead consequences are weighed. It decides neither honesty
+//!   nor values, and gives no immunity to biases.
+//! - creativity: how readily someone thinks of something new or tries an unusual response.
+//!   It raises the chance of having an idea, apart from whether the idea works. It overlaps
+//!   openness, so keep it only if it explains something openness does not.
+//! Both would be partly inherited and partly shaped by childhood (hunger, teaching), with
+//! the same spread for every group and sex. Switch each off on the same seeds.
 
 use crate::domains::common::{closeness, orientation};
 use crate::domains::common::TieLink;
