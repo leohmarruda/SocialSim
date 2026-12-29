@@ -43,7 +43,6 @@ pub struct Interaction {
     age_value: Id,
     agreeableness: Id,
     sadism: Id,
-    partner: Id,
     drive: Id,
     modelled: Id,
     acts: u32,
@@ -51,7 +50,7 @@ pub struct Interaction {
 
 impl Interaction {
     pub fn new(set: Settings) -> Self {
-        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0, partner: 0, drive: 0, modelled: 0, acts: 0 }
+        Interaction { set, age_value: 0, agreeableness: 0, sadism: 0, drive: 0, modelled: 0, acts: 0 }
     }
 }
 
@@ -60,7 +59,6 @@ impl Domain for Interaction {
         self.age_value = world.city_value("meeting_from_age");
         self.agreeableness = world.person_value("agreeableness");
         self.sadism = world.person_value("sadism");
-        self.partner = world.person_value("partner");
         self.drive = world.person_value("sex_drive");
         self.modelled = world.city_value("sex_modelled");
         Ok(())
@@ -73,14 +71,17 @@ impl Domain for Interaction {
             // A drive never set counts as average.
             let drive = |i: usize| Some(world.of(self.drive, i)).filter(|&d| d > 0.0).unwrap_or(0.5);
             for a in world.living() {
-                let Some(b) = (world.of(self.partner, a) as usize).checked_sub(1) else { continue };
-                if b < a || !world.people[b].alive || world.age(a) < 18.0 || world.age(b) < 18.0 {
-                    continue;
-                }
-                let chance = self.set.sex_per_week / 7.0 * (drive(a) + drive(b));
-                if rng.draw(SEX, a, world.day) < chance {
-                    out.sex(a, b);
-                    self.acts += 1;
+                for &(b, _) in world.lovers(a) {
+                    if b < a || !world.people[b].alive || world.age(a) < 18.0 || world.age(b) < 18.0 {
+                        continue;
+                    }
+                    // Someone with several lovers divides their time.
+                    let several = world.lovers(a).len().max(world.lovers(b).len()) as f64;
+                    let chance = self.set.sex_per_week / 7.0 * (drive(a) + drive(b)) / several;
+                    if rng.draw(SEX + 1000 * b as u64, a, world.day) < chance {
+                        out.sex(a, b);
+                        self.acts += 1;
+                    }
                 }
             }
         }

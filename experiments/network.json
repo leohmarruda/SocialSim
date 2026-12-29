@@ -155,6 +155,12 @@
   "indicators": {
     "every_days": 365,
     "record": [
+      "several_partners_share",
+      "polycules",
+      "largest_polycule",
+      "related_couples",
+      "friend_circles",
+      "largest_friend_circle",
       "relatives_sibling",
       "relatives_cousin",
       "relatives_in_law",

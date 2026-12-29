@@ -6,8 +6,9 @@
 //!
 //! Emotions are passing states of one person, each fading at its own pace. Affects are
 //! durable and have an object: another person, or oneself (pride, shame, disappointment).
-//! Kin love each other. Infatuation, desire and lust arise only between adults who are not
-//! kin, between a woman and a man, as couples are formed in demography.
+//! Kin love each other. Infatuation, desire and lust arise only between adults, a woman and
+//! a man as demography forms couples, and only rarely between relatives. Those open to
+//! several partners are much less jealous.
 //!
 //! Every trigger and strength here is a guess; nothing is sourced or calibrated. Traits,
 //! if the city has the personality domain, make feelings stronger or weaker.
@@ -16,8 +17,8 @@
 //! yet), "goals_met", "feel_<emotion>"; and, for the engine, each person's regard for
 //! others (-1 to 1).
 
-use crate::domains::common::{closeness, kin};
-use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
+use crate::domains::common::{closeness, may_attract};
+use crate::engine::{Bond, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
 const ASPIRE: u64 = 90; // plus 100 per aspiration
@@ -137,7 +138,7 @@ pub struct Motivation {
     // Read, from other domains if they are there.
     hunger: Id,
     sheltered: Id,
-    partner: Id,
+    open: Id,
     food_days: Id,
     pantry_days: Id,
     office: Id,
@@ -171,7 +172,7 @@ pub struct Motivation {
 
 impl Motivation {
     pub fn new(set: Settings) -> Self {
-        Motivation { set, needs: [0; 5], satisfaction: 0, mood: 0, mood_sum: 0.0, low_mood: 0, aspiration: 0, goals: 0, feel: [0; 22], hunger: 0, sheltered: 0, partner: 0, food_days: 0, pantry_days: 0, office: 0, group: 0, religion: 0, devotion: 0, savings: 0, household: 0, damage: 0, share: 0, banned: 0, openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0, narcissism: 0, greed: 0, psychopathy: 0, sadism: 0, resilience: 0, stress: 0, fish: None, minds: Vec::new(), alive: Vec::new(), emotion_sum: [0.0; 22], need_sum: [0.0; 5], satisfaction_sum: 0.0, person_days: 0 }
+        Motivation { set, needs: [0; 5], satisfaction: 0, mood: 0, mood_sum: 0.0, low_mood: 0, aspiration: 0, goals: 0, feel: [0; 22], hunger: 0, sheltered: 0, open: 0, food_days: 0, pantry_days: 0, office: 0, group: 0, religion: 0, devotion: 0, savings: 0, household: 0, damage: 0, share: 0, banned: 0, openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0, narcissism: 0, greed: 0, psychopathy: 0, sadism: 0, resilience: 0, stress: 0, fish: None, minds: Vec::new(), alive: Vec::new(), emotion_sum: [0.0; 22], need_sum: [0.0; 5], satisfaction_sum: 0.0, person_days: 0 }
     }
 }
 
@@ -186,7 +187,7 @@ impl Domain for Motivation {
         let mut person = |name: &str| world.person_value(name);
         self.hunger = person("hunger");
         self.sheltered = person("sheltered");
-        self.partner = person("partner");
+        self.open = person("open_to_many");
         self.pantry_days = person("pantry_days");
         self.office = person("office");
         self.group = person("group");
@@ -217,8 +218,8 @@ impl Domain for Motivation {
         let (n, day) = (world.people.len(), world.day);
         let alive = |i: usize| world.people[i].alive;
         let of = |id: Id, i: usize| world.of(id, i);
-        let adult = |i: usize| world.age(i) >= 18.0;
-        let may_court = |a: usize, b: usize| adult(a) && adult(b) && world.people[a].sex != world.people[b].sex && !kin(world, a, b);
+        let may_court = |a: usize, b: usize| world.people[a].sex != world.people[b].sex && may_attract(world, rng, a, b);
+        let romantic = |a: usize, b: usize| world.lovers(a).iter().any(|l| l.0 == b && l.1 == Bond::Romantic);
         let dead: Vec<usize> = (0..self.alive.len()).filter(|&i| self.alive[i] && !alive(i)).collect();
         let first_new = self.minds.len();
         self.minds.resize(n, Mind::default());
@@ -304,7 +305,7 @@ impl Domain for Motivation {
                     stir(&mut self.minds, me, ENVY, 0.05 * (0.5 + of(self.greed, me)));
                 }
                 if may_court(me, other) && c.good {
-                    let partner = of(self.partner, me) == (other + 1) as f64;
+                    let partner = romantic(me, other);
                     let smitten = self.minds[me].holds(other, INFATUATION);
                     if smitten == 0.0 && roll(1) < 0.01 {
                         self.minds[me].grow(other, INFATUATION, 0.6);
@@ -319,9 +320,10 @@ impl Domain for Motivation {
                 }
                 // `other`'s partner may hear of friendly company that could be a rival.
                 if c.good {
-                    if let Some(p) = (of(self.partner, other) as usize).checked_sub(1) {
-                        if p != me && alive(p) && may_court(p, other) && may_court(me, other) && roll(2) < 0.05 {
-                            stir(&mut self.minds, p, JEALOUSY, 0.3);
+                    for &(p, _) in world.lovers(other) {
+                        let minds_it = if of(self.open, p) > 0.0 { 0.3 } else { 1.0 };
+                        if p != me && alive(p) && may_court(me, other) && !world.lovers(me).iter().any(|l| l.0 == p) && roll(2) < 0.05 {
+                            stir(&mut self.minds, p, JEALOUSY, 0.3 * minds_it);
                         }
                     }
                 }
@@ -331,7 +333,7 @@ impl Domain for Motivation {
         // What is left of those who died.
         for &d in &dead {
             for i in (0..n).filter(|&i| alive(i)) {
-                let near = closeness(world, i, d, of(self.partner, i)).max(self.minds[i].holds(d, LOVE));
+                let near = closeness(world, i, d).max(self.minds[i].holds(d, LOVE));
                 if near <= 0.0 {
                     continue;
                 }
@@ -369,7 +371,7 @@ impl Domain for Motivation {
             let ties = &world.ties[i];
             let tied: f64 = ties.iter().map(|t| t.strength).sum();
             let close = ties.iter().filter(|t| t.strength > 0.5).count();
-            let partner = (of(self.partner, i) as usize).checked_sub(1);
+            let partnered = world.lovers(i).iter().any(|l| l.1 == Bond::Romantic);
             let stored = of(self.pantry_days, i).max(world.city(self.food_days));
             let housed = of(self.sheltered, i) > 0.0;
             let devotion = of(self.devotion, i);
@@ -405,7 +407,7 @@ impl Domain for Motivation {
             let need = [
                 (1.0 - hungry / 10.0).max(0.0),
                 (1.0 - if housed { 0.0 } else { 0.4 } - if stored < 3.0 { 0.3 } else { 0.0 } - damage - 0.3 * of(self.stress, i)).clamp(0.0, 1.0),
-                0.7 * (tied / 3.0).min(1.0) + if partner.is_some() { 0.3 } else { 0.0 },
+                0.7 * (tied / 3.0).min(1.0) + if partnered { 0.3 } else { 0.0 },
                 0.3 + 0.4 * (admirers[i] as f64 / 5.0).min(1.0) + if of(self.office, i) > 0.0 { 0.3 } else { 0.0 } - if caught { 0.2 } else { 0.0 },
                 (0.3 + 0.5 * self.minds[i].step as f64 / 3.0 + 0.2 * devotion).min(1.0),
             ];
@@ -463,7 +465,7 @@ impl Domain for Motivation {
                 let children = living_children[i];
                 let step = self.minds[i].step;
                 let done = match self.minds[i].aspiration {
-                    1 => [partner.is_some(), children >= 1, children >= 2][step],
+                    1 => [partnered, children >= 1, children >= 2][step],
                     2 => close >= [1, 3, 5][step],
                     3 => [admirers[i] >= 3, of(self.office, i) > 0.0, admirers[i] >= 6][step],
                     4 => [housed, stored >= 7.0, stored >= 30.0][step],

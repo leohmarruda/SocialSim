@@ -33,5 +33,7 @@ Sex is an interaction (`interaction.sex_per_week`, adults in a couple only). Whe
 pregnancy needs it (`demography.conceive_per_act`); where it is 0, births work as before.
 Every run file holds the family tree under `people`; `livetownsim tree <run file>` prints it.
 Relatedness comes from parents (`relatives_*` indicators, from the relationships domain).
-Since 2026-12-29 grandparent and grandchild, aunt or uncle and niece or nephew cannot pair.
+Since 2026-12-29 relatives bond only rarely (`DESPITE_KINSHIP` in `domains/common.rs`), and
+`demography.non_monogamous_share` (default 0.05) allows several romantic or sexual partners.
+Same-sex bonds are not modelled yet.
 

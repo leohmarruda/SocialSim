@@ -70,6 +70,13 @@ pub struct Tie {
     pub trust: f64,    // 0 to 1, of this person in the other
 }
 
+/// A lasting romantic or sexual bond, between adults. A person may have several.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Bond {
+    Romantic,
+    Sexual,
+}
+
 /// What two people did together.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Act {
@@ -99,11 +106,17 @@ pub struct World {
     values: Vec<Value>,
     /// What each person thinks of others, -1 to 1. One domain writes it.
     regard: Vec<Vec<(usize, f64)>>,
+    /// Who is bonded to whom. One domain writes it, on both sides.
+    bonds: Vec<Vec<(usize, Bond)>>,
 }
 
 impl World {
     pub fn new(quantities: Vec<Quantity>) -> Self {
-        World { day: 0, people: Vec::new(), quantities, ties: Vec::new(), contacts: Vec::new(), values: Vec::new(), regard: Vec::new() }
+        World { day: 0, people: Vec::new(), quantities, ties: Vec::new(), contacts: Vec::new(), values: Vec::new(), regard: Vec::new(), bonds: Vec::new() }
+    }
+
+    pub fn lovers(&self, person: usize) -> &[(usize, Bond)] {
+        &self.bonds[person]
     }
 
     pub fn regard(&self, person: usize) -> &[(usize, f64)] {
@@ -196,6 +209,7 @@ impl World {
         self.people.push(Person { sex, born, parents, alive: true, gone: None });
         self.ties.push(Vec::new());
         self.regard.push(Vec::new());
+        self.bonds.push(Vec::new());
         for q in &mut self.quantities {
             q.received.push(0.0);
         }
@@ -216,6 +230,7 @@ pub struct Intents {
     contacts: Vec<Contact>,
     ties: Vec<(usize, Vec<Tie>)>,
     regard: Vec<(usize, Vec<(usize, f64)>)>,
+    bonds: Vec<(usize, Vec<(usize, Bond)>)>,
 }
 
 impl Intents {
@@ -251,6 +266,9 @@ impl Intents {
     /// Replaces what one person thinks of others. Only one domain should own it.
     pub fn set_regard(&mut self, person: usize, regard: Vec<(usize, f64)>) {
         self.regard.push((person, regard));
+    }
+    pub fn set_bonds(&mut self, person: usize, bonds: Vec<(usize, Bond)>) {
+        self.bonds.push((person, bonds));
     }
     pub fn die(&mut self, person: usize) {
         self.gone.push((person, false));
@@ -352,6 +370,9 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     }
     for (person, regard) in intents.regard {
         world.regard[person] = regard;
+    }
+    for (person, bonds) in intents.bonds {
+        world.bonds[person] = bonds;
     }
     intents.contacts.sort_by_key(|c| (c.a, c.b, c.good, c.act));
     world.contacts = intents.contacts;

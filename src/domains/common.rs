@@ -1,7 +1,7 @@
 //! What several domains read from the shared state in the same way. Helpers only:
 //! domains still never call each other.
 
-use crate::engine::World;
+use crate::engine::{Bond, Rng, World};
 
 /// What one person is to another. Several can hold at once.
 pub const RELATIONS: [&str; 11] = [
@@ -13,14 +13,42 @@ fn parents(world: &World, p: usize) -> impl Iterator<Item = usize> {
     world.people[p].parents.into_iter().flat_map(|(m, f)| [m, f])
 }
 
-/// Too close to pair: parent, child, sibling or half sibling, grandparent, grandchild,
-/// aunt, uncle, niece or nephew. Cousins are not.
-pub fn kin(world: &World, a: usize, b: usize) -> bool {
+/// How closely two are related: 1 parent, child or full sibling; 2 half sibling,
+/// grandparent, grandchild, aunt, uncle, niece or nephew; 3 first cousin; 0 otherwise.
+pub fn degree(world: &World, a: usize, b: usize) -> usize {
     let parent_of = |p: usize, c: usize| parents(world, c).any(|x| x == p);
     let shares_parent = |x: usize, y: usize| parents(world, x).any(|p| parent_of(p, y));
     let grand = |g: usize, c: usize| parents(world, c).any(|p| parent_of(g, p));
     let avuncular = |u: usize, c: usize| parents(world, c).any(|p| p != u && shares_parent(u, p));
-    parent_of(a, b) || parent_of(b, a) || shares_parent(a, b) || grand(a, b) || grand(b, a) || avuncular(a, b) || avuncular(b, a)
+    let full = world.people[a].parents.is_some() && world.people[a].parents == world.people[b].parents;
+    if parent_of(a, b) || parent_of(b, a) || full {
+        1
+    } else if shares_parent(a, b) || grand(a, b) || grand(b, a) || avuncular(a, b) || avuncular(b, a) {
+        2
+    } else if parents(world, a).any(|x| parents(world, b).any(|y| x != y && shares_parent(x, y))) {
+        3
+    } else {
+        0
+    }
+}
+
+/// Close family.
+pub fn kin(world: &World, a: usize, b: usize) -> bool {
+    matches!(degree(world, a, b), 1 | 2)
+}
+
+/// Chance that two relatives of each degree could ever be drawn to each other. Incest is
+/// strongly disfavoured but happens. These are guesses, not rates from any study.
+const DESPITE_KINSHIP: [f64; 3] = [0.002, 0.01, 0.2];
+const KINSHIP_STREAM: u64 = 1 << 40;
+
+/// Whether a romantic or sexual bond is possible at all: adults only, and between
+/// relatives only rarely. The answer for a pair stays the same all their lives.
+pub fn may_attract(world: &World, rng: &Rng, a: usize, b: usize) -> bool {
+    let related = degree(world, a, b);
+    world.age(a) >= 18.0
+        && world.age(b) >= 18.0
+        && (related == 0 || rng.draw(KINSHIP_STREAM + a.max(b) as u64, a.min(b), 0) < DESPITE_KINSHIP[related - 1])
 }
 
 /// Each person's children, living or dead.
@@ -101,16 +129,39 @@ pub fn relatives(world: &World, children: &[Vec<usize>], me: usize, partner: &dy
     found
 }
 
-/// How much losing `other` means to `me`, from 0 to 1. `partner` is the published value.
-pub fn closeness(world: &World, me: usize, other: usize, partner: f64) -> f64 {
+/// How much losing `other` means to `me`, from 0 to 1.
+pub fn closeness(world: &World, me: usize, other: usize) -> f64 {
     let parent_of = |child: usize, p: usize| world.people[child].parents.is_some_and(|(m, f)| m == p || f == p);
-    if partner == (other + 1) as f64 || parent_of(other, me) {
+    let lover = world.lovers(me).iter().find(|l| l.0 == other).map(|l| l.1);
+    if lover == Some(Bond::Romantic) || parent_of(other, me) {
         1.0
     } else if parent_of(me, other) {
         0.6
-    } else if kin(world, me, other) || world.ties[me].iter().any(|t| t.other == other && t.strength > 0.5) {
+    } else if lover.is_some() || kin(world, me, other) || world.ties[me].iter().any(|t| t.other == other && t.strength > 0.5) {
         0.5
     } else {
         0.0
     }
+}
+
+/// The sizes of the groups that a symmetric relation joins people into.
+pub fn circles(people: usize, joined: impl Fn(usize) -> Vec<usize>) -> Vec<usize> {
+    let mut seen = vec![false; people];
+    let mut sizes = Vec::new();
+    for start in 0..people {
+        if std::mem::replace(&mut seen[start], true) {
+            continue;
+        }
+        let (mut size, mut next) = (0, vec![start]);
+        while let Some(i) = next.pop() {
+            size += 1;
+            for j in joined(i) {
+                if !std::mem::replace(&mut seen[j], true) {
+                    next.push(j);
+                }
+            }
+        }
+        sizes.push(size);
+    }
+    sizes
 }

@@ -5,7 +5,7 @@
 //! Relatedness is not stored: it follows from who each person's parents are, and one
 //! person can be several things to another.
 
-use crate::domains::common::{children, relatives, RELATIONS};
+use crate::domains::common::{children, circles, relatives, RELATIONS};
 use crate::domains::interaction::TEMPERAMENT;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, Tie, World};
 use serde::Deserialize;
@@ -153,6 +153,17 @@ impl Domain for Relationships {
         }
         out.push(("without_relatives".into(), without as f64 / n));
         out.push(("ties_with_relatives".into(), kin_ties as f64 / all.max(1) as f64));
+        // Circles of close friends, joined where either counts the other as close.
+        let mut friends = vec![Vec::new(); world.people.len()];
+        for &i in &living {
+            for t in world.ties[i].iter().filter(|t| t.strength > self.set.close_above && world.people[t.other].alive) {
+                friends[i].push(t.other);
+                friends[t.other].push(i);
+            }
+        }
+        let groups = circles(world.people.len(), |i| friends[i].clone());
+        out.push(("friend_circles".into(), groups.iter().filter(|&&g| g >= 3).count() as f64));
+        out.push(("largest_friend_circle".into(), groups.iter().copied().filter(|&g| g >= 3).max().unwrap_or(0) as f64));
         out.push(("strength_home".into(), home / homes.max(1) as f64));
         out.push(("strength_away".into(), away / aways.max(1) as f64));
         out.push(("ties".into(), all as f64 / n));

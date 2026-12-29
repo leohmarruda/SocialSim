@@ -74,7 +74,8 @@ impl Domain for Household {
         // Partners who live apart set up together, with their own children.
         for &i in &living {
             let Some(p) = (world.of(self.partner, i) as usize).checked_sub(1) else { continue };
-            if p < i || !world.people[p].alive || home[i] == home[p] {
+            // Only two who are each other's first partner set up together.
+            if p < i || !world.people[p].alive || home[i] == home[p] || world.of(self.partner, p) as usize != i + 1 {
                 continue;
             }
             self.made += 1;
