@@ -4,6 +4,8 @@ mod demography;
 mod ecology;
 mod ecology_detailed;
 mod food;
+mod food_household;
+mod household;
 mod housing;
 mod industry;
 mod interaction;
@@ -25,6 +27,7 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
     if level != 1 || name == "migration" {
         return match (name, level) {
             ("migration", 0) => Ok(Box::new(migration::Migration::new(read(name, settings)?))),
+            ("food", 2) => Ok(Box::new(food_household::HouseholdFood::new(read(name, settings)?))),
             ("law", 2) => Ok(Box::new(law::Law::enforcement(read(name, settings)?))),
             ("ecology", 2) => Ok(Box::new(ecology_detailed::DetailedEcology::new(read(name, settings)?))),
             _ => Err(format!("domain '{name}' has no level {level}")),
@@ -35,6 +38,7 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "ecology" => Box::new(ecology::Ecology::new(read(name, settings)?)),
         "food" => Box::new(food::Food::new(read(name, settings)?)),
         "housing" => Box::new(housing::Housing::new(read(name, settings)?)),
+        "household" => Box::new(household::Household::new(read(name, settings)?)),
         "industry" => Box::new(industry::Industry::new(read(name, settings)?)),
         "law" => Box::new(law::Law::new(read(name, settings)?)),
         "morals" => Box::new(morals::Morals::new(read(name, settings)?)),

@@ -91,6 +91,8 @@ struct Founder {
 struct Start {
     initial: f64,
     sharing: Sharing,
+    #[serde(default)]
+    food: bool, // people can eat it
 }
 
 fn pointer(path: &str) -> String {
@@ -196,7 +198,7 @@ impl Experiment {
         let quantities = city
             .quantities
             .iter()
-            .map(|(name, q)| Quantity { name: name.clone(), stock: q.initial, sharing: q.sharing, received: Vec::new() })
+            .map(|(name, q)| Quantity { name: name.clone(), stock: q.initial, sharing: q.sharing, edible: q.food, received: Vec::new() })
             .collect();
         let mut world = World::new(quantities);
         for p in &city.people {

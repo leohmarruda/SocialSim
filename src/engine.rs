@@ -34,6 +34,8 @@ pub struct Quantity {
     pub name: String,
     pub stock: f64,
     pub sharing: Sharing,
+    /// Whether people can eat it. Any such quantity counts as food.
+    pub edible: bool,
     /// What each person was granted yesterday, visible to everyone.
     pub received: Vec<f64>,
 }
@@ -41,7 +43,7 @@ pub struct Quantity {
 /// A named number that one domain writes and any domain may read.
 struct Value {
     name: String,
-    data: Vec<f64>, // one per person, or a single one for the city
+    data: Vec<f64>, // one per person, one per group, or a single one for the city
     per_person: bool,
 }
 
@@ -77,6 +79,15 @@ impl World {
         World { day: 0, people: Vec::new(), quantities, ties: Vec::new(), contacts: Vec::new(), values: Vec::new() }
     }
 
+    /// What a person was granted yesterday of everything edible.
+    pub fn food_received(&self, person: usize) -> f64 {
+        self.quantities.iter().filter(|q| q.edible).map(|q| q.received[person]).sum()
+    }
+
+    pub fn has_food(&self) -> bool {
+        self.quantities.iter().any(|q| q.edible)
+    }
+
     pub fn id(&self, name: &str) -> Result<Id, String> {
         self.quantities
             .iter()
@@ -101,6 +112,20 @@ impl World {
         let data = vec![0.0; if per_person { self.people.len() } else { 1 }];
         self.values.push(Value { name: name.into(), data, per_person });
         self.values.len() - 1
+    }
+
+    /// The id of a value about groups of people, such as households. Groups are
+    /// numbered by whichever domain forms them; one never written reads as zero.
+    pub fn group_value(&mut self, name: &str) -> Id {
+        self.value(name, false)
+    }
+
+    pub fn group(&self, value: Id, group: usize) -> f64 {
+        self.values[value].data.get(group).copied().unwrap_or(0.0)
+    }
+
+    pub fn groups(&self, value: Id) -> usize {
+        self.values[value].data.len()
     }
 
     pub fn of(&self, value: Id, person: usize) -> f64 {
@@ -155,6 +180,9 @@ impl Intents {
     }
     pub fn set_person(&mut self, value: Id, person: usize, to: f64) {
         self.writes.push((value, person, to));
+    }
+    pub fn set_group(&mut self, value: Id, group: usize, to: f64) {
+        self.writes.push((value, group, to));
     }
     pub fn set_city(&mut self, value: Id, to: f64) {
         self.writes.push((value, 0, to));
@@ -258,12 +286,17 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
         let added: f64 = intents.additions.iter().filter(|a| a.0 == id).map(|a| a.1).sum();
         q.stock = (left + added).max(0.0);
     }
-    for (value, person, to) in intents.writes {
-        world.values[value].data[person] = to;
+    for (value, at, to) in intents.writes {
+        let data = &mut world.values[value].data;
+        if at >= data.len() {
+            data.resize(at + 1, 0.0);
+        }
+        data[at] = to;
     }
     for (person, ties) in intents.ties {
         world.ties[person] = ties;
     }
+    intents.contacts.sort_by_key(|c| (c.a, c.b, c.good));
     world.contacts = intents.contacts;
     for person in intents.gone {
         world.people[person].alive = false;

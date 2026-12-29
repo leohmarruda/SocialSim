@@ -9,6 +9,9 @@ const LUCK_STREAM: u64 = 1;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
+    /// The food the town goes after.
+    #[serde(default = "fish")]
+    food_source: String,
     adult_age: f64,
     food_days_wanted: f64,
     fish_per_day: f64, // most one person can catch
@@ -16,6 +19,21 @@ pub struct Settings {
     luck: f64,
     daily_quota: Option<f64>, // fish the whole town may take per day, shared equally; null is no limit
     closed_below: f64,        // no fishing while the stock is under this
+    /// Whose store decides whether someone fishes. "household" needs food level 2.
+    #[serde(default)]
+    decide_by: DecideBy,
+}
+
+#[derive(Deserialize, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+enum DecideBy {
+    #[default]
+    Town,
+    Household,
+}
+
+fn fish() -> String {
+    "fish".into()
 }
 
 pub struct Industry {
@@ -23,6 +41,7 @@ pub struct Industry {
     fish: Id,
     wood: Id,
     food_days: Id,
+    pantry_days: Id,
     wood_wanted: Id,
     availability: Id, // share of a full catch that the ecology allows
     share: Id,        // published: what each may catch today, 0 if there is no quota
@@ -34,15 +53,18 @@ pub struct Industry {
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, caught: 0.0, days: 0 }
     }
 }
 
 impl Domain for Industry {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.fish = world.id("fish")?;
+        self.fish = world.id(&self.set.food_source)?;
         self.wood = world.id("wood")?;
         self.food_days = world.city_value("food_days");
+        if self.set.decide_by == DecideBy::Household {
+            self.pantry_days = world.person_value("pantry_days");
+        }
         self.wood_wanted = world.city_value("wood_wanted");
         self.availability = world.city_value("fish_availability");
         self.share = world.city_value("fish_share");
@@ -54,12 +76,16 @@ impl Domain for Industry {
     fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
         let adults: Vec<usize> = world.living().filter(|&i| world.age(i) >= self.set.adult_age).collect();
         let open = world.quantities[self.fish].stock >= self.set.closed_below;
-        let fishing = open && world.city(self.food_days) < self.set.food_days_wanted;
         let banned = |i: usize| world.of(self.banned_until, i) > world.day as f64;
         let allowed = adults.iter().filter(|&&i| !banned(i)).count();
         let share = self.set.daily_quota.map_or(f64::INFINITY, |q| q / allowed.max(1) as f64);
         out.set_city(self.share, if share.is_finite() { share } else { 0.0 });
         for i in adults {
+            let stored = match self.set.decide_by {
+                DecideBy::Town => world.city(self.food_days),
+                DecideBy::Household => world.of(self.pantry_days, i),
+            };
+            let fishing = open && stored < self.set.food_days_wanted;
             if fishing && !banned(i) {
                 if rng.draw(LUCK_STREAM, i, world.day) < self.set.luck {
                     let reach = self.set.fish_per_day * world.city(self.availability);

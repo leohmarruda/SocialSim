@@ -22,13 +22,14 @@ pub struct Relationships {
     set: Settings,
     share: Id,
     fish: Option<Id>,
+    household: Id,
     // Kept for the indicators.
     temperament: Vec<f64>,
 }
 
 impl Relationships {
     pub fn new(set: Settings) -> Self {
-        Relationships { set, share: 0, fish: None, temperament: Vec::new() }
+        Relationships { set, share: 0, fish: None, household: 0, temperament: Vec::new() }
     }
 
     fn broke(&self, world: &World, person: usize) -> bool {
@@ -53,6 +54,7 @@ impl Domain for Relationships {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.share = world.city_value("fish_share");
         self.fish = world.id("fish").ok();
+        self.household = world.person_value("household");
         Ok(())
     }
 
@@ -112,6 +114,21 @@ impl Domain for Relationships {
                 }
             }
         }
+        let (mut home, mut homes, mut away, mut aways) = (0.0, 0usize, 0.0, 0usize);
+        for &i in &living {
+            for t in &world.ties[i] {
+                let h = world.of(self.household, i);
+                if h > 0.0 && world.of(self.household, t.other) == h {
+                    home += t.strength;
+                    homes += 1;
+                } else {
+                    away += t.strength;
+                    aways += 1;
+                }
+            }
+        }
+        out.push(("strength_home".into(), home / homes.max(1) as f64));
+        out.push(("strength_away".into(), away / aways.max(1) as f64));
         out.push(("ties".into(), all as f64 / n));
         out.push(("close_ties".into(), close as f64 / n));
         out.push(("isolated".into(), isolated as f64 / n));

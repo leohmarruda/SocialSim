@@ -1,4 +1,23 @@
 {
-  "people": [ { "sex": "male", "age": 30 }, { "sex": "female", "age": 30 } ],
-  "quantities": { "fish": { "initial": 50, "sharing": "proportional" } }
+  "people": [
+    {
+      "sex": "male",
+      "age": 30
+    },
+    {
+      "sex": "female",
+      "age": 30
+    }
+  ],
+  "quantities": {
+    "fish": {
+      "initial": 50,
+      "sharing": "proportional",
+      "food": true
+    },
+    "money": {
+      "initial": 1000,
+      "sharing": "proportional"
+    }
+  }
 }

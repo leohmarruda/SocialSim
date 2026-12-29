@@ -27,6 +27,7 @@ pub struct Demography {
     set: Settings,
     hunger: Id,
     sheltered: Id,
+    partner: Id, // published: 1 + the partner's id, or 0
     life: Vec<Life>,
     births: u32,
     deaths: [u32; 3], // by age or illness, lack of shelter, hunger
@@ -39,7 +40,7 @@ pub struct Demography {
 
 impl Demography {
     pub fn new(set: Settings) -> Self {
-        Demography { set, hunger: 0, sheltered: 0, life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
+        Demography { set, hunger: 0, sheltered: 0, partner: 0, life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
     }
 }
 
@@ -54,6 +55,7 @@ impl Domain for Demography {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.hunger = world.person_value("hunger");
         self.sheltered = world.person_value("sheltered");
+        self.partner = world.person_value("partner");
         self.life = vec![Life::default(); world.people.len()];
         Ok(())
     }
@@ -75,6 +77,9 @@ impl Domain for Demography {
                 self.life[w].partner = Some(m);
                 self.life[m].partner = Some(w);
             }
+        }
+        for i in world.living() {
+            out.set_person(self.partner, i, self.life[i].partner.map_or(0.0, |p| (p + 1) as f64));
         }
         // Pregnancy and birth.
         for &w in &women {

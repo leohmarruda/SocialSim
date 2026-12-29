@@ -7,7 +7,7 @@ use serde::Deserialize;
 /// Who eats when there is not enough.
 #[derive(Deserialize, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
-enum Sharing {
+pub enum Sharing {
     /// Youngest first, each getting a full meal while the food lasts.
     ChildrenFirst,
     /// Oldest first.
@@ -31,13 +31,12 @@ pub struct Settings {
     child_meal: f64,
 }
 
-fn twice() -> f64 {
+pub fn twice() -> f64 {
     2.0
 }
 
 pub struct Food {
     set: Settings,
-    fish: Id,
     hunger: Id,
     food_days: Id,
     larder: f64,
@@ -47,7 +46,7 @@ pub struct Food {
 
 impl Food {
     pub fn new(set: Settings) -> Self {
-        Food { set, fish: 0, hunger: 0, food_days: 0, larder: 0.0, hungry: 0, person_days: 0 }
+        Food { set, hunger: 0, food_days: 0, larder: 0.0, hungry: 0, person_days: 0 }
     }
 
     fn meal(&self, world: &World, person: usize) -> f64 {
@@ -55,55 +54,22 @@ impl Food {
     }
 }
 
-impl Food {
-    fn weighted(&self, world: &World, living: &[usize], need: f64) -> (f64, f64) {
-        if self.larder >= need {
-            return (1.0, 1.0);
-        }
-        let young: f64 = living.iter().filter(|&&i| world.age(i) < self.set.adult_age).map(|&i| self.meal(world, i)).sum();
-        let grown = need - young;
-        let w = self.set.child_weight.max(1.0);
-        let adults = self.larder / (w * young + grown);
-        if w * adults <= 1.0 {
-            (adults, w * adults)
-        } else {
-            // Children are full; the adults divide the rest.
-            (((self.larder - young) / grown).clamp(0.0, 1.0), 1.0)
-        }
-    }
-}
-
 impl Domain for Food {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.fish = world.id("fish")?;
+        if !world.has_food() {
+            return Err("the city has no quantity marked as food".into());
+        }
         self.hunger = world.person_value("hunger");
         self.food_days = world.city_value("food_days");
         Ok(())
     }
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
-        self.larder += world.quantities[self.fish].received.iter().sum::<f64>();
-        let mut living: Vec<usize> = world.living().collect();
-        match self.set.sharing {
-            Sharing::ChildrenFirst => living.sort_by(|&a, &b| world.age(a).total_cmp(&world.age(b))),
-            Sharing::AdultsFirst => living.sort_by(|&a, &b| world.age(b).total_cmp(&world.age(a))),
-            Sharing::Equal | Sharing::ChildrenPriority => {}
-        }
-        let need: f64 = living.iter().map(|&i| self.meal(world, i)).sum();
-        // Under equal sharing, the fraction of a meal that everyone gets today.
-        let fraction = if need > 0.0 { (self.larder / need).min(1.0) } else { 1.0 };
-        // Under children's priority: the adults' and children's fractions.
-        let (adults, children) = self.weighted(world, &living, need);
-        for i in living {
-            let meal = self.meal(world, i);
-            let got = match self.set.sharing {
-                Sharing::Equal => fraction,
-                Sharing::ChildrenPriority if world.age(i) < self.set.adult_age => children,
-                Sharing::ChildrenPriority => adults,
-                _ if self.larder >= meal => 1.0,
-                _ => 0.0,
-            };
-            self.larder = (self.larder - got * meal).max(0.0);
+        self.larder += (0..world.people.len()).map(|i| world.food_received(i)).sum::<f64>();
+        let meals: Vec<(usize, f64)> = world.living().map(|i| (i, self.meal(world, i))).collect();
+        let need: f64 = meals.iter().map(|m| m.1).sum();
+        let (sharing, weight, young) = (self.set.sharing, self.set.child_weight, self.set.adult_age);
+        for (i, got) in serve(world, sharing, weight, young, &meals, &mut self.larder) {
             let fed = got >= 1.0;
             out.set_person(self.hunger, i, if fed { 0.0 } else { world.of(self.hunger, i) + (1.0 - got) });
             self.hungry += !fed as u64;
@@ -116,4 +82,56 @@ impl Domain for Food {
         out.push(("days_hungry".into(), self.hungry as f64 / self.person_days.max(1) as f64));
         (self.hungry, self.person_days) = (0, 0);
     }
+}
+
+/// Divides a larder among those at the table, given each one's meal. Returns the share of
+/// a meal that each got, in the order served, and takes what was eaten from the larder.
+pub fn serve(
+    world: &World,
+    sharing: Sharing,
+    child_weight: f64,
+    adult_age: f64,
+    meals: &[(usize, f64)],
+    larder: &mut f64,
+) -> Vec<(usize, f64)> {
+    let mut table = meals.to_vec();
+    match sharing {
+        Sharing::ChildrenFirst => table.sort_by(|a, b| world.age(a.0).total_cmp(&world.age(b.0))),
+        Sharing::AdultsFirst => table.sort_by(|a, b| world.age(b.0).total_cmp(&world.age(a.0))),
+        Sharing::Equal | Sharing::ChildrenPriority => {}
+    }
+    let child = |i: usize| world.age(i) < adult_age;
+    let need: f64 = table.iter().map(|m| m.1).sum();
+    let enough = *larder >= need;
+    // Under equal sharing, the fraction of a meal that everyone gets today.
+    let fraction = if need > 0.0 { (*larder / need).min(1.0) } else { 1.0 };
+    // Under children's priority, the adults' and the children's fractions.
+    let (adults, children) = if enough {
+        (1.0, 1.0)
+    } else {
+        let young: f64 = table.iter().filter(|m| child(m.0)).map(|m| m.1).sum();
+        let grown = need - young;
+        let weight = child_weight.max(1.0);
+        let adults = *larder / (weight * young + grown);
+        if weight * adults <= 1.0 {
+            (adults, weight * adults)
+        } else {
+            // Children are full; the adults divide the rest.
+            (((*larder - young) / grown).clamp(0.0, 1.0), 1.0)
+        }
+    };
+    table
+        .into_iter()
+        .map(|(i, meal)| {
+            let got = match sharing {
+                Sharing::Equal => fraction,
+                Sharing::ChildrenPriority if child(i) => children,
+                Sharing::ChildrenPriority => adults,
+                _ if *larder >= meal => 1.0,
+                _ => 0.0,
+            };
+            *larder = (*larder - got * meal).max(0.0);
+            (i, got)
+        })
+        .collect()
 }

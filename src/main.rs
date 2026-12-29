@@ -43,9 +43,35 @@ fn main() {
 mod tests {
     use super::*;
 
+    /// Fish is only one food: the same town living on another behaves the same.
+    #[test]
+    fn a_town_can_live_on_another_food() {
+        let (ex, _) = load("experiments/minimal-city.json").unwrap();
+        let text = std::fs::read_to_string("cities/minimal.json").unwrap();
+        let fish: City = serde_json::from_str(&text).unwrap();
+        let grain: City = serde_json::from_str(&text.replace("\"fish\": {", "\"grain\": {")).unwrap();
+        let mut other = serde_json::to_value(&ex).unwrap();
+        other["domains"]["industry"]["parameters"]["food_source"] = "grain".into();
+        for name in other["indicators"]["record"].as_array_mut().unwrap() {
+            if name == "fish_left" {
+                *name = "grain_left".into();
+            }
+        }
+        let growth = other["domains"]["ecology"]["parameters"]["fish"].take();
+        let ecology = other["domains"]["ecology"]["parameters"].as_object_mut().unwrap();
+        ecology.remove("fish");
+        ecology.insert("grain".into(), growth);
+        let other: Experiment = serde_json::from_value(other).unwrap();
+        let condition = ex.conditions()[0].clone();
+        let a = ex.run(&fish, &condition, 3, false).unwrap();
+        let b = other.run(&grain, &condition, 3, false).unwrap();
+        assert_eq!(a.indicators["population"], b.indicators["population"]);
+        assert_eq!(a.indicators["days_hungry"], b.indicators["days_hungry"]);
+    }
+
     #[test]
     fn domain_order_does_not_change_results() {
-        for file in ["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json", "experiments/cheating-screen.json", "experiments/morals.json", "experiments/network.json"] {
+        for file in ["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json", "experiments/cheating-screen.json", "experiments/morals.json", "experiments/network.json", "experiments/households.json"] {
             let (ex, city) = load(file).unwrap();
             for condition in ex.conditions() {
                 let a = ex.run(&city, &condition, 7, false).unwrap();
