@@ -37,9 +37,9 @@ impl Movement {
 
 impl Domain for Movement {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.place = world.person_value("place");
-        self.sick = world.person_value("sick");
-        self.school = world.city_value("school");
+        self.place = world.writes("place");
+        self.sick = world.reads("sick");
+        self.school = world.reads("school");
         self.wood = world.id("wood").ok();
         Ok(())
     }

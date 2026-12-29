@@ -42,9 +42,9 @@ impl Beliefs {
 
 impl Domain for Beliefs {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.religion = world.person_value("religion");
-        self.devotion = world.person_value("devotion");
-        self.leaning = world.person_value("leaning");
+        self.religion = world.writes("religion");
+        self.devotion = world.writes("devotion");
+        self.leaning = world.writes("leaning");
         Ok(())
     }
 

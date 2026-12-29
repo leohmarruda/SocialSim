@@ -1,7 +1,42 @@
 //! What several domains read from the shared state in the same way. Helpers only:
 //! domains still never call each other.
 
-use crate::engine::{Bond, Rng, Sex, World};
+use crate::domains::vocabulary::{BONDS, TIES};
+use crate::engine::{Link, Rng, Sex, World};
+
+/// A lasting romantic or sexual bond between adults, or adolescents dating. A person may
+/// have several.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Bond {
+    Romantic,
+    Sexual,
+    /// Adolescents going out. Never sexual.
+    Dating,
+}
+
+/// The two numbers of a tie.
+pub trait TieLink {
+    fn strength(&self) -> f64;
+    fn trust(&self) -> f64;
+}
+impl TieLink for Link {
+    fn strength(&self) -> f64 {
+        self.values[0]
+    }
+    fn trust(&self) -> f64 {
+        self.values[1]
+    }
+}
+
+/// The kind of a bond.
+pub trait BondLink {
+    fn bond(&self) -> Bond;
+}
+impl BondLink for Link {
+    fn bond(&self) -> Bond {
+        [Bond::Romantic, Bond::Sexual, Bond::Dating][self.values[0] as usize]
+    }
+}
 
 /// What one person is to another. Several can hold at once.
 pub const RELATIONS: [&str; 11] = [
@@ -169,12 +204,12 @@ pub fn relatives(world: &World, children: &[Vec<usize>], me: usize, partner: &dy
 /// How much losing `other` means to `me`, from 0 to 1.
 pub fn closeness(world: &World, me: usize, other: usize) -> f64 {
     let parent_of = |child: usize, p: usize| world.people[child].parents.is_some_and(|(m, f)| m == p || f == p);
-    let lover = world.lovers(me).iter().find(|l| l.0 == other).map(|l| l.1);
+    let lover = world.links(BONDS, me).iter().find(|l| l.other == other).map(|l| l.bond());
     if lover == Some(Bond::Romantic) || parent_of(other, me) {
         1.0
     } else if parent_of(me, other) {
         0.6
-    } else if lover.is_some() || kin(world, me, other) || world.ties[me].iter().any(|t| t.other == other && t.strength > 0.5) {
+    } else if lover.is_some() || kin(world, me, other) || world.links(TIES, me).iter().any(|t| t.other == other && t.strength() > 0.5) {
         0.5
     } else {
         0.0

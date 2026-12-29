@@ -55,28 +55,55 @@ pub struct Quantity {
     pub received: Vec<f64>,
 }
 
-/// A named number that one domain writes and any domain may read.
-struct Value {
-    name: String,
-    data: Vec<f64>, // one per person, one per group, or a single one for the city
-    per_person: bool,
-}
-
-/// One side of a tie between two people.
-#[derive(Clone, Copy)]
-pub struct Tie {
-    pub other: usize,
-    pub strength: f64, // 0 to 1
-    pub trust: f64,    // 0 to 1, of this person in the other
-}
-
-/// A lasting romantic or sexual bond, between adults. A person may have several.
+/// What a shared value is about.
 #[derive(Clone, Copy, PartialEq)]
-pub enum Bond {
-    Romantic,
-    Sexual,
-    /// Adolescents going out. Never sexual.
-    Dating,
+pub enum Scope {
+    Person,
+    Group,
+    City,
+}
+
+/// The declaration of a shared value.
+#[derive(Clone, Copy)]
+pub struct Shared {
+    pub name: &'static str,
+    pub scope: Scope,
+    pub unit: &'static str,
+    pub min: f64,
+    pub max: f64,
+}
+
+/// The declaration of a relation: two numbers one person holds about another.
+#[derive(Clone, Copy)]
+pub struct Relation {
+    pub name: &'static str,
+    pub meaning: &'static str,
+}
+
+/// One person's side of a relation with another.
+#[derive(Clone, Copy)]
+pub struct Link {
+    pub other: usize,
+    pub values: [f64; 2],
+}
+
+/// Who writes and who reads something in this run.
+#[derive(Default, Clone)]
+struct Use {
+    writer: Option<usize>,
+    readers: Vec<usize>,
+}
+
+struct Value {
+    spec: Shared,
+    data: Vec<f64>, // NaN where nothing has been written
+    wired: Use,
+}
+
+struct Linked {
+    spec: Relation,
+    of: Vec<Vec<Link>>,
+    wired: Use,
 }
 
 /// What two people did together.
@@ -105,33 +132,110 @@ pub struct World {
     pub day: u32,
     pub people: Vec<Person>,
     pub quantities: Vec<Quantity>,
-    /// Each person's ties to others.
-    pub ties: Vec<Vec<Tie>>,
     /// Who met yesterday.
     pub contacts: Vec<Contact>,
     values: Vec<Value>,
-    /// What each person thinks of others, -1 to 1. One domain writes it.
-    regard: Vec<Vec<(usize, f64)>>,
-    /// Who is bonded to whom. One domain writes it, on both sides.
-    bonds: Vec<Vec<(usize, Bond)>>,
+    relations: Vec<Linked>,
+    /// The domain being set up, and what it declared wrongly.
+    declaring: (usize, &'static str),
+    names: Vec<String>,
+    mistakes: Vec<String>,
+    /// Time each domain has taken, by its position, and the person-days simulated.
+    pub spent: Vec<std::time::Duration>,
+    pub person_days: u64,
 }
 
 impl World {
-    pub fn new(quantities: Vec<Quantity>) -> Self {
-        World { day: 0, people: Vec::new(), quantities, ties: Vec::new(), contacts: Vec::new(), values: Vec::new(), regard: Vec::new(), bonds: Vec::new() }
+    pub fn new(quantities: Vec<Quantity>, values: &[Shared], relations: &[Relation]) -> Self {
+        let values = values
+            .iter()
+            .map(|&spec| Value { spec, data: if spec.scope == Scope::City { vec![f64::NAN] } else { Vec::new() }, wired: Use::default() })
+            .collect();
+        let relations = relations.iter().map(|&spec| Linked { spec, of: Vec::new(), wired: Use::default() }).collect();
+        World { day: 0, people: Vec::new(), quantities, contacts: Vec::new(), values, relations, declaring: (0, ""), names: Vec::new(), mistakes: Vec::new(), spent: Vec::new(), person_days: 0 }
     }
 
-    pub fn lovers(&self, person: usize) -> &[(usize, Bond)] {
-        &self.bonds[person]
+    /// The domain whose declarations follow.
+    pub fn declare_for(&mut self, name: &str) {
+        self.declaring = (self.names.len(), "");
+        self.names.push(name.to_string());
     }
 
-    pub fn regard(&self, person: usize) -> &[(usize, f64)] {
-        &self.regard[person]
+    fn find(&mut self, name: &str) -> Id {
+        self.values.iter().position(|v| v.spec.name == name).unwrap_or_else(|| {
+            self.mistakes.push(format!("'{}' uses '{name}', which is not a shared value", self.names[self.declaring.0]));
+            0
+        })
     }
 
-    /// What `person` thinks of `other`; 0 if nothing.
-    pub fn regard_for(&self, person: usize, other: usize) -> f64 {
-        self.regard[person].iter().find(|r| r.0 == other).map_or(0.0, |r| r.1)
+    fn declare(wired: &mut Use, domain: usize, writes: bool, name: &str, names: &[String], mistakes: &mut Vec<String>) {
+        if !writes {
+            if !wired.readers.contains(&domain) {
+                wired.readers.push(domain);
+            }
+        } else if wired.writer.is_some_and(|w| w != domain) {
+            mistakes.push(format!("both '{}' and '{}' write '{name}'", names[wired.writer.expect("some")], names[domain]));
+        } else {
+            wired.writer = Some(domain);
+        }
+    }
+
+    /// Declares that the domain reads a shared value, and gives its id.
+    pub fn reads(&mut self, name: &str) -> Id {
+        let id = self.find(name);
+        World::declare(&mut self.values[id].wired, self.declaring.0, false, name, &self.names, &mut self.mistakes);
+        id
+    }
+
+    /// Declares that the domain writes a shared value, and gives its id.
+    pub fn writes(&mut self, name: &str) -> Id {
+        let id = self.find(name);
+        World::declare(&mut self.values[id].wired, self.declaring.0, true, name, &self.names, &mut self.mistakes);
+        id
+    }
+
+    pub fn reads_relation(&mut self, id: Id) {
+        let r = &mut self.relations[id];
+        World::declare(&mut r.wired, self.declaring.0, false, r.spec.name, &self.names, &mut self.mistakes);
+    }
+
+    pub fn writes_relation(&mut self, id: Id) {
+        let r = &mut self.relations[id];
+        World::declare(&mut r.wired, self.declaring.0, true, r.spec.name, &self.names, &mut self.mistakes);
+    }
+
+    /// Whether every declaration so far was sound.
+    pub fn check(&self) -> Result<(), String> {
+        if self.mistakes.is_empty() { Ok(()) } else { Err(self.mistakes.join("; ")) }
+    }
+
+    /// Which domain writes each shared thing in use, and which read it.
+    pub fn wiring(&self) -> std::collections::BTreeMap<String, (Option<String>, Vec<String>)> {
+        let named = |u: &Use| (u.writer.map(|w| self.names[w].clone()), u.readers.iter().map(|&r| self.names[r].clone()).collect::<Vec<_>>());
+        let values = self.values.iter().map(|v| (v.spec.name, &v.wired));
+        values
+            .chain(self.relations.iter().map(|r| (r.spec.name, &r.wired)))
+            .filter(|(_, u)| u.writer.is_some() || !u.readers.is_empty())
+            .map(|(name, u)| {
+                let (writer, mut readers) = named(u);
+                readers.sort();
+                (name.to_string(), (writer, readers))
+            })
+            .collect()
+    }
+
+    /// The id of a shared value, for setting the city's starting figures.
+    pub fn value_named(&self, name: &str) -> Result<Id, String> {
+        self.values.iter().position(|v| v.spec.name == name).ok_or_else(|| format!("'{name}' is not a shared value"))
+    }
+
+    pub fn links(&self, relation: Id, person: usize) -> &[Link] {
+        &self.relations[relation].of[person]
+    }
+
+    /// The first number `person` holds about `other`; 0 if nothing.
+    pub fn link_to(&self, relation: Id, person: usize, other: usize) -> f64 {
+        self.links(relation, person).iter().find(|l| l.other == other).map_or(0.0, |l| l.values[0])
     }
 
     /// What a person was granted yesterday of everything edible.
@@ -150,45 +254,28 @@ impl World {
             .ok_or_else(|| format!("the city has no quantity '{name}'"))
     }
 
-    /// The id of a value about each person, creating it at zero if it is new.
-    pub fn person_value(&mut self, name: &str) -> Id {
-        self.value(name, true)
+    /// A value as it was last written, or nothing.
+    pub fn known(&self, value: Id, at: usize) -> Option<f64> {
+        self.values[value].data.get(at).copied().filter(|x| !x.is_nan())
     }
 
-    /// The id of a value about the whole city, creating it at zero if it is new.
-    pub fn city_value(&mut self, name: &str) -> Id {
-        self.value(name, false)
-    }
-
-    fn value(&mut self, name: &str, per_person: bool) -> Id {
-        if let Some(i) = self.values.iter().position(|v| v.name == name) {
-            return i;
-        }
-        let data = vec![0.0; if per_person { self.people.len() } else { 1 }];
-        self.values.push(Value { name: name.into(), data, per_person });
-        self.values.len() - 1
-    }
-
-    /// The id of a value about groups of people, such as households. Groups are
-    /// numbered by whichever domain forms them; one never written reads as zero.
-    pub fn group_value(&mut self, name: &str) -> Id {
-        self.value(name, false)
-    }
-
+    /// A value about a group of people. Groups are numbered by whichever domain forms them.
     pub fn group(&self, value: Id, group: usize) -> f64 {
-        self.values[value].data.get(group).copied().unwrap_or(0.0)
+        self.known(value, group).unwrap_or(0.0)
     }
 
+    /// One more than the highest group written.
     pub fn groups(&self, value: Id) -> usize {
         self.values[value].data.len()
     }
 
     pub fn of(&self, value: Id, person: usize) -> f64 {
-        self.values[value].data[person]
+        let x = self.values[value].data[person];
+        if x.is_nan() { 0.0 } else { x }
     }
 
     pub fn city(&self, value: Id) -> f64 {
-        self.values[value].data[0]
+        self.of(value, 0)
     }
 
     /// Age in years.
@@ -213,14 +300,14 @@ impl World {
     pub fn add_person(&mut self, sex: Sex, age: f64, parents: Option<(usize, usize)>) {
         let born = self.day as i64 - (age * 365.0) as i64;
         self.people.push(Person { sex, born, parents, alive: true, gone: None });
-        self.ties.push(Vec::new());
-        self.regard.push(Vec::new());
-        self.bonds.push(Vec::new());
+        for r in &mut self.relations {
+            r.of.push(Vec::new());
+        }
         for q in &mut self.quantities {
             q.received.push(0.0);
         }
-        for v in self.values.iter_mut().filter(|v| v.per_person) {
-            v.data.push(0.0);
+        for v in self.values.iter_mut().filter(|v| v.spec.scope == Scope::Person) {
+            v.data.push(f64::NAN);
         }
     }
 }
@@ -234,9 +321,7 @@ pub struct Intents {
     joining: Vec<(Sex, f64, Option<(usize, usize)>)>,
     gone: Vec<(usize, bool)>, // and whether they moved away
     contacts: Vec<Contact>,
-    ties: Vec<(usize, Vec<Tie>)>,
-    regard: Vec<(usize, Vec<(usize, f64)>)>,
-    bonds: Vec<(usize, Vec<(usize, Bond)>)>,
+    links: Vec<(Id, usize, Vec<Link>)>,
 }
 
 impl Intents {
@@ -268,16 +353,9 @@ impl Intents {
     pub fn sex(&mut self, a: usize, b: usize) {
         self.contacts.push(Contact { a, b, good: true, act: Act::Sex });
     }
-    /// Replaces one person's ties. Only one domain should own them.
-    pub fn set_ties(&mut self, person: usize, ties: Vec<Tie>) {
-        self.ties.push((person, ties));
-    }
-    /// Replaces what one person thinks of others. Only one domain should own it.
-    pub fn set_regard(&mut self, person: usize, regard: Vec<(usize, f64)>) {
-        self.regard.push((person, regard));
-    }
-    pub fn set_bonds(&mut self, person: usize, bonds: Vec<(usize, Bond)>) {
-        self.bonds.push((person, bonds));
+    /// Replaces what one person holds about others in a relation.
+    pub fn set_links(&mut self, relation: Id, person: usize, links: Vec<Link>) {
+        self.links.push((relation, person, links));
     }
     pub fn die(&mut self, person: usize) {
         self.gone.push((person, false));
@@ -332,16 +410,30 @@ impl Rng {
 
 /// Sets the city's starting values before the first day.
 pub fn settle_start(world: &mut World, intents: Intents) {
-    for (value, person, to) in intents.writes {
-        world.values[value].data[person] = to;
+    for (value, at, to) in intents.writes {
+        world.values[value].data[at] = to;
     }
 }
 
 /// One day: every domain proposes from the same view, the engine settles, then every domain updates.
 pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     let mut intents = Intents::default();
-    for d in domains.iter_mut() {
+    for (n, d) in domains.iter_mut().enumerate() {
+        let (writes, links) = (intents.writes.len(), intents.links.len());
+        let began = std::time::Instant::now();
         d.propose(world, rng, &mut intents);
+        world.spent.resize(world.spent.len().max(n + 1), Default::default());
+        world.spent[n] += began.elapsed();
+        // A domain may only write what it declared.
+        for &(value, _, to) in &intents.writes[writes..] {
+            let v = &world.values[value];
+            assert!(v.wired.writer == Some(n), "'{}' writes '{}' without declaring it", world.names[n], v.spec.name);
+            assert!(to >= v.spec.min - 1e-6 && to <= v.spec.max + 1e-6, "'{}' wrote {to} to '{}' ({})", world.names[n], v.spec.name, v.spec.unit);
+        }
+        for &(relation, _, _) in &intents.links[links..] {
+            let r = &world.relations[relation];
+            assert!(r.wired.writer == Some(n), "'{}' writes '{}' ({}) without declaring it", world.names[n], r.spec.name, r.spec.meaning);
+        }
     }
     let day = world.day;
     for (id, q) in world.quantities.iter_mut().enumerate() {
@@ -372,18 +464,12 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     for (value, at, to) in intents.writes {
         let data = &mut world.values[value].data;
         if at >= data.len() {
-            data.resize(at + 1, 0.0);
+            data.resize(at + 1, f64::NAN);
         }
         data[at] = to;
     }
-    for (person, ties) in intents.ties {
-        world.ties[person] = ties;
-    }
-    for (person, regard) in intents.regard {
-        world.regard[person] = regard;
-    }
-    for (person, bonds) in intents.bonds {
-        world.bonds[person] = bonds;
+    for (relation, person, links) in intents.links {
+        world.relations[relation].of[person] = links;
     }
     intents.contacts.sort_by_key(|c| (c.a, c.b, c.good, c.act));
     world.contacts = intents.contacts;
@@ -402,7 +488,10 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     for (sex, age, parents) in intents.joining {
         world.add_person(sex, age, parents);
     }
-    for d in domains.iter_mut() {
+    for (n, d) in domains.iter_mut().enumerate() {
+        let began = std::time::Instant::now();
         d.apply(world);
+        world.spent[n] += began.elapsed();
     }
+    world.person_days += world.living().count() as u64;
 }

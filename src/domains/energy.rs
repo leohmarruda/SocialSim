@@ -37,10 +37,10 @@ impl Energy {
 impl Domain for Energy {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.wood = world.id("wood")?;
-        self.short = world.city_value("energy_short");
-        self.temperature = world.city_value("temperature");
-        self.sunlight = world.city_value("sunlight_hours");
-        self.wind = world.city_value("wind");
+        self.short = world.writes("energy_short");
+        self.temperature = world.reads("temperature");
+        self.sunlight = world.reads("sunlight_hours");
+        self.wind = world.reads("wind");
         Ok(())
     }
 

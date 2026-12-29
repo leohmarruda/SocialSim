@@ -31,6 +31,7 @@ mod personality;
 pub mod politics;
 mod relationships;
 mod values;
+pub mod vocabulary;
 mod violence;
 pub mod weather;
 

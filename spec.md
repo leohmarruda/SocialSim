@@ -63,6 +63,16 @@ A conclusion carries the lowest grade among the mechanisms it depends on. A high
 a domain should not replace a lower one by default unless its grade is at least as high.
 Today nothing is above grade 1.
 
+## The shared space (decided 2026-12-29)
+Modules hand each other values only through names declared in `src/domains/vocabulary.rs`,
+each with a scope, unit and range, and relations between two people. Everything else is
+private. A module declares what it reads and writes; each has one writer; a write out of
+range or undeclared stops the run. `results.json` lists the wiring of each condition.
+
+**Cost:** `livetownsim bench <experiment>` measures each module's time per person and day and
+how it grows with town size. Costs are measured, not estimated, and hold for one machine
+and one set of settings.
+
 ## Complexity levels [proposed]
 - **0:** off, or held constant.
 - **1:** simple rules with few parameters.

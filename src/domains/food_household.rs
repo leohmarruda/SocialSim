@@ -50,11 +50,11 @@ impl Domain for HouseholdFood {
         if !world.has_food() {
             return Err("the city has no quantity marked as food".into());
         }
-        self.hunger = world.person_value("hunger");
-        self.household = world.person_value("household");
-        self.pantry_days = world.person_value("pantry_days");
-        self.store = world.group_value("food");
-        self.food_days = world.city_value("food_days");
+        self.hunger = world.writes("hunger");
+        self.household = world.reads("household");
+        self.pantry_days = world.writes("pantry_days");
+        self.store = world.writes("food");
+        self.food_days = world.writes("food_days");
         Ok(())
     }
 

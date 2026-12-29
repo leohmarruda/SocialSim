@@ -37,7 +37,7 @@ impl Ecology {
 impl Domain for Ecology {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.ids = self.set.keys().map(|name| world.id(name)).collect::<Result<_, _>>()?;
-        self.availability = world.city_value("fish_availability");
+        self.availability = world.writes("fish_availability");
         Ok(())
     }
 

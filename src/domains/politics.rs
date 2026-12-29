@@ -9,6 +9,8 @@
 //! Writes "group" and "office" for each person, and the city values "rule_quota" and
 //! "detection_now" (0 means leave the experiment's own setting).
 
+use crate::domains::common::TieLink;
+use crate::domains::vocabulary::TIES;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 use std::f64::consts::TAU;
@@ -115,8 +117,8 @@ impl Politics {
     fn elect(&self, world: &World, rng: &Rng, candidates: &[usize], seats: usize) -> Vec<usize> {
         let mut standing = vec![0.0; world.people.len()];
         for &i in candidates {
-            for t in &world.ties[i] {
-                standing[t.other] += t.trust * t.strength;
+            for t in world.links(TIES, i) {
+                standing[t.other] += t.trust() * t.strength();
             }
         }
         let mut order = candidates.to_vec();
@@ -130,16 +132,17 @@ impl Politics {
 
 impl Domain for Politics {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
+        world.reads_relation(TIES);
         if self.set.groups == 0 || self.set.meet_every_days == 0 || self.set.term_days == 0 {
             return Err("politics: groups, meet_every_days and term_days must be at least 1".into());
         }
-        self.group = world.person_value("group");
-        self.office = world.person_value("office");
-        self.quota_value = world.city_value("rule_quota");
-        self.detection = world.city_value("detection_now");
-        self.hunger = world.person_value("hunger");
-        self.police = world.city_value("police_officers");
-        self.leaning = world.person_value("leaning");
+        self.group = world.writes("group");
+        self.office = world.writes("office");
+        self.quota_value = world.writes("rule_quota");
+        self.detection = world.writes("detection_now");
+        self.hunger = world.reads("hunger");
+        self.police = world.reads("police_officers");
+        self.leaning = world.reads("leaning");
         self.stock = world.id("fish").ok();
         Ok(())
     }

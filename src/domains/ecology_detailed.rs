@@ -77,7 +77,7 @@ impl Domain for DetailedEcology {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.fish = world.id("fish")?;
         self.wood = world.id("wood")?;
-        self.availability = world.city_value("fish_availability");
+        self.availability = world.writes("fish_availability");
         let f = &self.set.fish;
         world.quantities[self.fish].stock = self.set.start_share * f.per_hectare * self.set.hectares;
         // Start with a pipeline of young that replaces the adults who die.

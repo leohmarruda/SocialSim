@@ -73,7 +73,7 @@ fn normal(rng: &Rng, stream: u64, day: u32) -> f64 {
 impl Domain for Weather {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         let names = ["temperature", "sunlight_hours", "humidity", "wind", "sky", "heat_wave", "cold_snap", "hurricane"];
-        self.ids = names.map(|n| world.city_value(n));
+        self.ids = names.map(|n| world.writes(n));
         Ok(())
     }
 

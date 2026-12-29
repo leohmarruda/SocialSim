@@ -7,7 +7,9 @@
 
 use crate::domains::common::{children, relatives, RELATIONS};
 use crate::domains::interaction::TEMPERAMENT;
-use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, Tie, World};
+use crate::domains::common::TieLink;
+use crate::domains::vocabulary::TIES;
+use crate::engine::{Act, Domain, Id, Indicators, Intents, Link, Rng, World};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -43,6 +45,13 @@ impl Relationships {
     }
 }
 
+/// One side of a tie between two people, while it is being worked on.
+struct Tie {
+    other: usize,
+    strength: f64, // 0 to 1
+    trust: f64,    // 0 to 1, of this person in the other
+}
+
 /// The tie from `ties` to `other`, made if there is none.
 fn tie(ties: &mut Vec<Tie>, other: usize) -> &mut Tie {
     let at = match ties.iter().position(|t| t.other == other) {
@@ -57,10 +66,11 @@ fn tie(ties: &mut Vec<Tie>, other: usize) -> &mut Tie {
 
 impl Domain for Relationships {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.share = world.city_value("fish_share");
+        world.writes_relation(TIES);
+        self.share = world.reads("fish_share");
         self.fish = world.id("fish").ok();
-        self.household = world.person_value("household");
-        self.partner = world.person_value("partner");
+        self.household = world.reads("household");
+        self.partner = world.reads("partner");
         Ok(())
     }
 
@@ -68,7 +78,9 @@ impl Domain for Relationships {
         for i in self.temperament.len()..world.people.len() {
             self.temperament.push(rng.draw(TEMPERAMENT, i, 0));
         }
-        let mut ties: Vec<Vec<Tie>> = world.ties.clone();
+        let mut ties: Vec<Vec<Tie>> = (0..world.people.len())
+            .map(|i| world.links(TIES, i).iter().map(|l| Tie { other: l.other, strength: l.strength(), trust: l.trust() }).collect())
+            .collect();
         for list in &mut ties {
             for t in list.iter_mut() {
                 t.strength *= 1.0 - self.set.fade;
@@ -99,7 +111,7 @@ impl Domain for Relationships {
             list.retain(|t| {
                 t.strength >= self.set.forget_below && world.people[i].alive && world.people[t.other].alive
             });
-            out.set_ties(i, list);
+            out.set_links(TIES, i, list.into_iter().map(|t| Link { other: t.other, values: [t.strength, t.trust] }).collect());
         }
     }
 
@@ -109,16 +121,16 @@ impl Domain for Relationships {
         let (mut all, mut close, mut isolated) = (0usize, 0usize, 0usize);
         let (mut trust, mut apart_close, mut apart_all) = (0.0, 0.0, 0.0);
         for &i in &living {
-            let ties = &world.ties[i];
+            let ties = world.links(TIES, i);
             isolated += ties.is_empty() as usize;
             for t in ties {
                 all += 1;
-                trust += t.trust;
+                trust += t.trust();
                 let apart = (self.temperament.get(i).copied().unwrap_or(0.5)
                     - self.temperament.get(t.other).copied().unwrap_or(0.5))
                 .abs();
                 apart_all += apart;
-                if t.strength > self.set.close_above {
+                if t.strength() > self.set.close_above {
                     close += 1;
                     apart_close += apart;
                 }
@@ -126,13 +138,13 @@ impl Domain for Relationships {
         }
         let (mut home, mut homes, mut away, mut aways) = (0.0, 0usize, 0.0, 0usize);
         for &i in &living {
-            for t in &world.ties[i] {
+            for t in world.links(TIES, i) {
                 let h = world.of(self.household, i);
                 if h > 0.0 && world.of(self.household, t.other) == h {
-                    home += t.strength;
+                    home += t.strength();
                     homes += 1;
                 } else {
-                    away += t.strength;
+                    away += t.strength();
                     aways += 1;
                 }
             }
@@ -150,7 +162,7 @@ impl Domain for Relationships {
                     *count += (bits >> k & 1) as usize;
                 }
             }
-            kin_ties += world.ties[i].iter().filter(|t| family.iter().any(|r| r.0 == t.other)).count();
+            kin_ties += world.links(TIES, i).iter().filter(|t| family.iter().any(|r| r.0 == t.other)).count();
         }
         for (name, count) in RELATIONS.iter().zip(held) {
             out.push((format!("relatives_{name}"), count as f64 / n));
@@ -159,10 +171,10 @@ impl Domain for Relationships {
         out.push(("ties_with_relatives".into(), kin_ties as f64 / all.max(1) as f64));
         // Friendship is never exclusive; this is how far close friends know one another:
         // the share of pairs among someone's close friends that are close friends too.
-        let close_to = |a: usize, b: usize| world.ties[a].iter().any(|t| t.other == b && t.strength > self.set.close_above);
+        let close_to = |a: usize, b: usize| world.links(TIES, a).iter().any(|t| t.other == b && t.strength() > self.set.close_above);
         let (mut pairs, mut joined) = (0usize, 0usize);
         for &i in &living {
-            let friends: Vec<usize> = world.ties[i].iter().filter(|t| t.strength > self.set.close_above && world.people[t.other].alive).map(|t| t.other).collect();
+            let friends: Vec<usize> = world.links(TIES, i).iter().filter(|t| t.strength() > self.set.close_above && world.people[t.other].alive).map(|t| t.other).collect();
             for (n, &a) in friends.iter().enumerate() {
                 for &b in &friends[n + 1..] {
                     pairs += 1;

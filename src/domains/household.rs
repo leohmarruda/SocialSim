@@ -44,10 +44,10 @@ impl Household {
 impl Domain for Household {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.money = world.id("money")?;
-        self.household = world.person_value("household");
-        self.partner = world.person_value("partner");
-        self.savings = world.group_value("savings");
-        self.debts = world.group_value("debts");
+        self.household = world.writes("household");
+        self.partner = world.reads("partner");
+        self.savings = world.writes("savings");
+        self.debts = world.writes("debts");
         Ok(())
     }
 

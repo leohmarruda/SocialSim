@@ -59,8 +59,8 @@ impl Domain for Food {
         if !world.has_food() {
             return Err("the city has no quantity marked as food".into());
         }
-        self.hunger = world.person_value("hunger");
-        self.food_days = world.city_value("food_days");
+        self.hunger = world.writes("hunger");
+        self.food_days = world.writes("food_days");
         Ok(())
     }
 

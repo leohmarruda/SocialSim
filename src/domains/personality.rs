@@ -26,6 +26,8 @@
 //! "sociosexuality" (0 to 1).
 
 use crate::domains::common::{closeness, orientation};
+use crate::domains::common::TieLink;
+use crate::domains::vocabulary::TIES;
 use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
 
@@ -127,25 +129,27 @@ impl Personality {
 
 impl Domain for Personality {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
+        world.reads_relation(TIES);
+        world.reads_relation(crate::domains::vocabulary::BONDS);
         if !(0.0..=1.0).contains(&self.set.heritability) || self.set.trauma_half_life_days <= 0.0 {
             return Err("personality: heritability is 0 to 1 and the trauma half-life above 0".into());
         }
-        self.traits = TRAITS.map(|n| world.person_value(n));
-        self.stress = world.person_value("stress");
-        self.trauma = world.person_value("trauma");
-        self.addiction = world.person_value("addiction");
-        self.coping = world.person_value("coping");
-        self.impairment = world.person_value("impairment");
-        self.sex = world.person_value("sex");
-        self.gender = world.person_value("gender");
-        self.drive = world.person_value("sex_drive");
-        self.romantic = world.person_value("attraction_romantic");
-        self.sexual = world.person_value("attraction_sexual");
-        self.casual = world.person_value("sociosexuality");
-        self.hunger = world.person_value("hunger");
-        self.damage = world.city_value("house_damage");
-        self.burden = world.person_value("burden");
-        self.devotion = world.person_value("devotion");
+        self.traits = TRAITS.map(|n| world.writes(n));
+        self.stress = world.writes("stress");
+        self.trauma = world.writes("trauma");
+        self.addiction = world.writes("addiction");
+        self.coping = world.writes("coping");
+        self.impairment = world.writes("impairment");
+        self.sex = world.writes("sex");
+        self.gender = world.writes("gender");
+        self.drive = world.writes("sex_drive");
+        self.romantic = world.writes("attraction_romantic");
+        self.sexual = world.writes("attraction_sexual");
+        self.casual = world.writes("sociosexuality");
+        self.hunger = world.reads("hunger");
+        self.damage = world.reads("house_damage");
+        self.burden = world.reads("burden");
+        self.devotion = world.reads("devotion");
         Ok(())
     }
 
@@ -239,7 +243,7 @@ impl Domain for Personality {
             let loss = dead.iter().map(|&d| closeness(world, i, d)).fold(0.0, f64::max);
 
             let blow = if hungry { 0.04 } else { 0.0 } + upset[i] + 0.5 * loss + 0.5 * damage + 0.005 * addiction + 0.005 * trauma + 0.002 * of(self.burden) + harmed[i];
-            let ties: f64 = world.ties[i].iter().map(|t| t.strength).sum();
+            let ties: f64 = world.links(TIES, i).iter().map(|t| t.strength()).sum();
             // How they cope: what comes most naturally, chosen once they are stressed.
             let mut coping = of(self.coping) as usize;
             if coping == 0 && was > 0.3 {

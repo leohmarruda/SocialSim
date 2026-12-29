@@ -77,7 +77,7 @@ pub struct Record {
 }
 
 /// The starting population and territory.
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct City {
     people: Vec<Founder>,
@@ -88,14 +88,14 @@ pub struct City {
     climate: Climate, // the land, from which every city gets its weather
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Founder {
     sex: Sex,
     age: f64,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Start {
     initial: f64,
@@ -124,6 +124,16 @@ pub struct Run {
     /// The day of each entry in the series.
     pub day: Vec<u32>,
     pub indicators: BTreeMap<String, Vec<f64>>,
+    /// Which domain writes and reads each shared value.
+    #[serde(skip)]
+    pub wiring: BTreeMap<String, (Option<String>, Vec<String>)>,
+    /// Seconds taken by each domain, and by the engine; never written to results.
+    #[serde(skip)]
+    pub cost: Vec<(String, f64)>,
+    #[serde(skip)]
+    pub person_days: u64,
+    #[serde(skip)]
+    pub seconds: f64,
     /// The family tree.
     pub people: Vec<engine::Member>,
 }
@@ -213,29 +223,56 @@ impl Experiment {
         domains
     }
 
+    /// One year of the first condition, on a town `k` times the size with as much more
+    /// of everything, for timing.
+    pub fn measure(&self, city: &City, k: usize) -> Result<Run, String> {
+        let mut city = city.clone();
+        city.people = city.people.iter().cloned().cycle().take(city.people.len() * k).collect();
+        city.quantities.values_mut().for_each(|q| q.initial *= k as f64);
+        city.values.iter_mut().filter(|v| v.0 == "houses").for_each(|v| *v.1 *= k as f64);
+        let mut ex = self.clone();
+        ex.time.years = 1;
+        if let Some(water) = ex.domains.get_mut("ecology").and_then(|c| c.parameters.get_mut("hectares")) {
+            *water = (water.as_f64().unwrap_or(0.0) * k as f64).into();
+        }
+        // Limits on the whole town's catch grow with it.
+        for (domain, name) in [("industry", "daily_quota"), ("politics", "start_quota")] {
+            if let Some(limit) = ex.domains.get_mut(domain).and_then(|c| c.parameters.get_mut(name)) {
+                if let Some(x) = limit.as_f64() {
+                    *limit = (x * k as f64).into();
+                }
+            }
+        }
+        let mut condition = self.conditions().swap_remove(0);
+        condition.remove("ecology.hectares");
+        ex.run(&city, &condition, ex.seed, false)
+    }
+
     pub fn run(&self, city: &City, condition: &Condition, seed: u64, reverse: bool) -> Result<Run, String> {
         let quantities = city
             .quantities
             .iter()
             .map(|(name, q)| Quantity { name: name.clone(), stock: q.initial, sharing: q.sharing, edible: q.food, received: Vec::new() })
             .collect();
-        let mut world = World::new(quantities);
+        let mut world = World::new(quantities, domains::vocabulary::VALUES, &domains::vocabulary::RELATIONS);
         for p in &city.people {
             world.add_person(p.sex, p.age, None);
         }
         let mut start = engine::Intents::default();
         for (name, &to) in &city.values {
-            let id = world.city_value(name);
+            let id = world.value_named(name)?;
             start.set_city(id, to);
         }
         engine::settle_start(&mut world, start);
 
         let mut list: Vec<Box<dyn engine::Domain>> = Vec::new();
+        let mut names: Vec<&str> = Vec::new();
         let mut climate = serde_json::to_value(city.climate).map_err(|e| e.to_string())?;
         let mut harm = false;
         let mut response = 0.0;
         let mut politics = Value::Object(Default::default());
-        for (name, choice) in &self.settings(condition) {
+        let settings = self.settings(condition);
+        for (name, choice) in &settings {
             if name == "disasters" {
                 harm = choice.parameters["harm"].as_bool().ok_or("disasters needs \"harm\": true or false")?;
                 response = choice.parameters["response_effect"].as_f64().unwrap_or(0.0);
@@ -248,6 +285,7 @@ impl Experiment {
                 }
             } else {
                 list.push(domains::build(name, choice.level, &choice.parameters)?);
+                names.push(name);
             }
         }
         // Every city has weather, whether or not the experiment mentions it.
@@ -256,16 +294,21 @@ impl Experiment {
         list.push(Box::new(Disasters::new(climate, harm, response, self.ignore_events_below)));
         let politics = serde_json::from_value(politics).map_err(|e| format!("politics: {e}"))?;
         list.push(Box::new(Politics::new(politics)));
+        names.extend(["weather", "disasters", "politics"]);
         if reverse {
             list.reverse();
+            names.reverse();
         }
-        for d in &mut list {
+        for (d, name) in list.iter_mut().zip(&names) {
+            world.declare_for(name);
             d.init(&mut world)?;
         }
+        world.check()?;
 
         let rng = Rng(seed);
         let last = self.last_day();
-        let mut run = Run { end: End { day: last, reason: "time", notes: Vec::new() }, day: Vec::new(), indicators: BTreeMap::new(), people: Vec::new() };
+        let mut run = Run { end: End { day: last, reason: "time", notes: Vec::new() }, day: Vec::new(), indicators: BTreeMap::new(), people: Vec::new(), wiring: world.wiring(), cost: Vec::new(), person_days: 0, seconds: 0.0 };
+        let began = std::time::Instant::now();
         while world.day < last {
             step(&mut world, &mut list, &rng);
             let extinct = self.time.stop_when.iter().any(|s| matches!(s, Stop::Extinct))
@@ -293,6 +336,11 @@ impl Experiment {
         run.end.notes = list.iter().filter_map(|d| d.explain(&world)).collect();
         run.end.notes.sort();
         run.people = world.register();
+        run.seconds = began.elapsed().as_secs_f64();
+        run.person_days = world.person_days;
+        run.cost = names.iter().zip(&world.spent).map(|(n, d)| (n.to_string(), d.as_secs_f64())).collect();
+        let inside: f64 = run.cost.iter().map(|c| c.1).sum();
+        run.cost.push(("(engine)".into(), run.seconds - inside));
         Ok(run)
     }
 }

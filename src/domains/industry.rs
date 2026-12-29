@@ -67,18 +67,18 @@ impl Domain for Industry {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.fish = world.id(&self.set.food_source)?;
         self.wood = world.id("wood")?;
-        self.food_days = world.city_value("food_days");
-        self.impairment = world.person_value("impairment");
-        self.sick = world.person_value("sick");
-        self.rule_quota = world.city_value("rule_quota");
+        self.food_days = world.reads("food_days");
+        self.impairment = world.reads("impairment");
+        self.sick = world.reads("sick");
+        self.rule_quota = world.reads("rule_quota");
         if self.set.decide_by == DecideBy::Household {
-            self.pantry_days = world.person_value("pantry_days");
+            self.pantry_days = world.reads("pantry_days");
         }
-        self.wood_wanted = world.city_value("wood_wanted");
-        self.availability = world.city_value("fish_availability");
-        self.share = world.city_value("fish_share");
-        self.cheats = world.person_value("cheats");
-        self.banned_until = world.person_value("banned_until");
+        self.wood_wanted = world.reads("wood_wanted");
+        self.availability = world.reads("fish_availability");
+        self.share = world.writes("fish_share");
+        self.cheats = world.reads("cheats");
+        self.banned_until = world.reads("banned_until");
         Ok(())
     }
 

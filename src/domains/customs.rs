@@ -42,9 +42,9 @@ impl Domain for Customs {
         if self.set.vote_every_days == 0 {
             return Err("customs: votes are at least a day apart".into());
         }
-        self.rules = [world.city_value("law_violence"), world.city_value("law_quarantine")];
-        self.office = world.person_value("office");
-        self.sick = world.person_value("sick");
+        self.rules = [world.writes("law_violence"), world.writes("law_quarantine")];
+        self.office = world.reads("office");
+        self.sick = world.reads("sick");
         Ok(())
     }
 

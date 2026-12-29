@@ -34,10 +34,10 @@ impl Housing {
 impl Domain for Housing {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.wood = world.id("wood")?;
-        self.houses = world.city_value("houses");
-        self.sheltered = world.person_value("sheltered");
-        self.wood_wanted = world.city_value("wood_wanted");
-        self.damage = world.city_value("house_damage");
+        self.houses = world.writes("houses");
+        self.sheltered = world.writes("sheltered");
+        self.wood_wanted = world.writes("wood_wanted");
+        self.damage = world.reads("house_damage");
         Ok(())
     }
 

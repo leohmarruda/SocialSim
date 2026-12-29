@@ -16,7 +16,9 @@
 //! theft, feuds between families or groups, mediation by courts.
 
 use crate::domains::common::drawn_to;
-use crate::engine::{Bond, Domain, Id, Indicators, Intents, Rng, World};
+use crate::domains::common::{Bond, BondLink, TieLink};
+use crate::domains::vocabulary::{BONDS, REGARD, TIES};
+use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
 /// Each person's lasting temperament, from 0 to 1.
@@ -83,15 +85,18 @@ impl Interaction {
 
 impl Domain for Interaction {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.age_value = world.city_value("meeting_from_age");
-        self.agreeableness = world.person_value("agreeableness");
-        self.sadism = world.person_value("sadism");
-        self.drive = world.person_value("sex_drive");
-        self.pull = world.person_value("attraction_sexual");
-        self.gender = world.person_value("gender");
-        self.modelled = world.city_value("sex_modelled");
-        self.reputation = world.person_value("reputation");
-        self.officers = world.city_value("police_officers");
+        world.reads_relation(TIES);
+        world.reads_relation(REGARD);
+        world.reads_relation(BONDS);
+        self.age_value = world.writes("meeting_from_age");
+        self.agreeableness = world.reads("agreeableness");
+        self.sadism = world.reads("sadism");
+        self.drive = world.reads("sex_drive");
+        self.pull = world.reads("attraction_sexual");
+        self.gender = world.reads("gender");
+        self.modelled = world.writes("sex_modelled");
+        self.reputation = world.writes("reputation");
+        self.officers = world.reads("police_officers");
         Ok(())
     }
 
@@ -101,10 +106,10 @@ impl Domain for Interaction {
         let mut standing: Vec<f64> = (0..world.people.len()).map(|i| world.of(self.reputation, i)).collect();
         for (at, c) in world.contacts.iter().enumerate() {
             let roll = |what: u64| rng.draw(what + 100 * at as u64, c.a, world.day);
-            if c.good && self.set.gossip_per_meeting > 0.0 && roll(GOSSIP) < self.set.gossip_per_meeting && !world.ties[c.a].is_empty() {
-                let about = world.ties[c.a][(roll(GOSSIP + 1) * world.ties[c.a].len() as f64) as usize];
+            if c.good && self.set.gossip_per_meeting > 0.0 && roll(GOSSIP) < self.set.gossip_per_meeting && !world.links(TIES, c.a).is_empty() {
+                let about = world.links(TIES, c.a)[(roll(GOSSIP + 1) * world.links(TIES, c.a).len() as f64) as usize];
                 if about.other != c.b && world.people[about.other].alive {
-                    standing[about.other] += 0.05 * (2.0 * about.trust - 1.0 - standing[about.other]);
+                    standing[about.other] += 0.05 * (2.0 * about.trust() - 1.0 - standing[about.other]);
                     self.gossips += 1;
                 }
             }
@@ -125,13 +130,14 @@ impl Domain for Interaction {
             // A drive never set counts as average.
             let drive = |i: usize| Some(world.of(self.drive, i)).filter(|&d| d > 0.0).unwrap_or(0.5);
             for a in world.living() {
-                for &(b, bond) in world.lovers(a) {
+                for link in world.links(BONDS, a) {
+                    let (b, bond) = (link.other, link.bond());
                     let wanted = drawn_to(world, self.pull, self.gender, a, b) && drawn_to(world, self.pull, self.gender, b, a);
                     if bond == Bond::Dating || !wanted || b < a || !world.people[b].alive || world.age(a) < 18.0 || world.age(b) < 18.0 {
                         continue;
                     }
                     // Someone with several lovers divides their time.
-                    let several = world.lovers(a).len().max(world.lovers(b).len()) as f64;
+                    let several = world.links(BONDS, a).len().max(world.links(BONDS, b).len()) as f64;
                     let chance = self.set.sex_per_week / 7.0 * (drive(a) + drive(b)) / several;
                     if rng.draw(SEX + 1000 * b as u64, a, world.day) < chance {
                         out.sex(a, b);
@@ -147,8 +153,8 @@ impl Domain for Interaction {
         for (position, &a) in around.iter().enumerate() {
             for m in 0..self.set.meetings_per_day.min(PER_MEETING) {
                 let stream = |s: u64| s + 100 * m;
-                let ties = &world.ties[a];
-                let total: f64 = ties.iter().map(|t| t.strength).sum();
+                let ties = world.links(TIES, a);
+                let total: f64 = ties.iter().map(|t| t.strength()).sum();
                 let b = if total <= 0.0 || rng.draw(stream(NEW_OR_KNOWN), a, world.day) < self.set.meet_new {
                     // Anyone else.
                     let mut k = (rng.draw(stream(WHOM), a, world.day) * (around.len() - 1) as f64) as usize;
@@ -161,7 +167,7 @@ impl Domain for Interaction {
                     let mut left = rng.draw(stream(WHOM), a, world.day) * total;
                     let mut chosen = ties[ties.len() - 1].other;
                     for t in ties {
-                        left -= t.strength;
+                        left -= t.strength();
                         if left <= 0.0 {
                             chosen = t.other;
                             break;
@@ -172,14 +178,14 @@ impl Domain for Interaction {
                 if !world.people[b].alive {
                     continue;
                 }
-                let trust = ties.iter().find(|t| t.other == b).map_or(0.5, |t| t.trust);
+                let trust = ties.iter().find(|t| t.other == b).map_or(0.5, |t| t.trust());
                 let apart = (rng.draw(TEMPERAMENT, a, 0) - rng.draw(TEMPERAMENT, b, 0)).abs();
                 // Two random temperaments are a third apart on average.
                 let pair = |id: Id| (world.of(id, a) + world.of(id, b)) / 2.0;
                 let kindly = pair(self.agreeableness);
                 let manner = if kindly > 0.0 { kindly - 0.5 - 0.5 * (pair(self.sadism) - 1.0 / 3.0) } else { 0.0 };
                 let good = self.set.good_base
-                    + self.set.feeling_effect * world.regard_for(a, b)
+                    + self.set.feeling_effect * world.link_to(REGARD, a, b)
                     + self.set.reputation_effect * world.of(self.reputation, b)
                     - if self.quarrels.contains(&(a.min(b), a.max(b))) { 0.3 } else { 0.0 }
                     + self.set.agreeableness_effect * manner

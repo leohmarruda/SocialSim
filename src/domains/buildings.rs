@@ -38,7 +38,7 @@ impl Buildings {
 impl Domain for Buildings {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.wood = world.id("wood")?;
-        self.standing = NAMES.map(|n| world.city_value(n));
+        self.standing = NAMES.map(|n| world.writes(n));
         Ok(())
     }
 

@@ -50,12 +50,12 @@ impl Domain for Health {
         if self.set.days_ill == 0 {
             return Err("health: an illness lasts at least a day".into());
         }
-        self.sick = world.person_value("sick");
-        self.hunger = world.person_value("hunger");
-        self.short = world.city_value("energy_short");
-        self.cold = world.city_value("temperature");
-        self.clinic = world.city_value("clinic");
-        self.quarantine = world.city_value("law_quarantine");
+        self.sick = world.writes("sick");
+        self.hunger = world.reads("hunger");
+        self.short = world.reads("energy_short");
+        self.cold = world.reads("temperature");
+        self.clinic = world.reads("clinic");
+        self.quarantine = world.reads("law_quarantine");
         Ok(())
     }
 

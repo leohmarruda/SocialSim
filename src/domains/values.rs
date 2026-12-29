@@ -7,6 +7,8 @@
 //! Being likely to be caught deters more than a harsh penalty (Nagin, criminal justice).
 //! See research/behaviour-sources.md. All strengths below are still guesses.
 
+use crate::domains::common::TieLink;
+use crate::domains::vocabulary::TIES;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -72,17 +74,18 @@ impl Values {
 
 impl Domain for Values {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
+        world.reads_relation(TIES);
         if self.set.free_rider_share + self.set.conditional_share > 1.0 {
             return Err("values: the shares of free riders and conditional cooperators exceed 1".into());
         }
         self.fish = world.id("fish")?;
-        self.hunger = world.person_value("hunger");
-        self.share = world.city_value("fish_share");
-        self.cheats = world.person_value("cheats");
-        self.certainty = world.city_value("sanction_certainty");
-        self.severity = world.city_value("sanction_severity_days");
-        self.devotion = world.person_value("devotion");
-        self.character = ["greed", "psychopathy", "machiavellianism", "conscientiousness", "agreeableness"].map(|n| world.person_value(n));
+        self.hunger = world.reads("hunger");
+        self.share = world.reads("fish_share");
+        self.cheats = world.writes("cheats");
+        self.certainty = world.reads("sanction_certainty");
+        self.severity = world.reads("sanction_severity_days");
+        self.devotion = world.reads("devotion");
+        self.character = ["greed", "psychopathy", "machiavellianism", "conscientiousness", "agreeableness"].map(|n| world.reads(n));
         Ok(())
     }
 
@@ -106,15 +109,15 @@ impl Domain for Values {
             + self.set.severity_effect * (world.city(self.severity) / 30.0).min(1.0);
         for i in world.living() {
             let kind = rng.draw(KIND, i, 0); // the same all their life
-            let ties = &world.ties[i];
-            let known: f64 = ties.iter().map(|t| t.strength).sum();
+            let ties = world.links(TIES, i);
+            let known: f64 = ties.iter().map(|t| t.strength()).sum();
             let seen = match self.set.follow {
                 Follow::Town => self.seen,
                 Follow::Ties => {
                     let broke: f64 = ties
                         .iter()
                         .filter(|t| share > 0.0 && caught[t.other] > share + 1e-9)
-                        .map(|t| t.strength)
+                        .map(|t| t.strength())
                         .sum();
                     if known > 0.0 { broke / known } else { 0.0 }
                 }

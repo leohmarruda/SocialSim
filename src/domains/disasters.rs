@@ -70,15 +70,15 @@ impl Disasters {
 
 impl Domain for Disasters {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.ids = NAMES.map(|n| world.city_value(n));
-        self.damage = world.city_value("house_damage");
-        self.sky = world.city_value("sky");
-        self.temperature = world.city_value("temperature");
-        self.wind = world.city_value("wind");
+        self.ids = NAMES.map(|n| world.writes(n));
+        self.damage = world.writes("house_damage");
+        self.sky = world.reads("sky");
+        self.temperature = world.reads("temperature");
+        self.wind = world.reads("wind");
         self.wood = world.id("wood").ok();
-        self.officers = world.city_value("police_officers");
-        self.office = world.person_value("office");
-        self.clinic = world.city_value("clinic");
+        self.officers = world.reads("police_officers");
+        self.office = world.reads("office");
+        self.clinic = world.reads("clinic");
         Ok(())
     }
 

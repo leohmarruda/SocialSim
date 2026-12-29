@@ -4,7 +4,8 @@
 //! Writes "mood" and "satisfaction" (mood over 100) for each person, and each person's
 //! regard for others: above 0 is liking, below 0 is disliking.
 
-use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
+use crate::domains::vocabulary::REGARD;
+use crate::engine::{Link, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
 /// Where mood rests when nothing happens.
@@ -35,9 +36,10 @@ impl SimpleMotivation {
 
 impl Domain for SimpleMotivation {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.mood = world.person_value("mood");
-        self.satisfaction = world.person_value("satisfaction");
-        self.hunger = world.person_value("hunger");
+        world.writes_relation(REGARD);
+        self.mood = world.writes("mood");
+        self.satisfaction = world.writes("satisfaction");
+        self.hunger = world.reads("hunger");
         Ok(())
     }
 
@@ -47,7 +49,7 @@ impl Domain for SimpleMotivation {
         // Liking fades to half in six months without meetings.
         let fade = 0.5f64.powf(1.0 / 180.0);
         let mut regard: Vec<Vec<(usize, f64)>> = (0..n)
-            .map(|i| world.regard(i).iter().filter(|r| world.people[r.0].alive).map(|r| (r.0, r.1 * fade)).collect())
+            .map(|i| world.links(REGARD, i).iter().filter(|r| world.people[r.other].alive).map(|r| (r.other, r.values[0] * fade)).collect())
             .collect();
         let mut lift = vec![0.0; n];
         for c in &world.contacts {
@@ -71,7 +73,7 @@ impl Domain for SimpleMotivation {
         // Losing someone liked.
         for dead in (0..self.alive.len()).filter(|&i| self.alive[i] && !world.people[i].alive) {
             for i in world.living() {
-                lift[i] -= 40.0 * world.regard_for(i, dead).max(0.0);
+                lift[i] -= 40.0 * world.link_to(REGARD, i, dead).max(0.0);
             }
         }
         for (i, list) in regard.into_iter().enumerate().filter(|(i, _)| world.people[*i].alive) {
@@ -80,7 +82,7 @@ impl Domain for SimpleMotivation {
             let mood = (was + 0.05 * (USUAL - was) + strength * (lift[i] - hungry)).clamp(1.0, 100.0);
             out.set_person(self.mood, i, mood);
             out.set_person(self.satisfaction, i, mood / 100.0);
-            out.set_regard(i, list.into_iter().filter(|r| r.1.abs() > 0.02).collect());
+            out.set_links(REGARD, i, list.into_iter().filter(|r| r.1.abs() > 0.02).map(|(other, r)| Link { other, values: [r, 0.0] }).collect());
             self.mood_sum += mood;
             self.low += (mood < 30.0) as u64;
             self.person_days += 1;
@@ -90,7 +92,7 @@ impl Domain for SimpleMotivation {
 
     fn report(&mut self, world: &World, out: &mut Indicators) {
         let n = world.living().count().max(1) as f64;
-        let count = |test: fn(f64) -> bool| world.living().flat_map(|i| world.regard(i)).filter(|r| test(r.1)).count() as f64 / n;
+        let count = |test: fn(f64) -> bool| world.living().flat_map(|i| world.links(REGARD, i)).filter(|r| test(r.values[0])).count() as f64 / n;
         let days = self.person_days.max(1) as f64;
         out.push(("mood".into(), self.mood_sum / days));
         out.push(("low_mood_share".into(), self.low as f64 / days));

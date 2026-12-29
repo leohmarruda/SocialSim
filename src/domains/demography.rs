@@ -17,7 +17,9 @@
 //! "open_to_many". Every rate here is a guess.
 
 use crate::domains::common::{degree, drawn_to, may_attract};
-use crate::engine::{Act, Bond, Domain, Id, Indicators, Intents, Rng, Sex, World};
+use crate::domains::common::{Bond, BondLink};
+use crate::domains::vocabulary::{BONDS, TIES};
+use crate::engine::{Act, Link, Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
 
 const DEATH: u64 = 2;
@@ -303,7 +305,7 @@ impl Demography {
             let can = |b: usize| {
                 b != a && world.age(b) >= grown && world.people[b].alive && self.mutual(world, a, b, kind) && self.may_add(rng, a, b) && may_attract(world, rng, a, b)
             };
-            let mut choice: Vec<usize> = world.ties[a].iter().map(|t| t.other).filter(|&b| can(b)).collect();
+            let mut choice: Vec<usize> = world.links(TIES, a).iter().map(|t| t.other).filter(|&b| can(b)).collect();
             if choice.is_empty() {
                 choice = adults.iter().copied().filter(|&b| can(b)).collect();
             }
@@ -318,16 +320,18 @@ impl Demography {
 
 impl Domain for Demography {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.hunger = world.person_value("hunger");
-        self.sheltered = world.person_value("sheltered");
-        self.partner = world.person_value("partner");
-        self.sex_modelled = world.city_value("sex_modelled");
-        self.open = world.person_value("open_to_many");
-        self.polycule = world.person_value("polycule");
-        self.gender = world.person_value("gender");
-        self.romantic = world.person_value("attraction_romantic");
-        self.sexual = world.person_value("attraction_sexual");
-        self.casual = world.person_value("sociosexuality");
+        world.writes_relation(BONDS);
+        world.reads_relation(TIES);
+        self.hunger = world.reads("hunger");
+        self.sheltered = world.reads("sheltered");
+        self.partner = world.writes("partner");
+        self.sex_modelled = world.reads("sex_modelled");
+        self.open = world.writes("open_to_many");
+        self.polycule = world.writes("polycule");
+        self.gender = world.reads("gender");
+        self.romantic = world.reads("attraction_romantic");
+        self.sexual = world.reads("attraction_sexual");
+        self.casual = world.reads("sociosexuality");
         self.life = vec![Life::default(); world.people.len()];
         Ok(())
     }
@@ -343,12 +347,12 @@ impl Domain for Demography {
             let first = bonds.iter().find(|l| l.1 == Bond::Romantic);
             out.set_person(self.partner, i, first.map_or(0.0, |l| (l.0 + 1) as f64));
             out.set_person(self.open, i, self.open_to_many(rng, i) as u8 as f64);
-            out.set_bonds(i, bonds.clone());
+            out.set_links(BONDS, i, bonds.iter().map(|&(other, kind)| Link { other, values: [kind as usize as f64, 0.0] }).collect());
         }
         self.groups(world, rng, out);
         // The dead hold no bonds. The living still see theirs on the day of a death.
-        for i in (0..world.people.len()).filter(|&i| !world.people[i].alive && !world.lovers(i).is_empty()) {
-            out.set_bonds(i, Vec::new());
+        for i in (0..world.people.len()).filter(|&i| !world.people[i].alive && !world.links(BONDS, i).is_empty()) {
+            out.set_links(BONDS, i, Vec::new());
         }
         // Pregnancy and birth.
         for &w in &women {
@@ -443,9 +447,9 @@ impl Domain for Demography {
         // Bonds as they stand.
         let (mut several, mut related, mut dating) = (0usize, 0usize, 0usize);
         for i in world.living() {
-            several += (world.lovers(i).iter().filter(|l| l.1 != Bond::Dating).count() >= 2) as usize;
-            dating += world.lovers(i).iter().any(|l| l.1 == Bond::Dating) as usize;
-            related += world.lovers(i).iter().filter(|l| l.0 > i && degree(world, i, l.0) > 0).count();
+            several += (world.links(BONDS, i).iter().filter(|l| l.bond() != Bond::Dating).count() >= 2) as usize;
+            dating += world.links(BONDS, i).iter().any(|l| l.bond() == Bond::Dating) as usize;
+            related += world.links(BONDS, i).iter().filter(|l| l.other > i && degree(world, i, l.other) > 0).count();
         }
         let mut sizes = std::collections::BTreeMap::new();
         for i in world.living() {

@@ -6,6 +6,7 @@
 //! Most is done to someone the person knows. Dark traits, anger and addiction make it
 //! likelier. Courts and police do not respond yet. Every rate is a guess.
 
+use crate::domains::vocabulary::{BONDS, TIES};
 use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -45,11 +46,13 @@ impl Violence {
 
 impl Domain for Violence {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.psychopathy = world.person_value("psychopathy");
-        self.sadism = world.person_value("sadism");
-        self.anger = world.person_value("feel_anger");
-        self.addiction = world.person_value("addiction");
-        self.law = world.city_value("law_violence");
+        world.reads_relation(TIES);
+        world.reads_relation(BONDS);
+        self.psychopathy = world.reads("psychopathy");
+        self.sadism = world.reads("sadism");
+        self.anger = world.reads("feel_anger");
+        self.addiction = world.reads("addiction");
+        self.law = world.reads("law_violence");
         Ok(())
     }
 
@@ -77,7 +80,7 @@ impl Domain for Violence {
                 let may = |v: usize| {
                     v != i && world.people[v].alive && world.age(v) >= 15.0 && adult(v) == adult(i)
                 };
-                let mut near: Vec<usize> = world.lovers(i).iter().map(|l| l.0).chain(world.ties[i].iter().map(|t| t.other)).filter(|&v| may(v)).collect();
+                let mut near: Vec<usize> = world.links(BONDS, i).iter().map(|l| l.other).chain(world.links(TIES, i).iter().map(|t| t.other)).filter(|&v| may(v)).collect();
                 if near.is_empty() {
                     near = old_enough.iter().copied().filter(|&v| may(v)).collect();
                 }

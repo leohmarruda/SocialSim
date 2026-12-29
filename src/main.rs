@@ -1,3 +1,4 @@
+mod bench;
 mod domains;
 mod engine;
 mod experiment;
@@ -25,6 +26,15 @@ fn main() {
     if paths.first().is_some_and(|p| p == "tree") {
         let shown = paths.get(1).ok_or_else(|| "give a run file".to_string()).and_then(|p| tree::show(p));
         if let Err(e) = shown {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    // "bench <experiment file>" times each module.
+    if paths.first().is_some_and(|p| p == "bench") {
+        let timed = paths.get(1).ok_or_else(|| "give an experiment file".to_string()).and_then(|p| load(p)).and_then(|(ex, city)| bench::run(&ex, &city));
+        if let Err(e) = timed {
             eprintln!("{e}");
             std::process::exit(1);
         }
@@ -87,6 +97,29 @@ mod tests {
                 let a = ex.run(&city, &condition, 7, false).unwrap();
                 let b = ex.run(&city, &condition, 7, true).unwrap();
                 assert_eq!((a.day, a.indicators), (b.day, b.indicators), "{file}");
+            }
+        }
+    }
+
+    /// Prints one line per experiment condition that changes if any result changes.
+    /// Run with: cargo test --release fingerprint -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn fingerprint() {
+        use std::hash::{Hash, Hasher};
+        let mut files: Vec<_> = std::fs::read_dir("experiments").unwrap().map(|f| f.unwrap().path()).collect();
+        files.sort();
+        for file in files {
+            let file = file.to_str().unwrap().replace('\\', "/");
+            if file.contains("night-") {
+                continue;
+            }
+            let (ex, city) = load(&file).unwrap();
+            for (n, condition) in ex.conditions().into_iter().enumerate() {
+                let run = ex.run(&city, &condition, 7, false).unwrap();
+                let mut hash = std::collections::hash_map::DefaultHasher::new();
+                serde_json::to_string(&run).unwrap().hash(&mut hash);
+                println!("PRINT {file} {n} {:016x}", hash.finish());
             }
         }
     }

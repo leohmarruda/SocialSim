@@ -45,9 +45,9 @@ impl Domain for Economy {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.money = world.id("money")?;
         self.wood = world.id("wood").ok();
-        self.wealth_value = world.person_value("wealth");
-        self.price = world.city_value("food_price");
-        self.food_days = world.city_value("food_days");
+        self.wealth_value = world.writes("wealth");
+        self.price = world.writes("food_price");
+        self.food_days = world.reads("food_days");
         Ok(())
     }
 

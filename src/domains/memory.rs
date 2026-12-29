@@ -40,11 +40,13 @@ impl Memory {
 
 impl Domain for Memory {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.burden = world.person_value("burden");
-        self.gladness = world.person_value("gladness");
-        self.thought = world.person_value("thought");
-        self.hunger = world.person_value("hunger");
-        self.damage = world.city_value("house_damage");
+        world.reads_relation(crate::domains::vocabulary::BONDS);
+        world.reads_relation(crate::domains::vocabulary::TIES);
+        self.burden = world.writes("burden");
+        self.gladness = world.writes("gladness");
+        self.thought = world.writes("thought");
+        self.hunger = world.reads("hunger");
+        self.damage = world.reads("house_damage");
         Ok(())
     }
 

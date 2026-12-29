@@ -65,10 +65,10 @@ impl Domain for Institutions {
         if self.set.list.len() > 32 || self.set.list.iter().any(|i| i.meets_every_days == 0) {
             return Err("institutions: at most 32, each meeting every 1 day or more".into());
         }
-        self.member_of = world.person_value("member_of");
-        self.officers = world.city_value("police_officers");
-        self.hunger = world.person_value("hunger");
-        self.devotion = world.person_value("devotion");
+        self.member_of = world.writes("member_of");
+        self.officers = world.writes("police_officers");
+        self.hunger = world.reads("hunger");
+        self.devotion = world.reads("devotion");
         Ok(())
     }
 

@@ -18,7 +18,9 @@
 //! others (-1 to 1).
 
 use crate::domains::common::{closeness, drawn_to, may_attract};
-use crate::engine::{Act, Bond, Domain, Id, Indicators, Intents, Rng, World};
+use crate::domains::common::{Bond, BondLink, TieLink};
+use crate::domains::vocabulary::{BONDS, REGARD, TIES};
+use crate::engine::{Act, Link, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
 const ASPIRE: u64 = 90; // plus 100 per aspiration
@@ -178,13 +180,16 @@ impl Motivation {
 
 impl Domain for Motivation {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        self.needs = NEEDS.map(|n| world.person_value(&format!("need_{n}")));
-        self.feel = EMOTIONS.map(|e| world.person_value(&format!("feel_{}", e.0)));
-        self.satisfaction = world.person_value("satisfaction");
-        self.aspiration = world.person_value("aspiration");
-        self.mood = world.person_value("mood");
-        self.goals = world.person_value("goals_met");
-        let mut person = |name: &str| world.person_value(name);
+        world.writes_relation(REGARD);
+        world.reads_relation(TIES);
+        world.reads_relation(BONDS);
+        self.needs = NEEDS.map(|n| world.writes(&format!("need_{n}")));
+        self.feel = EMOTIONS.map(|e| world.writes(&format!("feel_{}", e.0)));
+        self.satisfaction = world.writes("satisfaction");
+        self.aspiration = world.writes("aspiration");
+        self.mood = world.writes("mood");
+        self.goals = world.writes("goals_met");
+        let mut person = |name: &str| world.reads(name);
         self.hunger = person("hunger");
         self.sheltered = person("sheltered");
         self.open = person("open_to_many");
@@ -208,10 +213,10 @@ impl Domain for Motivation {
         self.sadism = person("sadism");
         self.resilience = person("resilience");
         self.stress = person("stress");
-        self.savings = world.group_value("savings");
-        self.food_days = world.city_value("food_days");
-        self.damage = world.city_value("house_damage");
-        self.share = world.city_value("fish_share");
+        self.savings = world.reads("savings");
+        self.food_days = world.reads("food_days");
+        self.damage = world.reads("house_damage");
+        self.share = world.reads("fish_share");
         self.fish = world.id("fish").ok();
         Ok(())
     }
@@ -221,7 +226,7 @@ impl Domain for Motivation {
         let alive = |i: usize| world.people[i].alive;
         let of = |id: Id, i: usize| world.of(id, i);
         let may_court = |a: usize, b: usize| drawn_to(world, self.pull, self.gender, a, b) && may_attract(world, rng, a, b);
-        let romantic = |a: usize, b: usize| world.lovers(a).iter().any(|l| l.0 == b && l.1 == Bond::Romantic);
+        let romantic = |a: usize, b: usize| world.links(BONDS, a).iter().any(|l| l.other == b && l.bond() == Bond::Romantic);
         let dead: Vec<usize> = (0..self.alive.len()).filter(|&i| self.alive[i] && !alive(i)).collect();
         let first_new = self.minds.len();
         self.minds.resize(n, Mind::default());
@@ -336,9 +341,9 @@ impl Domain for Motivation {
                 }
                 // `other`'s partner may hear of friendly company that could be a rival.
                 if c.good {
-                    for &(p, _) in world.lovers(other) {
+                    for p in world.links(BONDS, other).iter().map(|l| l.other) {
                         let minds_it = if of(self.open, p) > 0.0 { 0.3 } else { 1.0 };
-                        if p != me && alive(p) && may_court(me, other) && !world.lovers(me).iter().any(|l| l.0 == p) && roll(2) < 0.05 {
+                        if p != me && alive(p) && may_court(me, other) && !world.links(BONDS, me).iter().any(|l| l.other == p) && roll(2) < 0.05 {
                             stir(&mut self.minds, p, JEALOUSY, 0.3 * minds_it);
                         }
                     }
@@ -367,7 +372,7 @@ impl Domain for Motivation {
         // How many others think well of each person.
         let mut admirers = vec![0u32; n];
         for i in (0..n).filter(|&i| alive(i)) {
-            for &(other, r) in world.regard(i) {
+            for &Link { other, values: [r, _] } in world.links(REGARD, i) {
                 if r > 0.3 {
                     admirers[other] += 1;
                 }
@@ -384,10 +389,10 @@ impl Domain for Motivation {
 
         for i in (0..n).filter(|&i| alive(i)) {
             let hungry = of(self.hunger, i);
-            let ties = &world.ties[i];
-            let tied: f64 = ties.iter().map(|t| t.strength).sum();
-            let close = ties.iter().filter(|t| t.strength > 0.5).count();
-            let partnered = world.lovers(i).iter().any(|l| l.1 == Bond::Romantic);
+            let ties = world.links(TIES, i);
+            let tied: f64 = ties.iter().map(|t| t.strength()).sum();
+            let close = ties.iter().filter(|t| t.strength() > 0.5).count();
+            let partnered = world.links(BONDS, i).iter().any(|l| l.bond() == Bond::Romantic);
             let stored = of(self.pantry_days, i).max(world.city(self.food_days));
             let housed = of(self.sheltered, i) > 0.0;
             let devotion = of(self.devotion, i);
@@ -454,7 +459,7 @@ impl Domain for Motivation {
                 let brave = of(self.resilience, i) * (tied / 3.0).min(1.0);
                 stir(&mut self.minds, i, COURAGE, 0.1 * brave);
             }
-            let wary = ties.iter().filter(|t| t.trust < 0.3).count() as f64 / ties.len().max(1) as f64;
+            let wary = ties.iter().filter(|t| t.trust() < 0.3).count() as f64 / ties.len().max(1) as f64;
             if wary > 0.5 {
                 stir(&mut self.minds, i, PARANOIA, 0.02 * (0.5 + of(self.psychopathy, i)));
             }
@@ -544,10 +549,10 @@ impl Domain for Motivation {
                 .map(|(o, v)| {
                     let warm = v[LOVE] + v[LIKING] + v[INFATUATION] + 0.3 * v[COMPASSION];
                     let cold = v[DISLIKING] + v[HATE] + v[AVERSION] + v[CONTEMPT] + 0.5 * v[PREJUDICE];
-                    (*o as usize, ((warm - cold) as f64).clamp(-1.0, 1.0))
+                    Link { other: *o as usize, values: [((warm - cold) as f64).clamp(-1.0, 1.0), 0.0] }
                 })
                 .collect();
-            out.set_regard(i, regard);
+            out.set_links(REGARD, i, regard);
         }
         self.alive = world.people.iter().map(|p| p.alive).collect();
     }
@@ -559,7 +564,7 @@ impl Domain for Motivation {
         out.push(("life_satisfaction".into(), self.satisfaction_sum / days));
         out.push(("mood".into(), self.mood_sum / days));
         out.push(("low_mood_share".into(), self.low_mood as f64 / days));
-        let count = |test: fn(f64) -> bool| living.iter().flat_map(|&i| world.regard(i)).filter(|r| test(r.1)).count() as f64 / n;
+        let count = |test: fn(f64) -> bool| living.iter().flat_map(|&i| world.links(REGARD, i)).filter(|r| test(r.values[0])).count() as f64 / n;
         out.push(("likes".into(), count(|r| r > 0.3)));
         out.push(("dislikes".into(), count(|r| r < -0.3)));
         (self.mood_sum, self.low_mood) = (0.0, 0);

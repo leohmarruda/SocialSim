@@ -90,14 +90,15 @@ impl Law {
 impl Domain for Law {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.fish = world.id("fish")?;
-        self.hunger = world.person_value("hunger");
-        self.share = world.city_value("fish_share");
-        self.cheats = world.person_value("cheats");
-        self.banned_until = world.person_value("banned_until");
-        self.detection_now = world.city_value("detection_now");
+        self.hunger = world.reads("hunger");
+        self.share = world.reads("fish_share");
+        // Who means to cheat is decided here, or left to the values domain.
+        self.cheats = if self.enforce_only { world.reads("cheats") } else { world.writes("cheats") };
+        self.banned_until = world.writes("banned_until");
+        self.detection_now = world.reads("detection_now");
         if self.enforce_only {
-            self.certainty = world.city_value("sanction_certainty");
-            self.severity = world.city_value("sanction_severity_days");
+            self.certainty = world.writes("sanction_certainty");
+            self.severity = world.writes("sanction_severity_days");
         }
         Ok(())
     }

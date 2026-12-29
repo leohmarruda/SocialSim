@@ -143,7 +143,7 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
         print_condition(condition, &ended, &why, &n, &indicators);
         conditions.push(json!({
             "id": format!("c{:02}", c + 1), "variables": condition, "ended": ended, "why_extinct": why,
-            "day": day, "runs_going": n, "indicators": indicators,
+            "wiring": runs.first().map(|r| &r.wiring), "day": day, "runs_going": n, "indicators": indicators,
         }));
         write(
             &folder.join("results.json"),

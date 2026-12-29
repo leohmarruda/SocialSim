@@ -36,9 +36,9 @@ impl Domain for Culture {
         if self.set.every_days == 0 {
             return Err("culture: festivals are at least a day apart".into());
         }
-        self.food_days = world.city_value("food_days");
-        self.hall = world.city_value("hall");
-        self.sick = world.person_value("sick");
+        self.food_days = world.reads("food_days");
+        self.hall = world.reads("hall");
+        self.sick = world.reads("sick");
         Ok(())
     }
 
