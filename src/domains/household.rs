@@ -6,6 +6,13 @@
 //! so debts stay at zero. Food is kept here too, filled by food level 2.
 //!
 //! Writes "household" for each person (0 is none), and per household "savings", "debts".
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - several generations under one roof;
+//! - who decides within a household;
+//! - inheritance of land, tools and debts.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

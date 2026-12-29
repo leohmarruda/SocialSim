@@ -14,6 +14,15 @@
 //!
 //! Not modelled yet: what each person believes of each other, rumours that are false,
 //! theft, feuds between families or groups, mediation by courts.
+//!
+//! Stub, not implemented (from LiveTown's rules): people pass on what they themselves saw, and
+//! a listener believes it according to trust in the teller and in the person described. Some
+//! rumours are lies, and the liar can be found out.
+//!
+//! Future ideas:
+//! - several meeting places chosen by taste;
+//! - favours, debts of gratitude and reciprocity;
+//! - rumours that change as they pass.
 
 use crate::domains::common::drawn_to;
 use crate::domains::common::{Bond, BondLink, TieLink};

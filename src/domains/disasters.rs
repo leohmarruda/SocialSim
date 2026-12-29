@@ -14,6 +14,11 @@
 //! Every chance and strength here is a rough guess, not taken from hazard data.
 //! Writes the city values "fire", "flood", "earthquake", "tornado", "tsunami" (severity
 //! today, 0 is none) and, with harm, "house_damage" (share of houses lost today).
+//!
+//! Future ideas:
+//! - multi-year droughts and failed seasons;
+//! - preparation: stores, firebreaks, raised floors;
+//! - aid and rebuilding after a great event.
 
 use crate::domains::weather::Climate;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
@@ -44,6 +49,8 @@ pub struct Disasters {
     officers: Id,
     office: Id,
     clinic: Id,
+    flood_risk: Id, // set by geography
+    placed: Id,     // set where geography places fires itself
     responders: usize,
 }
 
@@ -64,7 +71,7 @@ fn yearly_chances(c: Climate) -> [f64; 5] {
 impl Disasters {
     pub fn new(at: Climate, harm: bool, response_effect: f64, ignore_below: f64) -> Self {
         let yearly = yearly_chances(at).map(|p| if p < ignore_below { 0.0 } else { p });
-        Disasters { at, harm, yearly, ids: [0; 5], damage: 0, sky: 0, temperature: 0, wind: 0, wood: None, count: [0; 5], deaths: 0, response_effect, officers: 0, office: 0, clinic: 0, responders: 0 }
+        Disasters { at, harm, yearly, ids: [0; 5], damage: 0, sky: 0, temperature: 0, wind: 0, wood: None, count: [0; 5], deaths: 0, response_effect, officers: 0, office: 0, clinic: 0, flood_risk: 0, placed: 0, responders: 0 }
     }
 }
 
@@ -79,6 +86,8 @@ impl Domain for Disasters {
         self.officers = world.reads("police_officers");
         self.office = world.reads("office");
         self.clinic = world.reads("clinic");
+        self.flood_risk = world.reads("flood_risk");
+        self.placed = world.reads("fire_placed");
         Ok(())
     }
 
@@ -87,8 +96,11 @@ impl Domain for Disasters {
         let (sky, temperature, wind) = (world.city(self.sky), world.city(self.temperature), world.city(self.wind));
         // How much today's weather raises or lowers the usual chance.
         let fire_weather = if sky >= 2.0 { 0.2 } else { 1.0 + ((temperature - 20.0) / 15.0).max(0.0) + (wind / 10.0) };
-        let flood_weather = if sky >= 3.0 { 6.0 } else if sky >= 2.0 { 1.8 } else { 0.1 };
-        let today = [fire_weather, flood_weather, 1.0, 1.0, 1.0];
+        // With weather at level 0 there is no sky, and floods keep the land's usual chance.
+        let no_sky = day > 0 && world.known(self.sky, 0).is_none();
+        let flood_weather = if no_sky { 1.0 } else if sky >= 3.0 { 6.0 } else if sky >= 2.0 { 1.8 } else { 0.1 };
+        let ground = world.known(self.flood_risk, 0).unwrap_or(1.0);
+        let today = [fire_weather, flood_weather * ground, 1.0, 1.0, 1.0];
 
         let mut damage = 0.0f64;
         let office = world.living().filter(|&i| world.of(self.office, i) > 0.0).count();
@@ -106,6 +118,13 @@ impl Domain for Disasters {
             }
             self.count[k] += 1;
             if !self.harm {
+                continue;
+            }
+            // Where buildings have places, geography decides which ones a fire reaches.
+            if k == 0 && world.city(self.placed) > 0.0 {
+                if let Some(wood) = self.wood {
+                    out.add(wood, -severity * self.at.vegetation * world.quantities[wood].stock);
+                }
                 continue;
             }
             damage = 1.0 - (1.0 - damage) * (1.0 - severity * HOUSES_LOST[k] * spared);

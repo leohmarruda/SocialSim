@@ -8,6 +8,19 @@
 //! Writes "banned_until", which industry obeys, and at level 1 "cheats".
 //!
 //! Property rights belong here and in economy. Not modelled yet.
+//!
+//! Stub, not implemented (from LiveTown's rules):
+//! - A breach matters only if someone sees it, reports it and a guard acts. Witnesses may
+//!   protect friends; guards can be bribed or can refuse.
+//! - Penalties: a fine (see economy), public shaming, a day confined at home, or banishment.
+//! - Before breaking a law a person weighs it, the honest most and the sly least. An expected
+//!   fine weighs more the larger it is and the less the household owns, and half as much where
+//!   nobody keeps order, so the same fine holds back the poor more than the rich.
+//!
+//! Future ideas:
+//! - property rights over catch shares or parts of the water;
+//! - enforcement that differs by who the offender is;
+//! - amnesty and the repeal of unpopular rules.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -15,6 +28,7 @@ use serde::Deserialize;
 const HONESTY: u64 = 8;
 const CHEAT: u64 = 9;
 const CAUGHT: u64 = 10;
+const CONVICTED: u64 = 244;
 
 #[derive(Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
@@ -55,6 +69,9 @@ pub struct Law {
     certainty: Id,
     detection_now: Id, // set by politics when it governs; 0 leaves the setting
     severity: Id,
+    police: Id,     // set by police
+    peers: Id,      // set by an association
+    conviction: Id, // set by courts
     fish: Id,
     hunger: Id,
     share: Id,
@@ -69,7 +86,7 @@ pub struct Law {
 impl Law {
     pub fn new(set: Settings) -> Self {
         let (offences_by, trips, offences, bans) = (Vec::new(), 0, 0, 0);
-        Law { set, enforce_only: false, certainty: 0, detection_now: 0, severity: 0, fish: 0, hunger: 0, share: 0, cheats: 0, banned_until: 0, offences_by, trips, offences, bans }
+        Law { set, enforce_only: false, certainty: 0, detection_now: 0, severity: 0, police: 0, peers: 0, conviction: 0, fish: 0, hunger: 0, share: 0, cheats: 0, banned_until: 0, offences_by, trips, offences, bans }
     }
 }
 
@@ -98,6 +115,9 @@ impl Domain for Law {
         self.cheats = if self.enforce_only { world.reads("cheats") } else { world.writes("cheats") };
         self.banned_until = world.writes("banned_until");
         self.detection_now = world.reads("detection_now");
+        self.police = world.reads("police_coverage");
+        self.peers = world.reads("peer_watch");
+        self.conviction = world.reads("conviction");
         if self.enforce_only {
             self.certainty = world.writes("sanction_certainty");
             self.severity = world.writes("sanction_severity_days");
@@ -109,6 +129,9 @@ impl Domain for Law {
         self.offences_by.resize(world.people.len(), Vec::new());
         let share = world.city(self.share);
         let detection = Some(world.city(self.detection_now)).filter(|&d| d > 0.0).unwrap_or(self.set.detection);
+        // Police and neighbours who watch add their own chance of noticing.
+        let detection = [self.police, self.peers].iter().fold(detection, |d, &more| 1.0 - (1.0 - d) * (1.0 - world.city(more)));
+        let convicts = world.known(self.conviction, 0);
         let caught = &world.quantities[self.fish].received;
         // Yesterday's trips: who took more than their share, and who was noticed.
         let (mut trips, mut over) = (0u64, 0u64);
@@ -116,7 +139,8 @@ impl Domain for Law {
             trips += 1;
             if share > 0.0 && caught[i] > share + 1e-9 {
                 over += 1;
-                let punish = self.set.penalty != Penalty::None && rng.draw(CAUGHT, i, world.day) < detection;
+                let punish = self.set.penalty != Penalty::None && rng.draw(CAUGHT, i, world.day) < detection
+                    && convicts.is_none_or(|c| rng.draw(CONVICTED, i, world.day) < c);
                 if punish {
                     let past = &mut self.offences_by[i];
                     past.retain(|&d| world.day - d < self.set.forget_days);

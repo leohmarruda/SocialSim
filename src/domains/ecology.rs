@@ -1,6 +1,22 @@
 //! Ecology, level 1: logistic regrowth of any renewable quantity. Fish are always as easy to catch.
 //!
 //! Water (drinking, supply, drought) belongs in ecology. Not modelled yet.
+//!
+//! Animals, stubs, not implemented. Fish are the only ones today.
+//! - wild game (deer, boar, birds): a second shared stock, hunted and able to be
+//!   overhunted; needs habitat, which geography would give;
+//! - farm animals (cattle, sheep, pigs, chickens): owned, need feed or pasture, give
+//!   meat, milk, eggs, wool or work; need property and farming first;
+//! - working and companion animals (dogs, cats, horses): help with hunting, guarding,
+//!   pests and carrying, or keep company;
+//! - predators and pests (wolves, rats, insects): take stock, stores or lives;
+//! - disease passing from animals to people (health).
+//! Taming a species is an innovation (see innovation.rs).
+//!
+//! Future ideas:
+//! - several resources that depend on one another (forest, game, water);
+//! - slow damage that does not recover, and tipping points;
+//! - seasons of plenty and scarcity.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

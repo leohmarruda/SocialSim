@@ -1,0 +1,52 @@
+# Where things stand (2026-12-29)
+
+The plan is in [dev-plan.md](dev-plan.md).
+
+## Run next
+    powershell -ExecutionPolicy Bypass -File run-overnight.ps1
+
+Five experiments, about 97,000 runs. Each writes `results/<name>/<time>/`; progress goes to
+`results/overnight.log`. Not yet run.
+
+| Experiment | Question |
+|---|---|
+| `night-screen-*` | Which guessed numbers change the outcome, under each eating rule? |
+| `night-migration` | How much arrival does the town need, and how much leaving can it stand? |
+| `night-grid` | Do quota, penalty and water conclusions hold under every eating rule? |
+
+## Known limits of the results so far
+- The eating rule drives much of the starvation. With the youngest eating first, cheating
+  left 77% of towns extinct; with the oldest first, 0.5% (200 runs each).
+- All behaviour numbers are guesses. Nothing is compared with real data.
+- Fish settings barely mattered at a quota of 10, where the lake is never short.
+- Most experiments use towns of about 10 people.
+- The combined villages (`whole`, `places`) are often short of food. `places` shrinks
+  sharply within 10 years, with or without the newest modules.
+
+## Speed
+One year at 10,000 citizens with `whole.json`: 67 s on one core (`run-bench.ps1`,
+2026-12-29, first year only). Motivation takes about half, relationships about a fifth.
+Later years may be slower, and memory use has not been measured.
+
+## Modules
+All grade 0 unless `evidence` in `src/domains/mod.rs` says otherwise. Each file lists what it
+does, what it leaves out and future ideas.
+- `experiments/whole.json`: the village with the modules built before the five below.
+- `experiments/extended.json`: adds history, anthropology, geography, supernatural and
+  innovation.
+- `experiments/places.json`: adds the spatial level (`geography` level 2), police, courts,
+  government, association and real estate.
+- History and anthropology act through the values domain. Innovation and the spirit act on
+  level 1 industry. Tax and rent act through the economy domain.
+- Level 0 is either a single input or leaving the module out; weather's is a fixed mild day.
+
+## Behaviour worth knowing
+- Effects of personality and motivation on others are 0 unless set.
+- Sex is an interaction between adults in a couple. Where it is on, pregnancy needs it.
+- Adolescents may date, never sexually. Sexual violence is between adults.
+- Relatives bond only rarely (`DESPITE_KINSHIP` in `src/domains/common.rs`).
+- Every run file holds the family tree under `people`.
+- Trust lives in relationships only.
+
+Choices made because of AI content policy are logged in
+[content-policy-log.md](../content-policy-log.md).

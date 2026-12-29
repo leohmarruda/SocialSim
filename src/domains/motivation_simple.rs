@@ -3,6 +3,12 @@
 //!
 //! Writes "mood" and "satisfaction" (mood over 100) for each person, and each person's
 //! regard for others: above 0 is liking, below 0 is disliking.
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - liking that depends on what the other did, not only on meeting;
+//! - a mood that affects work and rule keeping.
 
 use crate::domains::vocabulary::REGARD;
 use crate::engine::{Link, Domain, Id, Indicators, Intents, Rng, World};

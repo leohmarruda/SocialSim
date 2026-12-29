@@ -147,8 +147,7 @@
       "fish_left",
       "days_hungry",
       "rule_breaking",
-      "bans"
-    ]
+      "bans", "births", "deaths"]
   },
   "replications": 300,
   "seed": 1

@@ -8,6 +8,11 @@
 //! People moving in and out belong to migration.
 //!
 //! Writes "food_from_outside", meals arriving today. The food domain takes them in.
+//!
+//! Future ideas:
+//! - trade, marriage and feuds with neighbouring towns;
+//! - news, ideas and epidemics arriving from outside;
+//! - outsiders competing for the same water.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

@@ -9,6 +9,11 @@
 //! of the day, and habits other than repeating yesterday.
 //!
 //! Writes each adult's "activity": 1 work, 2 rest, 3 company.
+//!
+//! Future ideas:
+//! - habits that are slow to change and can be picked up from others;
+//! - sleep, study, care for children and the old;
+//! - overwork and its cost to health.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

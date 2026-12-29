@@ -15,6 +15,11 @@
 //!
 //! Writes "polycule" (the group's number, or 0) for each person, each person's bonds, "partner" (1 + the first romantic partner, or 0) and
 //! "open_to_many". Every rate here is a guess.
+//!
+//! Future ideas:
+//! - death rates from a life table, with other modules removing their own causes;
+//! - fertility that responds to food, housing and schooling;
+//! - households splitting and young people leaving home.
 
 use crate::domains::common::{degree, drawn_to, may_attract};
 use crate::domains::common::{Bond, BondLink};

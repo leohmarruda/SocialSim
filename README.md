@@ -1,0 +1,51 @@
+# LiveSocialSim
+
+A headless simulation of a community, written in Rust, for experiments on social, economic,
+political, moral and ecological behaviour. The first question: **what is required for a
+sustainable community?**
+
+It is an early research model. Every behaviour number is a guess or comes from a summary of
+a study, and nothing has been compared with real data. Results describe the model, not real
+communities.
+
+## Run it
+Needs a Rust toolchain.
+
+```sh
+cargo run --release -- experiments/minimal-city.json   # run one or more experiments
+cargo run --release -- bench experiments/whole.json    # time each module
+cargo run --release -- tree <run file>                 # print a run's family tree
+cargo test --release                                   # takes a few minutes
+```
+
+On Windows, `run-overnight.ps1` runs the large night experiments and `run-bench.ps1` times
+the model from 100 to 10,000 citizens. Both keep the machine awake.
+
+## How it works
+- An **experiment** (`experiments/*.json`) names a starting town, a level for each module,
+  parameters, what is varied, replications and the indicators to record.
+- A **town** (`cities/*.json`) holds the people, resources and climate.
+- The **engine** (`src/engine.rs`) advances one day at a time. Modules never call each
+  other: they read and write values declared in `src/domains/vocabulary.rs`, each with one
+  writer.
+- **Modules** (`src/domains/`) each cover one domain. Leaving a module out, or level 0, is
+  the simplest version. Each file says what it does, what it leaves out and what could come
+  later.
+- **Results** go to `results/<name>/<time>/`: a summary with the code version, and one file
+  per run. They are not kept in git.
+
+Runs with the same seed give the same results, whatever order the modules run in.
+
+## Spatial model
+Off by default. With `geography` at level 2, houses and public buildings have tiles, walking
+takes working time and fire spreads from tile to tile. Physical movement and collisions are
+not built.
+
+## Documents
+| File | Holds |
+|---|---|
+| [docs/spec.md](docs/spec.md) | Purpose, rules of design, the sustainability test |
+| [docs/dev-plan.md](docs/dev-plan.md) | What is done and what comes next |
+| [docs/NOTES.md](docs/NOTES.md) | Where things stand |
+| [content-policy-log.md](content-policy-log.md) | Where AI content policy narrowed the model |
+| [research/behaviour-sources.md](research/behaviour-sources.md) | Sources for behaviour numbers |

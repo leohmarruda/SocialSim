@@ -120,8 +120,7 @@
       "fish_left",
       "days_hungry",
       "arrivals",
-      "departures"
-    ]
+      "departures", "births", "deaths"]
   },
   "replications": 500,
   "seed": 1

@@ -11,6 +11,11 @@
 //! Not modelled yet (stubs): soil and its fertility; plants, trees by kind, seeds and
 //! weeds; crops and farming; farm animals, pets and wild animals; hunting; pollution,
 //! drinking water; how weather affects growth.
+//!
+//! Future ideas:
+//! - fish of different ages and sizes, so that what is caught matters;
+//! - a second species as predator or prey;
+//! - pollution from the town.
 
 use crate::domains::ecology::Growth;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};

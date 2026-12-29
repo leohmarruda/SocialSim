@@ -4,6 +4,11 @@
 //! Writes the city value "energy_short" (share of today's need that went unmet).
 //!
 //! Not modelled yet: a grid, bills, batteries, other fuels, energy for work and transport.
+//!
+//! Future ideas:
+//! - fuels that run out and new ones that replace them;
+//! - shared energy works that need upkeep;
+//! - energy for tools and transport, not only for warmth.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

@@ -1,5 +1,10 @@
 //! The town's industries: adults fish while the larder is low, otherwise cut wood if
 //! the houses need it. Fishing can be limited by a daily quota or a closure.
+//!
+//! Future ideas:
+//! - trades with their own skills and tools, chosen by pay and taste;
+//! - teams and boats that need cooperation;
+//! - seasonal work.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -54,6 +59,10 @@ pub struct Industry {
     activity: Id,     // set by habits
     skill: Id,        // set by knowledge_and_skills
     tool_yield: Id,   // set by technology
+    productivity: Id, // set by innovation
+    spirit_yield: Id, // set by supernatural
+    travel: [Id; 2],  // to water and to wood, set by geography level 2
+    assoc_quota: Id,  // set by an association
     cheats: Id,       // set by law
     banned_until: Id, // set by law
     caught: f64,
@@ -62,7 +71,7 @@ pub struct Industry {
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, productivity: 0, spirit_yield: 0, travel: [0; 2], assoc_quota: 0, caught: 0.0, days: 0 }
     }
 }
 
@@ -85,6 +94,10 @@ impl Domain for Industry {
         self.activity = world.reads("activity");
         self.skill = world.reads("skill");
         self.tool_yield = world.reads("tool_yield");
+        self.productivity = world.reads("productivity");
+        self.spirit_yield = world.reads("spirit_yield");
+        self.travel = ["travel_water", "travel_wood"].map(|n| world.reads(n));
+        self.assoc_quota = world.reads("assoc_quota");
         Ok(())
     }
 
@@ -94,13 +107,15 @@ impl Domain for Industry {
         let banned = |i: usize| world.of(self.banned_until, i) > world.day as f64;
         let allowed = adults.iter().filter(|&&i| !banned(i)).count();
         let decided = Some(world.city(self.rule_quota)).filter(|&q| q > 0.0);
-        let share = decided.or(self.set.daily_quota).map_or(f64::INFINITY, |q| q / allowed.max(1) as f64);
+        let ours = Some(world.city(self.assoc_quota)).filter(|&q| q > 0.0);
+        let limit = [decided.or(self.set.daily_quota), ours].into_iter().flatten().reduce(f64::min);
+        let share = limit.map_or(f64::INFINITY, |q| q / allowed.max(1) as f64);
         out.set_city(self.share, if share.is_finite() { share } else { 0.0 });
         for i in adults {
             if world.of(self.sick, i) > 0.0 || world.known(self.activity, i).is_some_and(|a| a != 1.0) {
                 continue;
             }
-            let work = brought(world, self.skill, self.tool_yield, i);
+            let work = brought(world, self.skill, self.tool_yield, i) * world.known(self.productivity, 0).unwrap_or(1.0);
             let stored = match self.set.decide_by {
                 DecideBy::Town => world.city(self.food_days),
                 DecideBy::Household => world.of(self.pantry_days, i),
@@ -109,12 +124,13 @@ impl Domain for Industry {
             if fishing && !banned(i) {
                 if rng.draw(LUCK_STREAM, i, world.day) < self.set.luck {
                     let able = 1.0 - self.set.impairment_effect * world.of(self.impairment, i);
-                    let reach = self.set.fish_per_day * world.city(self.availability) * able * work;
+                    let reach = self.set.fish_per_day * world.city(self.availability) * able * work * (1.0 - world.of(self.travel[0], i))
+                        * world.known(self.spirit_yield, 0).unwrap_or(1.0);
                     let limit = if world.of(self.cheats, i) > 0.0 { f64::INFINITY } else { share };
                     out.claim(self.fish, i, reach.min(limit));
                 }
             } else if world.city(self.wood_wanted) > 0.0 {
-                out.claim(self.wood, i, self.set.wood_per_day * work);
+                out.claim(self.wood, i, self.set.wood_per_day * work * (1.0 - world.of(self.travel[1], i)));
             }
         }
     }

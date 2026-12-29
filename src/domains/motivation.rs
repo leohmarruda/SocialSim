@@ -16,6 +16,19 @@
 //! Writes, for each person, "need_<level>", "satisfaction", "aspiration" (1 to 5, 0 none
 //! yet), "goals_met", "feel_<emotion>"; and, for the engine, each person's regard for
 //! others (-1 to 1).
+//!
+//! Stub, not implemented (from LiveTown's rules). Prejudice today is toward one person of
+//! another group or religion, from a first meeting, and fades with good contact.
+//! - Prejudice as an attitude to a whole group, starting from the hostility between the groups
+//!   and the person's traits; children take most of it from their parents (LiveTown: 70% of
+//!   their average). Harm raises it.
+//! - Blame: after a misfortune some people pick a culprit, more often someone they are
+//!   prejudiced against, whether or not that person did it.
+//!
+//! Future ideas:
+//! - goals that change over a life;
+//! - status and envy as drivers of over-use;
+//! - care for descendants as a reason to restrain.
 
 use crate::domains::common::{closeness, drawn_to, may_attract};
 use crate::domains::common::{Bond, BondLink, TieLink};

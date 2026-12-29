@@ -1,4 +1,4 @@
-# LiveTownSim: plan
+# LiveSocialSim: plan
 
 Status: draft, 2026-12-29. Items marked **[proposed]** were suggested by Claude and are not yet decided.
 
@@ -27,6 +27,22 @@ Thresholds are set before an experiment runs, and are part of its definition.
 
 A first testable form of the question: **which rules and social conditions let a community share a renewable resource without exhausting it?** Ostrom's design principles for commons institutions give hypotheses to switch on and off.
 
+### Operational test [proposed]
+A run passes if all four hold. Thresholds are starting guesses.
+
+| Condition | Measure | Threshold |
+|---|---|---|
+| People survive | population, last 10 years against the start | at least 80%, never extinct |
+| People renew themselves | births minus deaths, last 20 years | not below zero |
+| People eat | share of person-days hungry, any one year | below 5% |
+| The resource lasts | fish stock against an unfished lake, and its trend over the last 20 years | above 30%, not falling |
+
+A condition counts as sustainable if at least 90% of seeds pass; the share is always shown.
+
+**Monitored, not pass or fail:** health (`sick_share`, `illnesses`, `illness_deaths`), debt
+(nothing borrows yet, so it stays at zero; until then `unable_to_pay_share`), trust,
+rule-following, inequality and wellbeing.
+
 ## Experiment workflow
 1. **Prompt:** the question in plain words. A language model may draft the experiment file from it; the author reviews it.
 2. **Setup:** duration, time resolution, what is varied, and the thresholds.
@@ -48,6 +64,9 @@ its effect is large. To be added or kept, a variable or mechanism needs one of:
 2. published evidence of a sizeable effect.
 
 A test for keeping it: switch it off and see whether any conclusion changes (same seeds).
+
+Every mechanism also needs a test showing that it has an effect: a rule that is written but
+never runs looks the same in the results as one that does not matter.
 
 **Evidence grades**, one for each domain level, written into every results file:
 
@@ -80,7 +99,7 @@ each with a scope, unit and range, and relations between two people. Everything 
 private. A module declares what it reads and writes; each has one writer; a write out of
 range or undeclared stops the run. `results.json` lists the wiring of each condition.
 
-**Cost:** `livetownsim bench <experiment>` measures each module's time per person and day and
+**Cost:** `livesocialsim bench <experiment>` measures each module's time per person and day and
 how it grows with town size. Costs are measured, not estimated, and hold for one machine
 and one set of settings.
 
@@ -142,10 +161,28 @@ trait Domain {
 
 **The cost:** changes take effect in the next cycle, not instantly, and a new interaction between domains needs a new shared quantity or event. The shared vocabulary is therefore the hardest part to get right. It is designed in phase 0 and tried with two or three domains in phase 2 before being frozen.
 
+## Space
+One map, at two levels of detail, so that things can be occupied, used, targeted, moved,
+travelled to and collide.
+
+| Level | Time step | What it answers | State |
+|---|---|---|---|
+| None | day | nothing spatial | default |
+| Places (`geography` level 2) | day; a fire runs in short steps inside it | which buildings and residents a fire reaches, travel cost, neighbours | first version built |
+| Physical | seconds | collisions, crowding at a door, escape routes | proposed, for chosen events or days |
+
+Places needed no change to the engine: the module keeps the map and publishes what others
+need. The physical level would need a way to run short steps across modules.
+
 ## Performance
-10,000 citizens over 50 years is about 180 million citizen-days. At 10 events per citizen-day that is 1.8 billion events per run; at 100 it is 18 billion. At an assumed 1 to 5 million events per second on one core, a run takes 6 minutes to 5 hours. **Nothing here is measured.** The number of events per citizen-day is the main thing to keep low, and phase 1 measures it.
+Measured on 2026-12-29: one simulated year at 10,000 citizens with `whole.json` takes 67 s on
+one core of a 12th-generation i5 laptop, about 55 minutes for 50 years if later years are no
+slower. Memory use is not measured. Many runs are costly at this size (100 runs of 50 years
+is about 90 core-hours), so screen on small towns and confirm at full size.
 
 ## Phases [proposed]
+Current order of work is in [dev-plan.md](dev-plan.md).
+
 | | Build | Done when |
 |---|---|---|
 | 0 | Model description (ODD format), indicators and thresholds | It is clear what result would show the model wrong |

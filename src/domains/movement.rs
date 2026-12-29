@@ -6,6 +6,13 @@
 //!
 //! Not modelled yet: distances, streets, vehicles, traffic, swimming, travel between
 //! towns, transport systems, workplaces other than these.
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - distances and paths taken from geography;
+//! - carts, boats and roads;
+//! - collisions and crowding in the physical spatial level.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

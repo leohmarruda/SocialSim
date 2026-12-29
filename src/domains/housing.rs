@@ -2,6 +2,11 @@
 //!
 //! Not modelled yet: who owns or rents a house, houses of different size and quality,
 //! materials other than wood, plots and where they are, furniture, clothing.
+//!
+//! Future ideas:
+//! - houses of different size and quality;
+//! - owning, renting and building by the residents themselves;
+//! - overcrowding effects on health and quarrels.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -22,12 +27,13 @@ pub struct Housing {
     sheltered: Id,
     wood_wanted: Id,
     damage: Id, // share of houses a disaster destroyed yesterday
+    burnt: Id,  // houses a fire took, set by geography level 2
     store: f64,
 }
 
 impl Housing {
     pub fn new(set: Settings) -> Self {
-        Housing { set, wood: 0, houses: 0, sheltered: 0, wood_wanted: 0, damage: 0, store: 0.0 }
+        Housing { set, wood: 0, houses: 0, sheltered: 0, wood_wanted: 0, damage: 0, burnt: 0, store: 0.0 }
     }
 }
 
@@ -38,12 +44,13 @@ impl Domain for Housing {
         self.sheltered = world.writes("sheltered");
         self.wood_wanted = world.writes("wood_wanted");
         self.damage = world.reads("house_damage");
+        self.burnt = world.reads("houses_burnt");
         Ok(())
     }
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
         self.store += world.quantities[self.wood].received.iter().sum::<f64>();
-        let mut houses = world.city(self.houses) * (1.0 - world.city(self.damage));
+        let mut houses = (world.city(self.houses) * (1.0 - world.city(self.damage)) - world.city(self.burnt)).max(0.0);
         let upkeep = houses * self.set.upkeep;
         if self.store >= upkeep {
             self.store -= upkeep;

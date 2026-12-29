@@ -6,6 +6,11 @@
 //! rebuilds trust, which holds conditional cooperators to the rule.
 //! Being likely to be caught deters more than a harsh penalty (Nagin, criminal justice).
 //! See research/behaviour-sources.md. All strengths below are still guesses.
+//!
+//! Future ideas:
+//! - values passed from parents and changed by experience;
+//! - fairness: restraint falls when others are seen to gain unfairly;
+//! - concern for the future as its own trait.
 
 use crate::domains::common::TieLink;
 use crate::domains::vocabulary::TIES;
@@ -61,6 +66,9 @@ pub struct Values {
     certainty: Id,
     severity: Id,
     devotion: Id,
+    restraint: Id,  // set by history
+    anonymity: Id,  // set by anthropology
+    standing: Id,   // set by government
     character: [Id; 5], // greed, psychopathy, machiavellianism, conscientiousness, agreeableness
     trust: f64, // 0 to 1; only meetings build it, broken rules wear it down
     seen: f64,  // share of yesterday's trips that broke the quota
@@ -68,7 +76,7 @@ pub struct Values {
 
 impl Values {
     pub fn new(set: Settings) -> Self {
-        Values { set, fish: 0, hunger: 0, share: 0, cheats: 0, certainty: 0, severity: 0, devotion: 0, character: [0; 5], trust: 0.0, seen: 0.0 }
+        Values { set, fish: 0, hunger: 0, share: 0, cheats: 0, certainty: 0, severity: 0, devotion: 0, restraint: 0, anonymity: 0, standing: 0, character: [0; 5], trust: 0.0, seen: 0.0 }
     }
 }
 
@@ -85,6 +93,9 @@ impl Domain for Values {
         self.certainty = world.reads("sanction_certainty");
         self.severity = world.reads("sanction_severity_days");
         self.devotion = world.reads("devotion");
+        self.restraint = world.reads("restraint");
+        self.anonymity = world.reads("anonymity_factor");
+        self.standing = world.reads("legitimacy_factor");
         self.character = ["greed", "psychopathy", "machiavellianism", "conscientiousness", "agreeableness"].map(|n| world.reads(n));
         Ok(())
     }
@@ -129,6 +140,8 @@ impl Domain for Values {
             } else {
                 0.0
             };
+            p *= (1.0 - world.city(self.restraint)) * world.known(self.anonymity, 0).unwrap_or(1.0)
+                * world.known(self.standing, 0).unwrap_or(1.0);
             p -= fear + self.set.censure_effect * (known / 3.0).min(1.0) + self.set.devotion_effect * world.of(self.devotion, i);
             let [greed, cold, scheming, conscience, kind_to] = self.character.map(|id| world.of(id, i));
             // Measured from the average person (dark traits average a third), so that

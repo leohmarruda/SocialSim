@@ -6,6 +6,13 @@
 //!
 //! Writes, for each person, "member_of" (bit n set for the n-th institution listed) and
 //! for the city "police_officers".
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - money, staff and rules of their own;
+//! - founding, splitting and dissolving of institutions by citizens;
+//! - schools, banks, guilds and parties.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

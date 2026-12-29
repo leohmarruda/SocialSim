@@ -9,6 +9,13 @@
 //! Not modelled yet: workshops, shops, places of worship, meeting places for institutions,
 //! roads and paths, wells, demolition, land and plots, who does the building, a fire
 //! brigade.
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - a granary that really keeps food from spoiling;
+//! - workshops and a market place that unlock trades;
+//! - building labour, materials other than wood, and repair after damage.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -27,11 +34,12 @@ pub struct Buildings {
     set: Settings,
     wood: Id,
     standing: [Id; 4],
+    burnt: Id, // set by geography level 2
 }
 
 impl Buildings {
     pub fn new(set: Settings) -> Self {
-        Buildings { set, wood: 0, standing: [0; 4] }
+        Buildings { set, wood: 0, standing: [0; 4], burnt: 0 }
     }
 }
 
@@ -39,14 +47,18 @@ impl Domain for Buildings {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.wood = world.id("wood")?;
         self.standing = NAMES.map(|n| world.writes(n));
+        self.burnt = world.reads("burnt_public");
         Ok(())
     }
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
         let stock = world.quantities[self.wood].stock;
         let mut used = 0.0;
-        for id in self.standing {
-            if world.city(id) > 0.0 {
+        let burnt = world.city(self.burnt) as u32;
+        for (k, id) in self.standing.into_iter().enumerate() {
+            if burnt & (1 << k) != 0 {
+                out.set_city(id, 0.0);
+            } else if world.city(id) > 0.0 {
                 if stock - used >= self.set.upkeep_per_day {
                     used += self.set.upkeep_per_day;
                 } else {

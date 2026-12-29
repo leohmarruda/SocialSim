@@ -31,9 +31,18 @@ fn main() {
         }
         return;
     }
-    // "bench <experiment file>" times each module.
+    // "bench <experiment file> [sizes]" times each module.
     if paths.first().is_some_and(|p| p == "bench") {
-        let timed = paths.get(1).ok_or_else(|| "give an experiment file".to_string()).and_then(|p| load(p)).and_then(|(ex, city)| bench::run(&ex, &city));
+        let timed = paths.get(1).ok_or_else(|| "give an experiment file".to_string()).and_then(|p| load(p)).and_then(|(ex, city)| {
+            let mut sizes = Vec::new();
+            for size in &paths[2..] {
+                sizes.push(size.parse::<usize>().ok().filter(|&k| k > 0).ok_or_else(|| format!("'{size}' is not a size"))?);
+            }
+            if sizes.is_empty() {
+                sizes = vec![1, 10];
+            }
+            bench::run(&ex, &city, &sizes)
+        });
         if let Err(e) = timed {
             eprintln!("{e}");
             std::process::exit(1);
@@ -91,7 +100,7 @@ mod tests {
 
     #[test]
     fn domain_order_does_not_change_results() {
-        for file in ["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json", "experiments/cheating-screen.json", "experiments/values.json", "experiments/network.json", "experiments/households.json", "experiments/weather.json", "experiments/disasters.json", "experiments/politics.json", "experiments/institutions.json", "experiments/beliefs.json", "experiments/minds.json", "experiments/moods.json", "experiments/bonds.json", "experiments/violence.json", "experiments/whole.json", "experiments/level0.json"] {
+        for file in ["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json", "experiments/cheating-screen.json", "experiments/values.json", "experiments/network.json", "experiments/households.json", "experiments/weather.json", "experiments/disasters.json", "experiments/politics.json", "experiments/institutions.json", "experiments/beliefs.json", "experiments/minds.json", "experiments/moods.json", "experiments/bonds.json", "experiments/violence.json", "experiments/whole.json", "experiments/level0.json", "experiments/extended.json", "experiments/places.json"] {
             let (ex, city) = load(file).unwrap();
             for condition in ex.conditions() {
                 let a = ex.run(&city, &condition, 7, false).unwrap();
@@ -99,6 +108,91 @@ mod tests {
                 assert_eq!((a.day, a.indicators), (b.day, b.indicators), "{file}");
             }
         }
+    }
+
+    /// Each of these modules, set strongly, moves what another module does.
+    #[test]
+    fn newest_modules_have_an_effect() {
+        let (ex, city) = load("experiments/extended.json").unwrap();
+        let run = |name: &str, parameters: Option<serde_json::Value>, watched: &str| {
+            let mut changed = serde_json::to_value(&ex).unwrap();
+            let domains = changed["domains"].as_object_mut().unwrap();
+            for other in ["history", "geography", "anthropology", "supernatural", "innovation"] {
+                domains.remove(other);
+            }
+            if let Some(p) = parameters {
+                domains.insert(name.into(), serde_json::json!({"level": 1, "parameters": p}));
+            }
+            changed["variables"] = serde_json::json!([]);
+            changed["time"]["years"] = 3.into();
+            changed["indicators"]["record"] = serde_json::json!([watched]);
+            let changed: Experiment = serde_json::from_value(changed).unwrap();
+            let condition = changed.conditions()[0].clone();
+            changed.run(&city, &condition, 5, false).unwrap().indicators[watched].iter().sum::<f64>()
+        };
+        for (name, parameters, watched, more) in [
+            ("history", serde_json::json!({"hard_share": 0.0, "remember_from": 0, "effect": 1}), "rule_breaking", false),
+            ("anthropology", serde_json::json!({"known_limit": 1, "effect": 3}), "rule_breaking", true),
+            ("geography", serde_json::json!({"forest_wood": 1e9, "bare_flood_factor": 50}), "floods", true),
+            ("supernatural", serde_json::json!({"lost_catch": 1, "days_to_turn": 1}), "fish_caught_per_day", false),
+            ("innovation", serde_json::json!({"ideas_per_adult_year": 50, "hunger_push": 0, "step": 0.5, "most_gain": 3}), "fish_caught_per_day", false),
+        ] {
+            let (without, with) = (run(name, None, watched), run(name, Some(parameters), watched));
+            println!("{name}: {watched} {without:.3} -> {with:.3}");
+            if name == "innovation" {
+                assert!(with != without, "{name}: {watched} stayed at {without}");
+            } else {
+                assert!(if more { with > without } else { with < without }, "{name}: {watched} {without} -> {with}");
+            }
+        }
+    }
+
+    #[test]
+    fn weather_at_level_0_is_the_same_mild_day() {
+        let (ex, city) = load("experiments/whole.json").unwrap();
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["domains"]["weather"] = serde_json::json!({"level": 0, "parameters": {}});
+        changed["variables"] = serde_json::json!([]);
+        changed["time"]["years"] = 2.into();
+        changed["indicators"]["record"] = serde_json::json!(["temperature", "wind"]);
+        let changed: Experiment = serde_json::from_value(changed).unwrap();
+        let run = changed.run(&city, &changed.conditions()[0], 5, false).unwrap();
+        assert_eq!(run.indicators["temperature"], vec![20.0, 20.0]);
+        assert_eq!(run.indicators["wind"], vec![0.0, 0.0]);
+    }
+
+    /// Places and each institution, against the same town without that one change.
+    #[test]
+    fn places_and_institutions_have_an_effect() {
+        let (ex, city) = load("experiments/places.json").unwrap();
+        let run = |changes: &[(&str, &str, f64)], without: &str, watched: &str| {
+            let mut changed = serde_json::to_value(&ex).unwrap();
+            for &(domain, name, value) in changes {
+                changed["domains"][domain]["parameters"][name] = value.into();
+            }
+            if !without.is_empty() {
+                changed["domains"].as_object_mut().unwrap().remove(without);
+            }
+            changed["variables"] = serde_json::json!([]);
+            changed["time"]["years"] = 3.into();
+            changed["indicators"]["record"] = serde_json::json!([watched]);
+            let changed: Experiment = serde_json::from_value(changed).unwrap();
+            let condition = changed.conditions()[0].clone();
+            changed.run(&city, &condition, 5, false).unwrap().indicators[watched].iter().sum::<f64>()
+        };
+        let check = |name: &str, before: f64, after: f64, more: bool| {
+            println!("{name}: {before:.3} -> {after:.3}");
+            assert!(if more { after > before } else { after < before }, "{name}: {before} -> {after}");
+        };
+        let burn = [("geography", "hearth_fires_per_100_houses", 100.0), ("geography", "spread", 0.6)];
+        check("fire reaches houses", run(&[("geography", "spread", 0.0), ("geography", "hearth_fires_per_100_houses", 0.0)], "", "houses_burnt"), run(&burn, "", "houses_burnt"), true);
+        let far = [("geography", "walk_metres_per_hour", 30.0)];
+        check("long walks leave people hungrier", run(&[], "", "days_hungry"), run(&far, "", "days_hungry"), true);
+        check("police deter", run(&[("police", "best_coverage", 0.0)], "", "rule_breaking"), run(&[("police", "best_coverage", 1.0), ("police", "officers_per_100", 50.0)], "", "rule_breaking"), false);
+        check("courts", run(&[], "courts", "assaults"), run(&[("courts", "cases_per_day_per_1000", 1000.0), ("courts", "conviction", 1.0), ("courts", "reported_without_police", 1.0), ("courts", "confinement_days", 5000.0), ("police", "best_coverage", 1.0), ("police", "officers_per_100", 50.0)], "", "assaults"), false);
+        check("government tax", run(&[], "government", "taxes"), run(&[("government", "tax_per_year", 1.0), ("government", "tax_free", 0.0)], "", "taxes"), true);
+        check("association", run(&[], "association", "fish_caught_per_day"), run(&[("association", "members_when_calm", 1.0), ("association", "share_of_stock_per_day", 0.0001)], "", "fish_caught_per_day"), false);
+        check("real estate", run(&[], "real_estate", "rents"), run(&[("real_estate", "rent_per_day", 1.0)], "", "rents"), true);
     }
 
     /// Prints one line per experiment condition that changes if any result changes.

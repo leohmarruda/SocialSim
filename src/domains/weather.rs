@@ -10,6 +10,13 @@
 //! "wind" (m/s), "sky" (0 sunny, 1 cloudy, 2 rain, 3 storm), "heat_wave" and
 //! "cold_snap" and "hurricane". Disasters read them for fire and flood; nothing else
 //! reacts yet. Day 0 is 1 January.
+//!
+//! Level 0: the same mild, still day all year, whatever the land. It writes no "sky", so
+//! disasters keep their usual chances. Every city has weather, so it cannot be left out.
+//!
+//! Future ideas:
+//! - a climate that shifts over decades;
+//! - weather that affects work, mood and illness.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::{Deserialize, Serialize};
@@ -159,5 +166,54 @@ impl Domain for Weather {
         }
         out.push(("hurricanes".into(), self.hurricane_days as f64));
         (self.days, self.sums, self.counts, self.hurricane_days) = (0, [0.0; 4], [0; 4], 0);
+    }
+}
+
+/// Level 0: every day is mild and still.
+#[allow(unused_variables, dead_code)] // one shape for all level 0s
+pub mod level0 {
+    use crate::engine::{Domain, Indicators, Intents, Rng, World};
+
+    const DAY: [(&str, f64); 7] = [
+        ("temperature", 20.0),
+        ("sunlight_hours", 12.0),
+        ("humidity", 0.5),
+        ("wind", 0.0),
+        ("heat_wave", 0.0),
+        ("cold_snap", 0.0),
+        ("hurricane", 0.0),
+    ];
+
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    pub struct Settings {}
+
+    pub struct Level0 {
+        ids: [usize; 7],
+    }
+
+    impl Level0 {
+        pub fn new(set: Settings) -> Self {
+            Level0 { ids: [0; 7] }
+        }
+    }
+
+    impl Domain for Level0 {
+        fn init(&mut self, world: &mut World) -> Result<(), String> {
+            self.ids = DAY.map(|(name, _)| world.writes(name));
+            Ok(())
+        }
+
+        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+            for (&id, (_, value)) in self.ids.iter().zip(DAY) {
+                out.set_city(id, value);
+            }
+        }
+
+        fn report(&mut self, world: &World, out: &mut Indicators) {
+            for (name, value) in &DAY[..4] {
+                out.push((name.to_string(), *value));
+            }
+        }
     }
 }

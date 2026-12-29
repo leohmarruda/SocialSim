@@ -1,6 +1,12 @@
 //! One file per domain. To add one, write the file and name it in `build`.
 
 mod anthropology;
+mod association;
+mod courts;
+mod government;
+mod places;
+mod police;
+mod real_estate;
 mod external_neighborhood_and_world;
 mod habits;
 mod knowledge_and_skills;
@@ -84,11 +90,13 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
             "politics" => Box::new(politics::level0::Level0::new(read(name, settings)?)),
             "relationships" => Box::new(relationships::level0::Level0::new(read(name, settings)?)),
             "values" => Box::new(values::level0::Level0::new(read(name, settings)?)),
+            "weather" => Box::new(weather::level0::Level0::new(read(name, settings)?)),
             _ => return Err(format!("domain '{name}' has no level 0: leave it out")),
         });
     }
     if level != 1 {
         return match (name, level) {
+            ("geography", 2) => Ok(Box::new(places::Places::new(read(name, settings)?))),
             ("motivation", 2) => Ok(Box::new(motivation::Motivation::new(read(name, settings)?))),
             ("food", 2) => Ok(Box::new(food_household::HouseholdFood::new(read(name, settings)?))),
             ("law", 2) => Ok(Box::new(law::Law::enforcement(read(name, settings)?))),
@@ -125,6 +133,16 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "beliefs" => Box::new(beliefs::Beliefs::new(read(name, settings)?)),
         "interaction" => Box::new(interaction::Interaction::new(read(name, settings)?)),
         "relationships" => Box::new(relationships::Relationships::new(read(name, settings)?)),
+        "anthropology" => Box::new(anthropology::Anthropology::new(read(name, settings)?)),
+        "geography" => Box::new(geography::Geography::new(read(name, settings)?)),
+        "history" => Box::new(history::History::new(read(name, settings)?)),
+        "supernatural" => Box::new(supernatural::Supernatural::new(read(name, settings)?)),
+        "innovation" => Box::new(innovation::Innovation::new(read(name, settings)?)),
+        "police" => Box::new(police::Police::new(read(name, settings)?)),
+        "courts" => Box::new(courts::Courts::new(read(name, settings)?)),
+        "government" => Box::new(government::Government::new(read(name, settings)?)),
+        "association" => Box::new(association::Association::new(read(name, settings)?)),
+        "real_estate" => Box::new(real_estate::RealEstate::new(read(name, settings)?)),
         "people" => Box::new(people::People::new(read(name, settings)?)),
         _ => return Err(format!("there is no domain '{name}'")),
     })

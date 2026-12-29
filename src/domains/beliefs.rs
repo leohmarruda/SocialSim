@@ -7,6 +7,13 @@
 //! All strengths are guesses with no source behind them.
 //!
 //! Writes "religion" (0 none), "devotion" (0 to 1) and "leaning" for each person.
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - sacred places and closed seasons that protect a resource;
+//! - prophets and schisms: new faiths arising from hard times;
+//! - tolerance and conflict between faiths.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

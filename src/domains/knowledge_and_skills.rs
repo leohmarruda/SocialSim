@@ -9,6 +9,11 @@
 //! forgetting, and teaching taking the teacher's time.
 //!
 //! Writes each adult's "skill".
+//!
+//! Future ideas:
+//! - separate skills for separate trades;
+//! - schools, apprenticeship and writing;
+//! - knowledge of the resource itself: how many fish are left.
 
 use crate::domains::common::TieLink;
 use crate::domains::vocabulary::TIES;

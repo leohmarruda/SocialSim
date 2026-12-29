@@ -1,4 +1,9 @@
 //! People who fish to eat. Two states (fed, hungry) and two actions (take little, take much).
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - one way of dying and being born shared with demography, so the simple module can be retired.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

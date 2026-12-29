@@ -1,5 +1,8 @@
 //! What several domains read from the shared state in the same way. Helpers only:
 //! domains still never call each other.
+//!
+//! Future ideas:
+//! - shared notions of household and neighbourhood, so modules agree on who is near whom.
 
 use crate::domains::vocabulary::{BONDS, TIES};
 use crate::engine::{Link, Rng, Sex, World};

@@ -7,6 +7,24 @@
 //!
 //! Not modelled yet: rules in the citizens' own words, penalties for these two, courts,
 //! property, marriage and inheritance rules, unwritten customs and manners, taboos.
+//!
+//! Stub, not implemented (from LiveTown's rules; see "Less is more" in spec.md first):
+//! - Unwritten norms (not stealing, not lying, doing one's share and so on), each with a
+//!   strength in the town and each person's adherence to it. Pressure felt is strength times
+//!   adherence: it holds people back before the act and causes shame after it. A norm weakens
+//!   each time it is broken, strengthens when an offender is shamed in public, and wears away
+//!   if nobody defends it.
+//! - Making a law: an adult proposes it or its repeal, usually over a grievance; a meeting
+//!   needs a minimum attendance, with one second try; a majority decides, each vote following
+//!   the voter's habits, grievances, traits and opinion of the author; a clerk writes it down
+//!   before it counts.
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - unwritten norms with shame and praise;
+//! - taboos that protect a resource with no police;
+//! - customs that fade when nobody upholds them.
 
 use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

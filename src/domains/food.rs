@@ -1,5 +1,10 @@
 //! A shared larder, divided by the town's eating rule. Publishes each person's hunger:
 //! days' worth of food missed since their last full meal.
+//!
+//! Future ideas:
+//! - several foods with different nutrition;
+//! - spoilage, drying, salting and storing;
+//! - sharing rules the town can vote to change.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

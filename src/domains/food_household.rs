@@ -4,6 +4,11 @@
 //!
 //! Reads "household". Writes per household "food", for each person "hunger" and
 //! "pantry_days", and for the city "food_days".
+//!
+//! Future ideas:
+//! - giving that depends on ties and past favours;
+//! - gardens and private stores;
+//! - households that hoard in bad times.
 
 use crate::domains::food::{serve, Sharing};
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};

@@ -9,6 +9,11 @@
 //! water, nutrition, more than one disease, vaccination.
 //!
 //! Sanitation and nutrition belong here. Not modelled yet.
+//!
+//! Future ideas:
+//! - several illnesses, chronic conditions and injuries;
+//! - healers, remedies, sanitation and vaccination;
+//! - care by family that costs working days.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

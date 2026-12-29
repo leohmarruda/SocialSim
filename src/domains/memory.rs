@@ -9,6 +9,13 @@
 //! ideas and reflections, learning from the past in choices.
 //!
 //! Childhood's lasting marks belong here and in personality. Not modelled yet.
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - memories that change on recall and are shared in families;
+//! - collective forgetting of past collapses;
+//! - childhood events that shape the adult.
 
 use crate::domains::common::closeness;
 use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, World};

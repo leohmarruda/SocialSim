@@ -11,6 +11,21 @@
 //! money, farming as work.
 //!
 //! Property (with law) and inequality belong here. Not modelled beyond money held.
+//!
+//! Stub, not implemented (from LiveTown's rules):
+//! - Fines: paid from the household's money as far as it goes. A person harmed who lives in
+//!   another home gets half, the town the rest. What is missing becomes a debt, repaid from
+//!   half of all earnings, and it adds to stress.
+//! - Tax: a share of the money above a tax-free amount goes to the treasury, and stops while
+//!   the treasury already holds plenty. The treasury pays wages, pensions and common food.
+//! - Money is never created or destroyed inside the town.
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - ownership of the catch, markets with bargaining, and trade with outside buyers;
+//! - loans, debt and insurance;
+//! - firms that employ people, and inequality that feeds into trust.
 
 use crate::engine::{Domain, Id, Indicators, Intents, World, Rng};
 use serde::Deserialize;
@@ -31,6 +46,11 @@ pub struct Economy {
     wealth_value: Id,
     price: Id,
     food_days: Id,
+    tax: [Id; 2],  // rate and free amount, set by government
+    rent: Id,      // set by real_estate
+    owned: Id,     // houses each owns
+    taxed: f64,
+    rents: f64,
     wealth: Vec<f64>,
     wages: f64,
     unpaid: u64,
@@ -39,7 +59,7 @@ pub struct Economy {
 
 impl Economy {
     pub fn new(set: Settings) -> Self {
-        Economy { set, money: 0, wood: None, wealth_value: 0, price: 0, food_days: 0, wealth: Vec::new(), wages: 0.0, unpaid: 0, meals: 0 }
+        Economy { set, money: 0, wood: None, wealth_value: 0, price: 0, food_days: 0, tax: [0; 2], rent: 0, owned: 0, taxed: 0.0, rents: 0.0, wealth: Vec::new(), wages: 0.0, unpaid: 0, meals: 0 }
     }
 }
 
@@ -50,6 +70,9 @@ impl Domain for Economy {
         self.wealth_value = world.writes("wealth");
         self.price = world.writes("food_price");
         self.food_days = world.reads("food_days");
+        self.tax = ["tax_rate", "tax_free"].map(|n| world.reads(n));
+        self.rent = world.reads("rent_due");
+        self.owned = world.reads("houses_owned");
         Ok(())
     }
 
@@ -98,6 +121,29 @@ impl Domain for Economy {
             self.meals += 1;
             self.unpaid += (pays < each - 1e-9) as u64;
         }
+        // Rent goes to the owners, by the houses each has; tax goes to the treasury.
+        let mut rents = 0.0;
+        for &i in &adults {
+            let pays = world.of(self.rent, i).min(self.wealth[i]);
+            self.wealth[i] -= pays;
+            rents += pays;
+        }
+        let houses: f64 = adults.iter().map(|&i| world.of(self.owned, i)).sum();
+        if houses > 0.0 {
+            for &i in &adults {
+                self.wealth[i] += rents * world.of(self.owned, i) / houses;
+            }
+            self.rents += rents;
+        } else {
+            paid += rents;
+        }
+        let [rate, free] = self.tax.map(|id| world.city(id));
+        for &i in &adults {
+            let due = rate * (self.wealth[i] - free).max(0.0);
+            self.wealth[i] -= due;
+            paid += due;
+            self.taxed += due;
+        }
         out.add(self.money, paid + returned - owed * can);
         out.set_city(self.price, price);
         for i in world.living() {
@@ -116,6 +162,8 @@ impl Domain for Economy {
         out.push(("food_price".into(), world.city(self.price)));
         out.push(("wages".into(), self.wages));
         out.push(("unable_to_pay_share".into(), self.unpaid as f64 / self.meals.max(1) as f64));
-        (self.wages, self.unpaid, self.meals) = (0.0, 0, 0);
+        out.push(("taxes".into(), self.taxed));
+        out.push(("rents".into(), self.rents));
+        (self.wages, self.unpaid, self.meals, self.taxed, self.rents) = (0.0, 0, 0, 0.0, 0.0);
     }
 }

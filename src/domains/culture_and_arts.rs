@@ -4,6 +4,13 @@
 //!
 //! Not modelled yet: art, music, craft, stories, language, traditions passed down and
 //! changing, holidays with their own rules, the food a feast uses.
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - stories and songs that carry norms and memory between generations;
+//! - art forms that spread, change and die out;
+//! - feasts that use food and so compete with saving it.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

@@ -1,0 +1,488 @@
+{
+  "name": "places",
+  "description": "Every module, with houses on a map and police, courts, government, an association and property.",
+  "prompt": "Who does a fire reach, and do institutions change how the town does?",
+  "base_city": "cities/village.json",
+  "domains": {
+    "ecology": {
+      "level": 2,
+      "parameters": {
+        "fish": {
+          "birth_rate": 0.025,
+          "death_rate": 0.002,
+          "maturation_days": 180,
+          "season_strength": 0.8,
+          "year_noise": 0.4,
+          "mate_limit": 2.5,
+          "full_catch_above": 20,
+          "per_hectare": 100
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 5000
+        },
+        "water": "lake",
+        "hectares": 2000,
+        "start_share": 0.5,
+        "river": {
+          "young_lost": 0.3,
+          "arrivals_per_hectare": 0.02
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "sharing": "equal",
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6,
+        "child_weight": 2
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": 120,
+        "closed_below": 0
+      }
+    },
+    "law": {
+      "level": 2,
+      "parameters": {
+        "penalty": "graduated",
+        "detection": 0.2,
+        "ban_days": 7,
+        "forget_days": 365
+      }
+    },
+    "migration": {
+      "level": 1,
+      "parameters": {
+        "arrivals_per_year": 2,
+        "departures_per_year": 0,
+        "adult_age": 18,
+        "youngest_arrival": 18,
+        "oldest_arrival": 30
+      }
+    },
+    "values": {
+      "level": 1,
+      "parameters": {
+        "free_rider_share": 0.3,
+        "conditional_share": 0.5,
+        "temptation": 0.2,
+        "contagion": 0.5,
+        "hunger_push": 0.3,
+        "certainty_effect": 0.3,
+        "severity_effect": 0.05,
+        "meeting_every_days": 0,
+        "meeting_effect": 0.5,
+        "follow": "ties",
+        "censure_effect": 0.0
+      }
+    },
+    "interaction": {
+      "level": 1,
+      "parameters": {
+        "meetings_per_day": 1,
+        "from_age": 5,
+        "meet_new": 0.1,
+        "good_base": 0.6,
+        "similarity_effect": 1.0,
+        "trust_effect": 0.3,
+        "gossip_per_meeting": 0.2,
+        "reputation_effect": 0.1,
+        "quarrel_chance": 0.2
+      }
+    },
+    "relationships": {
+      "level": 1,
+      "parameters": {
+        "gain": 0.15,
+        "bad_loss": 0.2,
+        "fade": 0.01,
+        "forget_below": 0.02,
+        "trust_step": 0.1,
+        "reputation_loss": 0.1,
+        "close_above": 0.5
+      }
+    },
+    "politics": {
+      "level": 1,
+      "parameters": {
+        "govern": true,
+        "system": "council",
+        "records": "written",
+        "enforcer": "police",
+        "start_quota": 120,
+        "groups": 3
+      }
+    },
+    "institutions": {
+      "level": 1,
+      "parameters": {
+        "list": [
+          {
+            "kind": "government",
+            "share_of_adults": 0.08,
+            "meets_every_days": 7
+          },
+          {
+            "kind": "police",
+            "share_of_adults": 0.05,
+            "meets_every_days": 1
+          },
+          {
+            "kind": "court",
+            "share_of_adults": 0.04,
+            "meets_every_days": 14
+          },
+          {
+            "kind": "church",
+            "share_of_adults": 0.4,
+            "meets_every_days": 7
+          },
+          {
+            "kind": "association",
+            "share_of_adults": 0.2,
+            "meets_every_days": 14
+          },
+          {
+            "kind": "company",
+            "share_of_adults": 0.3,
+            "meets_every_days": 1
+          },
+          {
+            "kind": "social_movement",
+            "share_of_adults": 0.3,
+            "meets_every_days": 3,
+            "when_hungry_above": 0.2
+          }
+        ]
+      }
+    },
+    "personality": {
+      "level": 1,
+      "parameters": {
+        "heritability": 0.5,
+        "stress_recovery": 0.05,
+        "trauma_half_life_days": 730,
+        "addiction_risk": 0.02,
+        "gender_diverse_share": 0.01
+      }
+    },
+    "motivation": {
+      "level": 2,
+      "parameters": {
+        "intensity": 1.0
+      }
+    },
+    "violence": {
+      "level": 1,
+      "parameters": {
+        "physical_per_person_year": 0.05,
+        "sexual_per_adult_year": 0.01,
+        "reported_share": 0.3,
+        "fatal_share": 0.01
+      }
+    },
+    "disasters": {
+      "level": 1,
+      "parameters": {
+        "harm": true,
+        "response_effect": 0.0
+      }
+    },
+    "health": {
+      "level": 1,
+      "parameters": {
+        "illness_per_person_year": 0.5,
+        "contagion": 0.03,
+        "days_ill": 10,
+        "fatality": 0.01
+      }
+    },
+    "economy": {
+      "level": 1,
+      "parameters": {
+        "food_price": 0.15,
+        "food_days_wanted": 10,
+        "wage_per_food": 0.5,
+        "wage_per_wood": 0.5
+      }
+    },
+    "movement": {
+      "level": 1,
+      "parameters": {
+        "encounter_chance": 0.3,
+        "goes_well": 0.7
+      }
+    },
+    "energy": {
+      "level": 1,
+      "parameters": {
+        "wood_per_person_day": 0.008,
+        "solar_per_sun_hour": 0.0,
+        "wind_per_speed": 0.0
+      }
+    },
+    "culture_and_arts": {
+      "level": 1,
+      "parameters": {
+        "every_days": 90,
+        "food_days_needed": 5
+      }
+    },
+    "memory": {
+      "level": 1,
+      "parameters": {}
+    },
+    "buildings": {
+      "level": 1,
+      "parameters": {
+        "wood_to_build": 200,
+        "upkeep_per_day": 0.2,
+        "from_population": 30
+      }
+    },
+    "customs": {
+      "level": 1,
+      "parameters": {
+        "vote_every_days": 365
+      }
+    },
+    "habits": {
+      "level": 1,
+      "parameters": {
+        "habit_strength": 0.3,
+        "need_pull": 0.5,
+        "food_days_wanted": 10
+      }
+    },
+    "knowledge_and_skills": {
+      "level": 1,
+      "parameters": {
+        "years_to_learn": 10,
+        "years_taught": 3
+      }
+    },
+    "technology": {
+      "level": 1,
+      "parameters": {
+        "lost_yield": 0.4,
+        "keepers_needed": 5,
+        "years_to_lose": 10
+      }
+    },
+    "external_neighborhood_and_world": {
+      "level": 1,
+      "parameters": {
+        "neighbours": 3,
+        "bad_year_chance": 0.2,
+        "meals_per_hungry_day": 0.5
+      }
+    },
+    "history": {
+      "level": 1,
+      "parameters": {
+        "hard_share": 0.2,
+        "remember_from": 6,
+        "effect": 0.5
+      }
+    },
+    "geography": {
+      "level": 2,
+      "parameters": {
+        "tile_metres": 20,
+        "forest_at": 60,
+        "house_spacing": 2,
+        "room": 5,
+        "walk_metres_per_hour": 4000,
+        "work_hours": 10,
+        "forest_wood": 5000,
+        "bare_flood_factor": 3,
+        "hearth_fires_per_100_houses": 2,
+        "spread": 0.15,
+        "fire_steps": 20,
+        "death_in_burning_house": 0.02,
+        "neighbour_meetings": 0.1
+      }
+    },
+    "anthropology": {
+      "level": 1,
+      "parameters": {
+        "known_limit": 150,
+        "effect": 0.5
+      }
+    },
+    "supernatural": {
+      "level": 1,
+      "parameters": {
+        "lost_catch": 0.5,
+        "days_to_turn": 90
+      }
+    },
+    "innovation": {
+      "level": 1,
+      "parameters": {
+        "ideas_per_adult_year": 0.02,
+        "hunger_push": 1,
+        "step": 0.05,
+        "most_gain": 0.5
+      }
+    },
+    "police": {
+      "level": 1,
+      "parameters": {
+        "officers_per_100": 0.5,
+        "people_per_officer": 150,
+        "best_coverage": 0.6,
+        "bribes_when_hungry": 0.5
+      }
+    },
+    "courts": {
+      "level": 1,
+      "parameters": {
+        "reported_without_police": 0.3,
+        "delay_days": 30,
+        "cases_per_day_per_1000": 1,
+        "conviction": 0.7,
+        "confinement_days": 90
+      }
+    },
+    "government": {
+      "level": 1,
+      "parameters": {
+        "days_to_turn": 180,
+        "defiance": 0.5,
+        "tax_per_year": 0.1,
+        "tax_free": 20
+      }
+    },
+    "association": {
+      "level": 1,
+      "parameters": {
+        "worried_below": 0.6,
+        "members_when_calm": 0.2,
+        "days_to_organise": 90,
+        "needed_to_rule": 0.5,
+        "share_of_stock_per_day": 0.002,
+        "watching": 0.3
+      }
+    },
+    "real_estate": {
+      "level": 1,
+      "parameters": {
+        "rent_per_day": 0.1
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "police.best_coverage",
+      "values": [
+        0,
+        0.6
+      ]
+    }
+  ],
+  "time": {
+    "years": 10,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "days_hungry",
+      "life_satisfaction",
+      "illnesses",
+      "illness_deaths",
+      "sick_share",
+      "money_held",
+      "wealth_gini",
+      "food_price",
+      "unable_to_pay_share",
+      "at_water",
+      "at_woods",
+      "at_school",
+      "fuel_burnt",
+      "energy_short",
+      "festivals",
+      "burden",
+      "public_buildings",
+      "law_violence",
+      "law_quarantine",
+      "gossip",
+      "quarrels",
+      "assaults",
+      "disaster_deaths",
+      "disaster_responders",
+      "share_working",
+      "share_resting",
+      "share_company",
+      "skill",
+      "masters",
+      "tools",
+      "outside_meals",
+      "crisis_memory",
+      "forest_cover",
+      "floods",
+      "strangers_share",
+      "spirit_favour",
+      "discoveries",
+      "know_how",
+      "fish_caught_per_day",
+      "rule_breaking",
+      "fires",
+      "house_fires",
+      "houses_burnt",
+      "granary_burnt",
+      "clinic_burnt",
+      "hall_burnt",
+      "school_burnt",
+      "caught_in_fire",
+      "walking_share",
+      "houses",
+      "police_coverage",
+      "cases_heard",
+      "convictions",
+      "legitimacy",
+      "association_share",
+      "association_quota",
+      "owners",
+      "tenants",
+      "taxes",
+      "rents",
+      "bans"
+    ]
+  },
+  "replications": 10,
+  "seed": 1
+}

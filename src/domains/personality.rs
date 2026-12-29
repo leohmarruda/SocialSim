@@ -25,6 +25,13 @@
 //! also "sex_drive" (0 to 1, adults), "sex" (1 female, 2 male) and "gender" (1 woman, 2 man,
 //! 3 neither); "attraction_romantic", "attraction_sexual" (8 plus a bit per gender) and
 //! "sociosexuality" (0 to 1).
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - traits shaped by childhood and by events;
+//! - leaders and followers;
+//! - traits that suit a person to a trade or office.
 
 use crate::domains::common::{closeness, orientation};
 use crate::domains::common::TieLink;

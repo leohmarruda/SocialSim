@@ -33,3 +33,21 @@ real data that includes under-18s without removing them from the data first.
 | 5 | Romantic feelings in motivation (infatuation, desire, lust) only between adults | Adolescent dating has no feelings of its own | Non-sexual romantic feelings for adolescents (for example infatuation, without desire or lust) |
 | 6 | Sexual attraction, sociosexuality and sex drive recorded only from 18 | None on behaviour: only adults use them. Sex drive was recorded for all ages until 2026-12-29 | None proposed |
 | 7 | Violence is an event with no description | None on results. Also what was asked ("we won't depict it") | None proposed |
+
+## Limits set in LiveTown (legacy)
+
+Copied on 2026-12-29 from LiveTown's `model.md`, section 13. They were design limits of the
+game, not all of them AI content policy, and they do not bind this project except where a
+fixed limit above says so.
+
+| LiveTown limit | Here | Status |
+|---|---|---|
+| No gore, nudity or sexual scenes | Nothing is depicted; violence and sex are events only (row 7) | Kept |
+| No sexual coercion of any kind | Sexual violence between adults is recorded as an event (row 2) | Not kept |
+| No romance involving children | Under 18: no sexual behaviour, couple bond or marriage (fixed limit; rows 4 to 6), but adolescents date (row 1) | Partly kept |
+| No romance involving relatives | Bonds between relatives are rare, not impossible (`DESPITE_KINSHIP`) | Not kept |
+| No romance involving animals | No animals are modelled as partners | Kept |
+| Children never fight, are never attacked, and never die | Adolescents take part in physical violence; anyone can die of age, hunger or illness. Abuse of children is not modelled | Not kept |
+| No suicide or self-harm | Neither is modelled | Kept so far |
+| Prejudice only between the town's invented groups | Prejudice follows the city's groups and religions | Kept while cities are invented |
+| The last three people cannot be killed | A town can die out, which is an outcome under study | Not kept |

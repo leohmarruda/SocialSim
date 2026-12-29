@@ -10,6 +10,11 @@
 //!
 //! Writes "tool_yield", what a day's work brings as a share of what it would with the
 //! tools whole.
+//!
+//! Future ideas:
+//! - separate tools that wear out and need materials;
+//! - repair as work that takes time;
+//! - tools that change what one person can take from nature.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;

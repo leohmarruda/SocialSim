@@ -4,6 +4,11 @@
 //!
 //! Relatedness is not stored: it follows from who each person's parents are, and one
 //! person can be several things to another.
+//!
+//! Future ideas:
+//! - friendship and rivalry between households;
+//! - ties that need time to keep, limiting how many;
+//! - bridges between groups and who holds them.
 
 use crate::domains::common::{children, relatives, RELATIONS};
 use crate::domains::interaction::TEMPERAMENT;

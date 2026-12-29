@@ -5,6 +5,13 @@
 //! adults or among adolescents, never between the two (abuse of children is not modelled).
 //! Most is done to someone the person knows. Dark traits, anger and addiction make it
 //! likelier. Courts and police do not respond yet. Every rate is a guess.
+//!
+//! Level 0: the module is left out.
+//!
+//! Future ideas:
+//! - consequences for trust and for leaving town;
+//! - feuds between families and ways to end them;
+//! - prevention by neighbours.
 
 use crate::domains::vocabulary::{BONDS, TIES};
 use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, World};
@@ -32,6 +39,7 @@ pub struct Violence {
     anger: Id,
     addiction: Id,
     law: Id, // from customs
+    confined: Id, // set by courts
     count: [u32; 2], // physical, sexual
     reported: u32,
     deaths: u32,
@@ -40,7 +48,7 @@ pub struct Violence {
 
 impl Violence {
     pub fn new(set: Settings) -> Self {
-        Violence { set, psychopathy: 0, sadism: 0, anger: 0, addiction: 0, law: 0, count: [0; 2], reported: 0, deaths: 0, victims: Vec::new() }
+        Violence { set, psychopathy: 0, sadism: 0, anger: 0, addiction: 0, law: 0, confined: 0, count: [0; 2], reported: 0, deaths: 0, victims: Vec::new() }
     }
 }
 
@@ -53,6 +61,7 @@ impl Domain for Violence {
         self.anger = world.reads("feel_anger");
         self.addiction = world.reads("addiction");
         self.law = world.reads("law_violence");
+        self.confined = world.reads("confined_until");
         Ok(())
     }
 
@@ -62,6 +71,9 @@ impl Domain for Violence {
         let adult = |i: usize| world.age(i) >= 18.0;
         let old_enough: Vec<usize> = world.living().filter(|&i| world.age(i) >= 15.0).collect();
         for &i in &old_enough {
+            if world.of(self.confined, i) > day as f64 {
+                continue;
+            }
             // 1 for an average person, and for everyone if the city has no personalities.
             let dark = (world.of(self.psychopathy, i) + world.of(self.sadism, i)) * 1.5;
             let likely = if dark > 0.0 { dark } else { 1.0 }

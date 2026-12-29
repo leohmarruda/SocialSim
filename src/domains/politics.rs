@@ -8,6 +8,11 @@
 //!
 //! Writes "group" and "office" for each person, and the city values "rule_quota" and
 //! "detection_now" (0 means leave the experiment's own setting).
+//!
+//! Future ideas:
+//! - elections, campaigns and promises;
+//! - revolts and changes of system;
+//! - factions formed around the use of the resource.
 
 use crate::domains::common::TieLink;
 use crate::domains::vocabulary::TIES;

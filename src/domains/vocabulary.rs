@@ -3,6 +3,9 @@
 //!
 //! Each value has exactly one writer in a run. A value nobody has written reads as 0, or
 //! `known` returns nothing, so that a reader can state its own default.
+//!
+//! Future ideas:
+//! - versioned names, recorded with each result, and a check that every value has a reader.
 
 use crate::engine::{Relation, Scope, Scope::City, Scope::Group, Scope::Person, Shared};
 
@@ -91,6 +94,20 @@ pub const VALUES: &[Shared] = &[
     part("skill"),
     amount("tool_yield", City, "times a day's work"),
     amount("food_from_outside", City, "meals"),
+    // What the past, the land, the town's size and the unseen do to people and their work.
+    town("restraint"), town("forest_cover"), town("spirit_yield"),
+    amount("flood_risk", City, "times the usual chance"),
+    amount("anonymity_factor", City, "times the usual temptation"),
+    // Places.
+    amount("home_house", Person, "number"), part("travel_water"), part("travel_wood"),
+    amount("houses_burnt", City, "houses"), code("burnt_public", City, 15.0), town("fire_placed"),
+    // Institutions.
+    town("police_coverage"), town("conviction"), town("peer_watch"),
+    amount("confined_until", Person, "day"),
+    amount("legitimacy_factor", City, "times the usual temptation"),
+    town("tax_rate"), amount("tax_free", City, "money"),
+    amount("assoc_quota", City, "fish per day"),
+    amount("houses_owned", Person, "houses"), amount("rent_due", Person, "money a day"),
     // Body.
     amount("sick", Person, "days of illness left"),
     // Character and mind.

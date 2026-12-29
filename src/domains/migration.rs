@@ -1,5 +1,10 @@
 //! Migration, level 1: people arrive and leave at constant yearly rates, whatever
 //! the state of the town.
+//!
+//! Future ideas:
+//! - people who come or leave for reasons: hunger, work, kin;
+//! - how newcomers are received and whether they learn the rules;
+//! - whole families moving together.
 
 use crate::engine::{Domain, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
