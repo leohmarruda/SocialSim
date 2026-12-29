@@ -18,12 +18,13 @@ pub struct Housing {
     houses: Id,
     sheltered: Id,
     wood_wanted: Id,
+    damage: Id, // share of houses a disaster destroyed yesterday
     store: f64,
 }
 
 impl Housing {
     pub fn new(set: Settings) -> Self {
-        Housing { set, wood: 0, houses: 0, sheltered: 0, wood_wanted: 0, store: 0.0 }
+        Housing { set, wood: 0, houses: 0, sheltered: 0, wood_wanted: 0, damage: 0, store: 0.0 }
     }
 }
 
@@ -33,12 +34,13 @@ impl Domain for Housing {
         self.houses = world.city_value("houses");
         self.sheltered = world.person_value("sheltered");
         self.wood_wanted = world.city_value("wood_wanted");
+        self.damage = world.city_value("house_damage");
         Ok(())
     }
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
         self.store += world.quantities[self.wood].received.iter().sum::<f64>();
-        let mut houses = world.city(self.houses);
+        let mut houses = world.city(self.houses) * (1.0 - world.city(self.damage));
         let upkeep = houses * self.set.upkeep;
         if self.store >= upkeep {
             self.store -= upkeep;

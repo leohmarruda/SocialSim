@@ -1,6 +1,6 @@
 //! The experiment file, and one replication of it.
 
-use crate::domains::{self, weather::{Climate, Weather}};
+use crate::domains::{self, disasters::Disasters, weather::{Climate, Weather}};
 use crate::engine::{self, step, Indicators, Quantity, Rng, Sex, Sharing, World};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -18,6 +18,9 @@ pub struct Experiment {
     #[serde(default)]
     design: Design,
     pub time: Time,
+    /// Disasters and hurricanes with a lower yearly chance than this do not happen.
+    #[serde(default = "rare")]
+    ignore_events_below: f64,
     pub indicators: Record,
     pub replications: u64,
     pub seed: u64,
@@ -39,6 +42,10 @@ enum Design {
     Grid,
     /// The file's own values, then each variable's values one at a time.
     OneAtATime,
+}
+
+fn rare() -> f64 {
+    0.001
 }
 
 /// A parameter, written "domain.parameter" or "domain.group.parameter", and the values to try.
@@ -215,8 +222,11 @@ impl Experiment {
 
         let mut list: Vec<Box<dyn engine::Domain>> = Vec::new();
         let mut climate = serde_json::to_value(city.climate).map_err(|e| e.to_string())?;
+        let mut harm = false;
         for (name, choice) in &self.settings(condition) {
-            if name == "weather" {
+            if name == "disasters" {
+                harm = choice.parameters["harm"].as_bool().ok_or("disasters needs \"harm\": true or false")?;
+            } else if name == "weather" {
                 // An experiment may change parts of the city's climate.
                 for (key, value) in choice.parameters.as_object().ok_or("weather parameters must be an object")? {
                     climate[key] = value.clone();
@@ -227,7 +237,8 @@ impl Experiment {
         }
         // Every city has weather, whether or not the experiment mentions it.
         let climate = serde_json::from_value(climate).map_err(|e| format!("weather: {e}"))?;
-        list.push(Box::new(Weather::new(climate)));
+        list.push(Box::new(Weather::new(climate, self.ignore_events_below)));
+        list.push(Box::new(Disasters::new(climate, harm, self.ignore_events_below)));
         if reverse {
             list.reverse();
         }

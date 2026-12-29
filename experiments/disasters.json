@@ -1,0 +1,109 @@
+{
+  "name": "disasters",
+  "description": "The small town on a hazardous coast, with and without the harm that disasters do.",
+  "prompt": "What do disasters do to a small town?",
+  "base_city": "cities/minimal-hazard.json",
+  "domains": {
+    "ecology": {
+      "level": 1,
+      "parameters": {
+        "fish": {
+          "rate": 0.05,
+          "capacity": 2000
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 500
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "sharing": "children_first",
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": null,
+        "closed_below": 0
+      }
+    },
+    "migration": {
+      "level": 0,
+      "parameters": {
+        "arrivals_per_year": 0,
+        "departures_per_year": 0,
+        "adult_age": 18,
+        "youngest_arrival": 18,
+        "oldest_arrival": 30
+      }
+    },
+    "disasters": {
+      "level": 1,
+      "parameters": {
+        "harm": false
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "disasters.harm",
+      "values": [
+        false,
+        true
+      ]
+    }
+  ],
+  "time": {
+    "years": 100,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "houses",
+      "fires",
+      "floods",
+      "earthquakes",
+      "tornadoes",
+      "tsunamis",
+      "hurricanes",
+      "disaster_deaths",
+      "disaster_kinds_possible"
+    ]
+  },
+  "replications": 200,
+  "seed": 1,
+  "ignore_events_below": 0.001
+}

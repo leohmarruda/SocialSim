@@ -1,6 +1,7 @@
 //! One file per domain. To add one, write the file and name it in `build`.
 
 mod demography;
+pub mod disasters;
 mod ecology;
 mod ecology_detailed;
 mod food;

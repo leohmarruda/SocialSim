@@ -1,5 +1,6 @@
 //! Weather, present in every city. Temperature, sunlight, humidity and wind, and the
-//! kind of day, from latitude, altitude, vegetation and water.
+//! kind of day, from latitude, altitude, vegetation and water. Hurricanes are part of the
+//! weather; if their yearly chance here is below the experiment's cut-off, none happen.
 //!
 //! The sun's height and day length follow from latitude and date. The fall of 6.5 °C per
 //! km of altitude is the standard atmosphere's. Every other number here is a rough
@@ -7,7 +8,8 @@
 //!
 //! Writes the city values "temperature" (°C), "sunlight_hours", "humidity" (0 to 1),
 //! "wind" (m/s), "sky" (0 sunny, 1 cloudy, 2 rain, 3 storm), "heat_wave" and
-//! "cold_snap". Nothing reacts to them yet. Day 0 is 1 January.
+//! "cold_snap" and "hurricane". Disasters read them for fire and flood; nothing else
+//! reacts yet. Day 0 is 1 January.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::{Deserialize, Serialize};
@@ -17,6 +19,7 @@ const WET: u64 = 20;
 const KIND: u64 = 21;
 const TEMPERATURE: u64 = 22;
 const WIND: u64 = 23;
+const HURRICANE: u64 = 24;
 
 /// The land the city sits on. Part of the city file.
 #[derive(Deserialize, Serialize, Clone, Copy)]
@@ -26,17 +29,22 @@ pub struct Climate {
     pub altitude: f64,   // metres
     pub vegetation: f64, // share of the land covered, 0 to 1
     pub water: f64,      // share of the surroundings that is water, 0 to 1
+    pub seismicity: f64, // 0 quiet to 1 very active
+    pub low_ground: f64, // share of the city on land that can flood, 0 to 1
+    pub coastal: bool,
 }
 
 impl Default for Climate {
     fn default() -> Self {
-        Climate { latitude: 40.0, altitude: 200.0, vegetation: 0.5, water: 0.2 }
+        Climate { latitude: 40.0, altitude: 200.0, vegetation: 0.5, water: 0.2, seismicity: 0.1, low_ground: 0.2, coastal: false }
     }
 }
 
 pub struct Weather {
     at: Climate,
-    ids: [Id; 7],
+    ids: [Id; 8],
+    hurricanes_per_year: f64,
+    hurricane_days: u64,
     noise: f64, // how far today is from the season's normal, carried over
     wet: bool,
     hot_days: u32,
@@ -47,8 +55,12 @@ pub struct Weather {
 }
 
 impl Weather {
-    pub fn new(at: Climate) -> Self {
-        Weather { at, ids: [0; 7], noise: 0.0, wet: false, hot_days: 0, cold_days: 0, days: 0, sums: [0.0; 4], counts: [0; 4] }
+    pub fn new(at: Climate, ignore_below: f64) -> Self {
+        // Coasts between about 8 and 35 degrees; a rough guess.
+        let lat = at.latitude.abs();
+        let chance = if at.coastal && lat > 8.0 { 0.15 * (-((lat - 22.0) / 10.0).powi(2)).exp() } else { 0.0 };
+        let hurricanes_per_year = if chance < ignore_below { 0.0 } else { chance };
+        Weather { at, hurricanes_per_year, hurricane_days: 0, ids: [0; 8], noise: 0.0, wet: false, hot_days: 0, cold_days: 0, days: 0, sums: [0.0; 4], counts: [0; 4] }
     }
 }
 
@@ -60,7 +72,7 @@ fn normal(rng: &Rng, stream: u64, day: u32) -> f64 {
 
 impl Domain for Weather {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
-        let names = ["temperature", "sunlight_hours", "humidity", "wind", "sky", "heat_wave", "cold_snap"];
+        let names = ["temperature", "sunlight_hours", "humidity", "wind", "sky", "heat_wave", "cold_snap", "hurricane"];
         self.ids = names.map(|n| world.city_value(n));
         Ok(())
     }
@@ -107,10 +119,15 @@ impl Domain for Weather {
             - 0.05 * c.altitude / 1000.0)
             .clamp(0.05, 1.0);
         let storm = if sky == 3 { 2.2 } else { 1.0 };
+        // In late summer and autumn only, so three times the yearly chance in that third.
+        let late = ((if c.latitude >= 0.0 { year } else { (year + 182.0) % 365.0 }) - 212.0).abs() < 61.0;
+        let hurricane = late && rng.draw(HURRICANE, 0, day) < 3.0 * self.hurricanes_per_year / 365.0;
+        let sky: u8 = if hurricane { 3 } else { sky };
         let wind = (2.5 + 2.0 * lat.sin().abs() + 1.0 * c.water - 1.5 * c.vegetation + 0.5 * c.altitude / 1000.0)
             .max(0.5)
             * storm
-            * (0.3 * normal(rng, WIND, day)).exp();
+            * (0.3 * normal(rng, WIND, day)).exp()
+            + if hurricane { 30.0 } else { 0.0 };
 
         // Three days or more far from normal.
         let gap = temperature - normal_today;
@@ -118,7 +135,7 @@ impl Domain for Weather {
         self.cold_days = if gap < -4.0 { self.cold_days + 1 } else { 0 };
         let (heat, cold) = (self.hot_days >= 3, self.cold_days >= 3);
 
-        let values = [temperature, sunlight, humidity, wind, sky as f64, heat as u8 as f64, cold as u8 as f64];
+        let values = [temperature, sunlight, humidity, wind, sky as f64, heat as u8 as f64, cold as u8 as f64, hurricane as u8 as f64];
         for (&id, value) in self.ids.iter().zip(values) {
             out.set_city(id, value);
         }
@@ -129,6 +146,7 @@ impl Domain for Weather {
             *count += happened as u64;
         }
         self.days += 1;
+        self.hurricane_days += hurricane as u64;
     }
 
     fn report(&mut self, _: &World, out: &mut Indicators) {
@@ -139,6 +157,7 @@ impl Domain for Weather {
         for (name, count) in ["rain_days", "storm_days", "heat_wave_days", "cold_snap_days"].iter().zip(self.counts) {
             out.push((name.to_string(), count as f64 / n));
         }
-        (self.days, self.sums, self.counts) = (0, [0.0; 4], [0; 4]);
+        out.push(("hurricanes".into(), self.hurricane_days as f64));
+        (self.days, self.sums, self.counts, self.hurricane_days) = (0, [0.0; 4], [0; 4], 0);
     }
 }
