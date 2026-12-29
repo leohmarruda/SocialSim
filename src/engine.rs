@@ -120,7 +120,7 @@ pub struct Intents {
     additions: Vec<(Id, f64)>,
     writes: Vec<(Id, usize, f64)>,
     joining: Vec<(Sex, f64, Option<(usize, usize)>)>,
-    deaths: Vec<usize>,
+    gone: Vec<usize>,
 }
 
 impl Intents {
@@ -141,7 +141,11 @@ impl Intents {
         self.joining.push((sex, age, parents));
     }
     pub fn die(&mut self, person: usize) {
-        self.deaths.push(person);
+        self.gone.push(person);
+    }
+    /// Moves away. Like a death, the person takes no further part.
+    pub fn leave(&mut self, person: usize) {
+        self.gone.push(person);
     }
 }
 
@@ -227,10 +231,12 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     for (value, person, to) in intents.writes {
         world.values[value].data[person] = to;
     }
-    for person in intents.deaths {
+    for person in intents.gone {
         world.people[person].alive = false;
     }
     world.day += 1;
+    // Births before arrivals, so ids do not depend on which domain ran first.
+    intents.joining.sort_by_key(|j| j.2.map_or((true, 0), |parents| (false, parents.0)));
     for (sex, age, parents) in intents.joining {
         world.add_person(sex, age, parents);
     }

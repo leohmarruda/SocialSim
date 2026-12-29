@@ -7,6 +7,7 @@ mod food;
 mod housing;
 mod industry;
 mod law;
+mod migration;
 mod people;
 
 use crate::engine::Domain;
@@ -18,8 +19,9 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
     fn read<T: DeserializeOwned>(name: &str, v: &Value) -> Result<T, String> {
         serde_json::from_value(v.clone()).map_err(|e| format!("domain '{name}': {e}"))
     }
-    if level != 1 {
+    if level != 1 || name == "migration" {
         return match (name, level) {
+            ("migration", 0) => Ok(Box::new(migration::Migration::new(read(name, settings)?))),
             ("ecology", 2) => Ok(Box::new(ecology_detailed::DetailedEcology::new(read(name, settings)?))),
             _ => Err(format!("domain '{name}' has no level {level}")),
         };

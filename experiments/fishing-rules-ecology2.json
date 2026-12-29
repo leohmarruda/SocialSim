@@ -53,8 +53,7 @@
         "adult_age": 18,
         "last_fertile_age": 42,
         "conceive_per_day": 0.004,
-        "pregnancy_days": 270,
-        "newcomers_per_year": 0.2
+        "pregnancy_days": 270
       }
     },
     "industry": {
@@ -67,6 +66,16 @@
         "luck": 0.8,
         "daily_quota": null,
         "closed_below": 0
+      }
+    },
+    "migration": {
+      "level": 0,
+      "parameters": {
+        "arrivals_per_year": 0.2,
+        "departures_per_year": 0,
+        "adult_age": 18,
+        "youngest_arrival": 18,
+        "oldest_arrival": 30
       }
     }
   },

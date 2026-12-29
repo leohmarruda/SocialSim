@@ -1,4 +1,4 @@
-//! Couples, pregnancy, birth, ageing, death and newcomers. Close kin do not pair.
+//! Couples, pregnancy, birth, ageing and death. Close kin do not pair.
 
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
@@ -6,7 +6,6 @@ use serde::Deserialize;
 const DEATH: u64 = 2;
 const CONCEIVE: u64 = 3;
 const CHILD_SEX: u64 = 4;
-const ARRIVAL: u64 = 5;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -15,7 +14,6 @@ pub struct Settings {
     last_fertile_age: f64,
     conceive_per_day: f64,
     pregnancy_days: u32,
-    newcomers_per_year: f64,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -124,12 +122,6 @@ impl Domain for Demography {
                 self.deaths[cause] += 1;
                 self.since_peak[cause] += 1;
             }
-        }
-        // Young adults arriving from outside.
-        if rng.draw(ARRIVAL, 0, day) < self.set.newcomers_per_year / 365.0 {
-            let roll = rng.draw(ARRIVAL, 1, day);
-            let sex = if roll < 0.5 { Sex::Female } else { Sex::Male };
-            out.join(sex, 18.0 + 12.0 * rng.draw(ARRIVAL, 2, day), None);
         }
     }
 
