@@ -1,0 +1,128 @@
+{
+  "name": "night-migration",
+  "description": "How arrivals and departures affect the lake town that survives with a quota of 10.",
+  "prompt": "How much migration does a minimal town need, and how much can it lose?",
+  "base_city": "cities/minimal-lake.json",
+  "domains": {
+    "ecology": {
+      "level": 2,
+      "parameters": {
+        "fish": {
+          "birth_rate": 0.025,
+          "death_rate": 0.002,
+          "maturation_days": 180,
+          "season_strength": 0.8,
+          "year_noise": 0.4,
+          "mate_limit": 2.5,
+          "full_catch_above": 20,
+          "per_hectare": 100
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 500
+        },
+        "water": "lake",
+        "hectares": 200,
+        "start_share": 0.5,
+        "river": {
+          "young_lost": 0.3,
+          "arrivals_per_hectare": 0.02
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "sharing": "children_first",
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": 10,
+        "closed_below": 0
+      }
+    },
+    "migration": {
+      "level": 0,
+      "parameters": {
+        "arrivals_per_year": 0.2,
+        "departures_per_year": 0,
+        "adult_age": 18,
+        "youngest_arrival": 18,
+        "oldest_arrival": 30
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "food.sharing",
+      "values": [
+        "children_first",
+        "adults_first",
+        "equal"
+      ]
+    },
+    {
+      "path": "migration.arrivals_per_year",
+      "values": [
+        0,
+        0.1,
+        0.2,
+        0.5
+      ]
+    },
+    {
+      "path": "migration.departures_per_year",
+      "values": [
+        0,
+        0.1,
+        0.3
+      ]
+    }
+  ],
+  "time": {
+    "years": 100,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "fish_left",
+      "days_hungry",
+      "arrivals",
+      "departures"
+    ]
+  },
+  "replications": 500,
+  "seed": 1
+}

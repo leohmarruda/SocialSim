@@ -1,0 +1,23 @@
+# Where things stand (2026-12-29)
+
+## Run tonight
+    powershell -ExecutionPolicy Bypass -File run-overnight.ps1
+
+Five experiments, about 97,000 runs. Each writes `results/<name>/<time>/`; progress goes to `results/overnight.log`.
+
+| Experiment | Question |
+|---|---|
+| `night-screen-*` | Which guessed numbers change the outcome, under each eating rule? |
+| `night-migration` | How much arrival does the town need, and how much leaving can it stand? |
+| `night-grid` | Do quota, penalty and water conclusions hold under every eating rule? |
+
+## Known limits of the results so far
+- The eating rule drives much of the starvation. With the youngest eating first, cheating left 77% of towns extinct; with the oldest first, 0.5% (200 runs each).
+- All behaviour numbers are guesses. Nothing is compared with real data.
+- Fish settings barely mattered at a quota of 10, where the lake is never short.
+- Town sizes are about 10 people. Speed at 10,000 has not been measured, and several parts scale badly.
+
+## Next
+1. Read the night's results; keep only conclusions that hold under all three eating rules.
+2. Speed test at 10,000 citizens before adding more domains.
+3. Calibrate, or find sources for, the numbers that the screening shows to matter.

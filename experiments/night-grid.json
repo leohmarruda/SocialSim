@@ -1,7 +1,7 @@
 {
-  "name": "overnight",
-  "description": "Water, quota, penalties and detection, with the fish lifetime varied to see what survives a wrong guess.",
-  "prompt": "Which combination of water, fishing rule and law lets the community last?",
+  "name": "night-grid",
+  "description": "Eating rule against quota, penalty, and the size and kind of water.",
+  "prompt": "Which conclusions hold under every eating rule?",
   "base_city": "cities/minimal-lake.json",
   "domains": {
     "ecology": {
@@ -33,6 +33,7 @@
     "food": {
       "level": 1,
       "parameters": {
+        "sharing": "children_first",
         "adult_age": 16,
         "adult_meal": 1,
         "child_meal": 0.6
@@ -64,14 +65,14 @@
         "fish_per_day": 4,
         "wood_per_day": 1,
         "luck": 0.8,
-        "daily_quota": null,
+        "daily_quota": 10,
         "closed_below": 0
       }
     },
     "law": {
       "level": 1,
       "parameters": {
-        "penalty": "none",
+        "penalty": "graduated",
         "detection": 0.2,
         "ban_days": 7,
         "temptation": 0.2,
@@ -94,6 +95,31 @@
   },
   "variables": [
     {
+      "path": "food.sharing",
+      "values": [
+        "children_first",
+        "adults_first",
+        "equal"
+      ]
+    },
+    {
+      "path": "industry.daily_quota",
+      "values": [
+        null,
+        10,
+        15,
+        20,
+        30
+      ]
+    },
+    {
+      "path": "law.penalty",
+      "values": [
+        "none",
+        "graduated"
+      ]
+    },
+    {
       "path": "ecology.water",
       "values": [
         "lake",
@@ -105,45 +131,6 @@
       "values": [
         200,
         400
-      ]
-    },
-    {
-      "path": "ecology.fish.death_rate",
-      "values": [
-        0.0015,
-        0.002,
-        0.003
-      ]
-    },
-    {
-      "path": "industry.daily_quota",
-      "values": [
-        null,
-        10,
-        15,
-        20
-      ]
-    },
-    {
-      "path": "law.penalty",
-      "values": [
-        "none",
-        "fixed",
-        "graduated"
-      ]
-    },
-    {
-      "path": "law.detection",
-      "values": [
-        0.1,
-        0.5
-      ]
-    },
-    {
-      "path": "law.ban_days",
-      "values": [
-        3,
-        30
       ]
     }
   ],
@@ -159,11 +146,10 @@
       "population",
       "fish_left",
       "days_hungry",
-      "fish_caught_per_day",
       "rule_breaking",
       "bans"
     ]
   },
-  "replications": 100,
+  "replications": 300,
   "seed": 1
 }

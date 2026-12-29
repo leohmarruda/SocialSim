@@ -1,0 +1,215 @@
+{
+  "name": "night-screen-equal",
+  "description": "The lake town that survives a quota of 10 when all obey, now with cheating. One setting is moved at a time.",
+  "prompt": "Does the surviving town stay alive with cheating, and which guesses change the answer?",
+  "base_city": "cities/minimal-lake.json",
+  "domains": {
+    "ecology": {
+      "level": 2,
+      "parameters": {
+        "fish": {
+          "birth_rate": 0.025,
+          "death_rate": 0.002,
+          "maturation_days": 180,
+          "season_strength": 0.8,
+          "year_noise": 0.4,
+          "mate_limit": 2.5,
+          "full_catch_above": 20,
+          "per_hectare": 100
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 500
+        },
+        "water": "lake",
+        "hectares": 200,
+        "start_share": 0.5,
+        "river": {
+          "young_lost": 0.3,
+          "arrivals_per_hectare": 0.02
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "sharing": "equal",
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": 10,
+        "closed_below": 0
+      }
+    },
+    "law": {
+      "level": 1,
+      "parameters": {
+        "penalty": "graduated",
+        "detection": 0.2,
+        "ban_days": 7,
+        "temptation": 0.2,
+        "hunger_push": 0.3,
+        "contagion": 0.5,
+        "deterrence": 0.3,
+        "forget_days": 365
+      }
+    },
+    "migration": {
+      "level": 0,
+      "parameters": {
+        "arrivals_per_year": 0.2,
+        "departures_per_year": 0,
+        "adult_age": 18,
+        "youngest_arrival": 18,
+        "oldest_arrival": 30
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "law.penalty",
+      "values": [
+        "none",
+        "fixed"
+      ]
+    },
+    {
+      "path": "law.detection",
+      "values": [
+        0.05,
+        0.5
+      ]
+    },
+    {
+      "path": "law.ban_days",
+      "values": [
+        3,
+        30
+      ]
+    },
+    {
+      "path": "law.forget_days",
+      "values": [
+        90,
+        1000
+      ]
+    },
+    {
+      "path": "law.temptation",
+      "values": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "path": "law.hunger_push",
+      "values": [
+        0,
+        0.6
+      ]
+    },
+    {
+      "path": "law.contagion",
+      "values": [
+        0,
+        1
+      ]
+    },
+    {
+      "path": "law.deterrence",
+      "values": [
+        0,
+        0.6
+      ]
+    },
+    {
+      "path": "ecology.fish.birth_rate",
+      "values": [
+        0.02,
+        0.035
+      ]
+    },
+    {
+      "path": "ecology.fish.death_rate",
+      "values": [
+        0.0015,
+        0.003
+      ]
+    },
+    {
+      "path": "ecology.fish.full_catch_above",
+      "values": [
+        10,
+        30
+      ]
+    },
+    {
+      "path": "ecology.hectares",
+      "values": [
+        150,
+        300
+      ]
+    },
+    {
+      "path": "industry.luck",
+      "values": [
+        0.7,
+        0.9
+      ]
+    },
+    {
+      "path": "migration.arrivals_per_year",
+      "values": [
+        0.1,
+        0.5
+      ]
+    }
+  ],
+  "time": {
+    "years": 100,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "fish_left",
+      "days_hungry",
+      "rule_breaking",
+      "bans"
+    ]
+  },
+  "replications": 500,
+  "seed": 1,
+  "design": "one_at_a_time"
+}

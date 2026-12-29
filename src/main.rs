@@ -19,14 +19,23 @@ fn load(path: &str) -> Result<(Experiment, City), String> {
 }
 
 fn main() {
-    let path = std::env::args().nth(1).unwrap_or_else(|| "experiments/minimal-city.json".into());
-    let done = load(&path).and_then(|(ex, city)| output::execute(&path, &ex, &city, "results"));
-    match done {
-        Ok(folder) => println!("written to {}", folder.display()),
-        Err(e) => {
-            eprintln!("{e}");
-            std::process::exit(1);
+    let mut paths: Vec<String> = std::env::args().skip(1).collect();
+    if paths.is_empty() {
+        paths.push("experiments/minimal-city.json".into());
+    }
+    // Check every file before running any, so a mistake does not surface hours later.
+    let loaded: Result<Vec<_>, _> = paths.iter().map(|p| load(p)).collect();
+    let done = loaded.and_then(|all| {
+        for (path, (ex, city)) in paths.iter().zip(all) {
+            println!("== {path}");
+            let folder = output::execute(path, &ex, &city, "results")?;
+            println!("written to {}", folder.display());
         }
+        Ok::<(), String>(())
+    });
+    if let Err(e) = done {
+        eprintln!("{e}");
+        std::process::exit(1);
     }
 }
 

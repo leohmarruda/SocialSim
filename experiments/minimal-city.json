@@ -20,6 +20,7 @@
     "food": {
       "level": 1,
       "parameters": {
+        "sharing": "children_first",
         "adult_age": 16,
         "adult_meal": 1,
         "child_meal": 0.6
