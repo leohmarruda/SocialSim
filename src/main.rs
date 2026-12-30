@@ -63,6 +63,24 @@ fn main() {
         }
         return;
     }
+    // "estimate <experiment files>" says roughly how long they will take.
+    if paths.first().is_some_and(|p| p == "estimate") {
+        let mut sum = 0.0;
+        for path in &paths[1..] {
+            match load(path).and_then(|(ex, city)| output::estimate(&ex, &city)) {
+                Ok((seconds, runs, sample)) => {
+                    println!("{path}: about {:.1} min ({runs} runs, {sample} sampled)", seconds / 60.0);
+                    sum += seconds;
+                }
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        println!("in all: about {:.1} min", sum / 60.0);
+        return;
+    }
     if paths.is_empty() {
         paths.push("experiments/minimal-city.json".into());
     }

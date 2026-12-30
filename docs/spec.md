@@ -27,8 +27,8 @@ Thresholds are set before an experiment runs, and are part of its definition.
 
 A first testable form of the question: **which rules and social conditions let a community share a renewable resource without exhausting it?** Ostrom's design principles for commons institutions give hypotheses to switch on and off.
 
-### Operational test [proposed]
-A run passes if all four hold. Thresholds are starting guesses.
+### Operational test (decided 2026-12-30)
+A run passes if all four hold. Thresholds are starting guesses, accepted by the author on 2026-12-30.
 
 | Condition | Measure | Threshold |
 |---|---|---|

@@ -105,6 +105,43 @@ fn replicate(ex: &Experiment, city: &City, condition: &Condition) -> Result<Vec<
     done.into_iter().map(|d| d.1).collect()
 }
 
+/// A rough figure for how long an experiment will take, in seconds, from a small sample:
+///
+///     time = runs in all x mean time of a sampled run / cores
+///
+/// The sample is spread over the conditions and runs on all cores at once, so sharing the
+/// machine is counted. Writing the files is not, and a machine busy with something else
+/// gives a different figure.
+pub fn estimate(ex: &Experiment, city: &City) -> Result<(f64, usize, usize), String> {
+    let all = ex.conditions();
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let total = all.len() * ex.replications as usize;
+    let sample = (4 * cores).min(total);
+    let next = AtomicU64::new(0);
+    let seconds: Result<Vec<f64>, String> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..cores)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        if i as usize >= sample {
+                            return mine;
+                        }
+                        // Golden-ratio steps, so that no variable is sampled at one value only.
+                        let c = ((i as f64 * 0.618_033_988_749_895).fract() * all.len() as f64) as usize;
+                        mine.push(ex.run(city, &all[c], ex.seed + i % ex.replications, false).map(|r| r.seconds));
+                    }
+                })
+            })
+            .collect();
+        workers.into_iter().flat_map(|w| w.join().expect("a run panicked")).collect()
+    });
+    let seconds = seconds?;
+    let mean = seconds.iter().sum::<f64>() / sample.max(1) as f64;
+    Ok((total as f64 * mean / cores as f64, total, sample))
+}
+
 pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<PathBuf, String> {
     let io = |e: std::io::Error| e.to_string();
     let now = stamp(SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_secs());

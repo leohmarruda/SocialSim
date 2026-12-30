@@ -1,0 +1,170 @@
+{
+  "name": "scarcity-council",
+  "description": "The same lake village, where the town sets its own quota from what it has seen.",
+  "prompt": "Can the town keep the lake by setting its own limit, and does longer knowledge help?",
+  "base_city": "cities/village.json",
+  "domains": {
+    "ecology": {
+      "level": 2,
+      "parameters": {
+        "fish": {
+          "birth_rate": 0.025,
+          "death_rate": 0.002,
+          "maturation_days": 180,
+          "season_strength": 0.8,
+          "year_noise": 0.4,
+          "mate_limit": 2.5,
+          "full_catch_above": 20,
+          "per_hectare": 100
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 500
+        },
+        "water": "lake",
+        "hectares": 200,
+        "start_share": 0.5,
+        "river": {
+          "young_lost": 0.3,
+          "arrivals_per_hectare": 0.02
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "sharing": "equal",
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": 10,
+        "closed_below": 0
+      }
+    },
+    "law": {
+      "level": 1,
+      "parameters": {
+        "penalty": "graduated",
+        "detection": 0.2,
+        "ban_days": 7,
+        "temptation": 0.2,
+        "hunger_push": 0.3,
+        "contagion": 0.5,
+        "deterrence": 0.3,
+        "forget_days": 365
+      }
+    },
+    "migration": {
+      "level": 1,
+      "parameters": {
+        "arrivals_per_year": 0.2,
+        "departures_per_year": 0,
+        "adult_age": 18,
+        "youngest_arrival": 18,
+        "oldest_arrival": 30
+      }
+    },
+    "violence": {
+      "level": 1,
+      "parameters": {
+        "physical_per_person_year": 0.05,
+        "sexual_per_adult_year": 0.01,
+        "reported_share": 0.3,
+        "fatal_share": 0.01
+      }
+    },
+    "politics": {
+      "level": 1,
+      "parameters": {
+        "govern": true,
+        "system": "council",
+        "records": "memory",
+        "enforcer": "police",
+        "start_quota": 200,
+        "groups": 3
+      }
+    }
+  },
+  "variables": [
+    {
+      "path": "food.sharing",
+      "values": [
+        "children_first",
+        "adults_first",
+        "equal"
+      ]
+    },
+    {
+      "path": "ecology.hectares",
+      "values": [
+        500,
+        700,
+        1000,
+        2000
+      ]
+    },
+    {
+      "path": "politics.records",
+      "values": [
+        "memory",
+        "elders",
+        "written"
+      ]
+    }
+  ],
+  "time": {
+    "years": 50,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "fish_left",
+      "fish_caught_per_day",
+      "days_hungry",
+      "rule_breaking",
+      "births",
+      "deaths",
+      "under5_mortality",
+      "assaults",
+      "sexual_assaults",
+      "violence_deaths",
+      "ever_victim_share",
+      "quota_now",
+      "quota_changes"
+    ]
+  },
+  "replications": 100,
+  "seed": 1
+}
