@@ -37,5 +37,10 @@ Searched 2026-12-29. **Nothing here has been read in full.** Every figure comes 
 - [Gurven and Kaplan 2007, Population and Development Review 33(2)](https://gurven.anth.ucsb.edu/sites/secure.lsit.ucsb.edu.anth.d7_gurven/files/sitefiles/papers/GurvenKaplan2007pdr.pdf), Table 2: Siler model, hazard = a1 exp(-b1 x) + a2 + a3 exp(b3 x). Average hunter-gatherer: a1 0.422, b1 1.131, a2 0.013, a3 1.47e-4, b3 0.086; 57% survive to 15. **Table 2 and the model description read** (2026-12-30); the rest of the paper not.
 - **For the model:** we take a1 and b1 only. The other terms stay our own. The figures cover all causes, so they double count with the health, violence and disaster modules.
 
+## Wild food (our `gather.per_day`, `ecology.wild`)
+- [Kraft et al. 2021, Science 374](https://doi.org/10.1126/science.abf0130), Fig. 2: Hadza women acquire about 2,100 kcal of food a day in about 5.7 hours of subsistence, men about 5,000 in 7; Tsimane about 4,200 (women) and 7,200 (men). These cover **all** subsistence, not gathering alone, and are read off the bars. **Only that figure and the text beside it read** (2026-12-30).
+- **For the model:** 1.5 meals a gatherer-day is our order of magnitude, against 3.2 for fishing. Treating a woman's Hadza total as mostly gathered food is our assumption.
+- **No figure found** for how much wild food land yields per hectare or how fast it regrows: `hectares`, `per_hectare`, `rate`, `seed_share` and `full_below` are guesses. Two searches, not exhaustive.
+
 ## Not yet searched
 Fish life history (birth and death rates by species), birth and death rates in small pre-industrial communities, hunter-gatherer food sharing.

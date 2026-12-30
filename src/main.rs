@@ -216,6 +216,34 @@ mod tests {
     }
 
     #[test]
+    fn gathering_feeds_a_town_that_fishing_cannot() {
+        let (ex, _) = load("experiments/scarcity.json").unwrap();
+        let (_, city) = load("experiments/scarcity-gathering.json").unwrap();
+        let run = |hectares: f64| {
+            let mut changed = serde_json::to_value(&ex).unwrap();
+            // Too small a quota for the village, so there is food to be found elsewhere.
+            changed["domains"]["industry"]["parameters"]["daily_quota"] = 40.0.into();
+            changed["domains"]["industry"]["parameters"]["gather"] = serde_json::json!({ "food": "wild_food", "per_day": 1.5 });
+            changed["domains"]["ecology"]["parameters"]["wild"] = serde_json::json!({
+                "quantity": "wild_food", "hectares": hectares, "per_hectare": 6, "rate": 0.02,
+                "season_strength": 0.8, "seed_share": 0.05, "full_below": 0.5
+            });
+            changed["variables"] = serde_json::json!([]);
+            changed["time"]["years"] = 2.into();
+            changed["indicators"]["record"] = serde_json::json!(["days_hungry", "gathered_per_day", "wild_left"]);
+            let changed: Experiment = serde_json::from_value(changed).unwrap();
+            let condition = changed.conditions()[0].clone();
+            changed.run(&city, &condition, 0, false).unwrap().indicators
+        };
+        let (none, land) = (run(0.0), run(1000.0));
+        let total = |of: &std::collections::BTreeMap<String, Vec<f64>>, name: &str| of[name].iter().sum::<f64>();
+        println!("hungry {:.3} -> {:.3}", total(&none, "days_hungry"), total(&land, "days_hungry"));
+        assert_eq!(total(&none, "gathered_per_day"), 0.0);
+        assert!(total(&land, "gathered_per_day") > 0.0);
+        assert!(total(&land, "days_hungry") < total(&none, "days_hungry"));
+    }
+
+    #[test]
     fn invented_modules_are_refused_unless_asked_for() {
         let (ex, city) = load("experiments/extended.json").unwrap();
         let mut changed = serde_json::to_value(&ex).unwrap();

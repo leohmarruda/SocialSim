@@ -1,6 +1,11 @@
 //! The town's industries: adults fish while the larder is low, otherwise cut wood if
 //! the houses need it. Fishing can be limited by a daily quota or a closure.
 //!
+//! Optionally ("gather") they can also gather wild food. While the larder is low they
+//! gather instead of fishing when the fishing is closed to them or a day's gathering
+//! brings more than a day's fishing, and after a quota's share is filled they gather for
+//! the rest of the day.
+//!
 //! Future ideas:
 //! - trades with their own skills and tools, chosen by pay and taste;
 //! - teams and boats that need cooperation;
@@ -13,7 +18,18 @@ const LUCK_STREAM: u64 = 1;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Gather {
+    /// The city's quantity that is gathered.
+    food: String,
+    /// Meals one person gathers in a day where there is plenty.
+    per_day: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Settings {
+    #[serde(default)]
+    gather: Option<Gather>,
     /// The food the town goes after.
     #[serde(default = "fish")]
     food_source: String,
@@ -66,13 +82,16 @@ pub struct Industry {
     holdback: Id,     // set by values level 2
     cheats: Id,       // set by law
     banned_until: Id, // set by law
+    wild: Id,
+    wild_availability: Id, // set by ecology
+    gathered: f64,
     caught: f64,
     days: u64,
 }
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, productivity: 0, spirit_yield: 0, travel: [0; 2], assoc_quota: 0, holdback: 0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, productivity: 0, spirit_yield: 0, travel: [0; 2], assoc_quota: 0, holdback: 0, wild: 0, wild_availability: 0, gathered: 0.0, caught: 0.0, days: 0 }
     }
 }
 
@@ -100,6 +119,10 @@ impl Domain for Industry {
         self.travel = ["travel_water", "travel_wood"].map(|n| world.reads(n));
         self.assoc_quota = world.reads("assoc_quota");
         self.holdback = world.reads("holdback");
+        if let Some(g) = &self.set.gather {
+            self.wild = world.id(&g.food)?;
+            self.wild_availability = world.reads("wild_availability");
+        }
         Ok(())
     }
 
@@ -122,15 +145,32 @@ impl Domain for Industry {
                 DecideBy::Town => world.city(self.food_days),
                 DecideBy::Household => world.of(self.pantry_days, i),
             };
-            let fishing = open && stored < self.set.food_days_wanted;
-            if fishing && !banned(i) {
+            let hungry = stored < self.set.food_days_wanted;
+            let able = || 1.0 - self.set.impairment_effect * world.of(self.impairment, i);
+            let reach = || {
+                self.set.fish_per_day * world.city(self.availability) * able() * work * (1.0 - world.of(self.travel[0], i))
+                    * world.known(self.spirit_yield, 0).unwrap_or(1.0)
+            };
+            // What a full day of gathering would bring; nothing where there is none.
+            let gathering = self.set.gather.as_ref().map_or(0.0, |g| {
+                g.per_day * world.known(self.wild_availability, 0).unwrap_or(1.0) * able() * work * (1.0 - world.of(self.travel[1], i))
+            });
+            let fishing = open && hungry && !banned(i) && (gathering <= 0.0 || reach() >= gathering);
+            if fishing {
+                let mut spent = 1.0; // share of the day
                 if rng.draw(LUCK_STREAM, i, world.day) < self.set.luck {
-                    let able = 1.0 - self.set.impairment_effect * world.of(self.impairment, i);
-                    let reach = self.set.fish_per_day * world.city(self.availability) * able * work * (1.0 - world.of(self.travel[0], i))
-                        * world.known(self.spirit_yield, 0).unwrap_or(1.0);
+                    let reach = reach();
                     let limit = if world.of(self.cheats, i) > 0.0 { f64::INFINITY } else { share };
                     out.claim(self.fish, i, reach.min(limit) * (1.0 - world.of(self.holdback, i)));
+                    if reach > limit {
+                        spent = limit / reach;
+                    }
                 }
+                if gathering * (1.0 - spent) > 0.0 {
+                    out.claim(self.wild, i, gathering * (1.0 - spent));
+                }
+            } else if hungry && gathering > 0.0 {
+                out.claim(self.wild, i, gathering);
             } else if world.city(self.wood_wanted) > 0.0 {
                 out.claim(self.wood, i, self.set.wood_per_day * work * (1.0 - world.of(self.travel[1], i)));
             }
@@ -139,12 +179,18 @@ impl Domain for Industry {
 
     fn apply(&mut self, world: &World) {
         self.caught += world.quantities[self.fish].received.iter().sum::<f64>();
+        if self.set.gather.is_some() {
+            self.gathered += world.quantities[self.wild].received.iter().sum::<f64>();
+        }
         self.days += 1;
     }
 
     fn report(&mut self, _: &World, out: &mut Indicators) {
         out.push(("fish_caught_per_day".into(), self.caught / self.days.max(1) as f64));
-        (self.caught, self.days) = (0.0, 0);
+        if self.set.gather.is_some() {
+            out.push(("gathered_per_day".into(), self.gathered / self.days.max(1) as f64));
+        }
+        (self.caught, self.gathered, self.days) = (0.0, 0.0, 0);
     }
 }
 

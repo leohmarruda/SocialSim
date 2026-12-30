@@ -52,6 +52,7 @@ pub const VALUES: &[Shared] = &[
     town("fire"), town("flood"), town("earthquake"), town("tornado"), town("tsunami"),
     town("house_damage"),
     amount("fish_availability", City, "share of a full catch"),
+    amount("wild_availability", City, "share of a full day's gathering"),
     // Work, food and things.
     amount("food_days", City, "days"),
     amount("productivity", City, "times the starting yield"),

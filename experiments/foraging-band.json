@@ -1,0 +1,119 @@
+{
+  "name": "foraging-band",
+  "description": "A band of 30 living from wild food and a little fishing, to compare with docs/communities.md. It does not yet hunt or move camp.",
+  "prompt": "Does a small band survive, and do its children die about as often as foragers' children?",
+  "base_city": "cities/foraging-band.json",
+  "domains": {
+    "ecology": {
+      "level": 2,
+      "parameters": {
+        "fish": {
+          "birth_rate": 0.025,
+          "death_rate": 0.002,
+          "maturation_days": 180,
+          "season_strength": 0.8,
+          "year_noise": 0.4,
+          "mate_limit": 2.5,
+          "full_catch_above": 20,
+          "per_hectare": 100
+        },
+        "wood": {
+          "rate": 0.001,
+          "capacity": 5000
+        },
+        "water": "lake",
+        "wild": {
+          "quantity": "wild_food",
+          "hectares": 1000,
+          "per_hectare": 6,
+          "rate": 0.02,
+          "season_strength": 0.8,
+          "seed_share": 0.05,
+          "full_below": 0.5
+        },
+        "hectares": 50,
+        "start_share": 0.5,
+        "river": {
+          "young_lost": 0.3,
+          "arrivals_per_hectare": 0.02
+        }
+      }
+    },
+    "food": {
+      "level": 1,
+      "parameters": {
+        "sharing": "equal",
+        "adult_age": 16,
+        "adult_meal": 1,
+        "child_meal": 0.6
+      }
+    },
+    "housing": {
+      "level": 1,
+      "parameters": {
+        "room": 5,
+        "build_wood": 20,
+        "upkeep": 0.01,
+        "decay": 0.002
+      }
+    },
+    "demography": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 18,
+        "last_fertile_age": 42,
+        "conceive_per_day": 0.004,
+        "pregnancy_days": 270
+      }
+    },
+    "industry": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "food_days_wanted": 10,
+        "fish_per_day": 4,
+        "wood_per_day": 1,
+        "luck": 0.8,
+        "daily_quota": null,
+        "closed_below": 0,
+        "gather": {
+          "food": "wild_food",
+          "per_day": 1.5
+        }
+      }
+    },
+    "migration": {
+      "level": 1,
+      "parameters": {
+        "arrivals_per_year": 0.2,
+        "departures_per_year": 0,
+        "adult_age": 18,
+        "youngest_arrival": 18,
+        "oldest_arrival": 30
+      }
+    }
+  },
+  "variables": [],
+  "time": {
+    "years": 50,
+    "stop_when": [
+      "extinct"
+    ]
+  },
+  "indicators": {
+    "every_days": 365,
+    "record": [
+      "population",
+      "days_hungry",
+      "under5_mortality",
+      "births",
+      "deaths",
+      "fish_caught_per_day",
+      "gathered_per_day",
+      "fish_left",
+      "wild_left"
+    ]
+  },
+  "replications": 100,
+  "seed": 1
+}

@@ -1,0 +1,154 @@
+{
+  "people": [
+    {
+      "sex": "male",
+      "age": 1
+    },
+    {
+      "sex": "female",
+      "age": 2
+    },
+    {
+      "sex": "male",
+      "age": 3
+    },
+    {
+      "sex": "female",
+      "age": 5
+    },
+    {
+      "sex": "male",
+      "age": 7
+    },
+    {
+      "sex": "female",
+      "age": 8
+    },
+    {
+      "sex": "male",
+      "age": 10
+    },
+    {
+      "sex": "female",
+      "age": 12
+    },
+    {
+      "sex": "male",
+      "age": 13
+    },
+    {
+      "sex": "female",
+      "age": 15
+    },
+    {
+      "sex": "male",
+      "age": 17
+    },
+    {
+      "sex": "female",
+      "age": 19
+    },
+    {
+      "sex": "male",
+      "age": 21
+    },
+    {
+      "sex": "female",
+      "age": 23
+    },
+    {
+      "sex": "male",
+      "age": 25
+    },
+    {
+      "sex": "female",
+      "age": 27
+    },
+    {
+      "sex": "male",
+      "age": 29
+    },
+    {
+      "sex": "female",
+      "age": 31
+    },
+    {
+      "sex": "male",
+      "age": 33
+    },
+    {
+      "sex": "female",
+      "age": 35
+    },
+    {
+      "sex": "male",
+      "age": 38
+    },
+    {
+      "sex": "female",
+      "age": 40
+    },
+    {
+      "sex": "male",
+      "age": 43
+    },
+    {
+      "sex": "female",
+      "age": 46
+    },
+    {
+      "sex": "male",
+      "age": 49
+    },
+    {
+      "sex": "female",
+      "age": 52
+    },
+    {
+      "sex": "male",
+      "age": 55
+    },
+    {
+      "sex": "female",
+      "age": 58
+    },
+    {
+      "sex": "male",
+      "age": 62
+    },
+    {
+      "sex": "female",
+      "age": 66
+    }
+  ],
+  "quantities": {
+    "fish": {
+      "initial": 0,
+      "sharing": "proportional",
+      "food": true
+    },
+    "wild_food": {
+      "initial": 0,
+      "sharing": "proportional",
+      "food": true
+    },
+    "wood": {
+      "initial": 500,
+      "sharing": "proportional"
+    },
+    "money": {
+      "initial": 0,
+      "sharing": "proportional"
+    }
+  },
+  "values": {
+    "houses": 6,
+    "fish_availability": 1
+  },
+  "climate": {
+    "latitude": -23.0,
+    "altitude": 700,
+    "vegetation": 0.5,
+    "water": 0.4
+  }
+}

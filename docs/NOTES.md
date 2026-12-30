@@ -43,6 +43,9 @@ does, what it leaves out and future ideas.
   resource.
 - History and anthropology act through the values domain. Innovation and the spirit act on
   level 1 industry. Tax and rent act through the economy domain.
+- Gathering is off unless asked for: `industry.gather` plus `ecology.wild` (level 2), with a
+  city that has the food (`cities/village-wild.json`, `experiments/scarcity-gathering.json`).
+  Only adults gather. The land's yield and regrowth are guesses.
 - Level 0 is either a single input or leaving the module out; weather's is a fixed mild day.
 
 ## Behaviour worth knowing
