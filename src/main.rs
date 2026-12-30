@@ -136,6 +136,9 @@ mod tests {
             if let Some(p) = parameters {
                 domains.insert(name.into(), serde_json::json!({"level": 1, "parameters": p}));
             }
+            // A limit tight enough that people are tempted to break it, and that binds.
+            changed["domains"]["politics"]["parameters"]["govern"] = false.into();
+            changed["domains"]["industry"]["parameters"]["daily_quota"] = 40.into();
             changed["variables"] = serde_json::json!([]);
             changed["time"]["years"] = 3.into();
             changed["indicators"]["record"] = serde_json::json!([watched]);
@@ -215,6 +218,10 @@ mod tests {
         let run = |domain: &str, name: &str, value: f64, watched: &str| {
             let mut changed = serde_json::to_value(&ex).unwrap();
             changed["domains"][domain]["parameters"][name] = if value.fract() == 0.0 { (value as u64).into() } else { value.into() };
+            // Present bias only matters to people who see the lake running down.
+            if name == "present_bias" {
+                changed["domains"]["ecology"]["parameters"]["hectares"] = 100.into();
+            }
             changed["variables"] = serde_json::json!([]);
             changed["time"]["years"] = 4.into();
             changed["indicators"]["record"] = serde_json::json!([watched]);
@@ -233,6 +240,25 @@ mod tests {
             println!("{what}: {watched} {before:.3} -> {after:.3}");
             assert!(if more { after > before } else { after < before }, "{what}: {before} -> {after}");
         }
+    }
+
+    #[test]
+    fn the_council_cuts_a_depleted_lake_and_not_a_plentiful_one() {
+        let (ex, city) = load("experiments/whole.json").unwrap();
+        let quota = |hectares: u64| {
+            let mut changed = serde_json::to_value(&ex).unwrap();
+            changed["domains"]["ecology"]["parameters"]["hectares"] = hectares.into();
+            changed["variables"] = serde_json::json!([]);
+            changed["time"]["years"] = 4.into();
+            changed["indicators"]["record"] = serde_json::json!(["quota_now"]);
+            let changed: Experiment = serde_json::from_value(changed).unwrap();
+            let run = changed.run(&city, &changed.conditions()[0], 5, false).unwrap();
+            run.indicators["quota_now"].clone()
+        };
+        let (plenty, scarce) = (quota(2000), quota(100));
+        println!("plentiful {plenty:?}, scarce {scarce:?}");
+        assert!(plenty.iter().all(|&q| q >= 119.9), "cut a plentiful lake: {plenty:?}");
+        assert!(scarce.iter().any(|&q| q < 100.0), "never cut a depleted lake: {scarce:?}");
     }
 
     /// Prints one line per experiment condition that changes if any result changes.

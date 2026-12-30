@@ -194,6 +194,11 @@ impl Domain for Politics {
                 if let Some(past) = past.filter(|&p| p > 0.0) {
                     let change = stock / past - 1.0;
                     let deciders: &[usize] = if self.set.system == System::Assembly { &adults } else { &self.seated };
+                    // The lake rises and falls with the seasons, so judge a whole year: cut only
+                    // if even its best in the past year is below where records began.
+                    let year = (365 / self.set.meet_every_days).max(1) as usize + 1;
+                    let best = self.history.iter().rev().take(year).copied().fold(0.0, f64::max);
+                    let low = best < 0.95 * self.history[0];
                     // Each sees the change with their own error; the hungry want more.
                     let vote: i64 = deciders
                         .iter()
@@ -202,7 +207,7 @@ impl Domain for Politics {
                             let (a, b) = (rng.draw(PERCEIVE, i, day), rng.draw(PERCEIVE + 1, i, day));
                             let error = 0.1 * (-2.0 * (1.0 - a).ln()).sqrt() * (TAU * b).cos();
                             // Those who lean to use need a clearer fall before they cut.
-                            if change + error < -0.05 - 0.04 * world.of(self.leaning, i) {
+                            if low && change + error < -0.05 - 0.04 * world.of(self.leaning, i) {
                                 -1
                             } else if world.of(self.hunger, i) > 0.0 {
                                 1

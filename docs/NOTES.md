@@ -20,8 +20,9 @@ Five experiments, about 97,000 runs. Each writes `results/<name>/<time>/` with a
 - All behaviour numbers are guesses. Nothing is compared with real data.
 - Fish settings barely mattered at a quota of 10, where the lake is never short.
 - Most experiments use towns of about 10 people.
-- The combined villages (`whole`, `places`) are often short of food. `places` shrinks
-  sharply within 10 years, with or without the newest modules.
+- The combined villages were often hungry beside a full lake: the council cut the quota on
+  seasonal dips. Fixed on 2026-12-29 (it now judges a whole year). Some hunger remains while
+  the quota catches up with a growing town, since each adult's share is kept even if unused.
 
 ## Speed
 One year at 10,000 citizens with `whole.json`: 67 s on one core (`run-bench.ps1`,
@@ -38,8 +39,8 @@ does, what it leaves out and future ideas.
   government, association and real estate.
 - `experiments/level2.json`: adds level 2 of `values` (decisions with talk and three biases),
   `economy` (outside buyers), `association` (members and votes) and `government` (elections).
-  In it the lake stays plentiful while the town is often hungry, so it does not yet test
-  whether people protect a scarce resource.
+  In it the lake stays plentiful, so it does not yet test whether people protect a scarce
+  resource.
 - History and anthropology act through the values domain. Innovation and the spirit act on
   level 1 industry. Tax and rent act through the economy domain.
 - Level 0 is either a single input or leaving the module out; weather's is a fixed mild day.

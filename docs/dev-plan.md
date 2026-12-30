@@ -6,6 +6,8 @@ Status on 2026-12-29. Items are in the order proposed; the order is open to chan
 - Engine with declared shared values, seeded randomness and repeatable runs.
 - Experiment files, result folders, per-module benchmark, family tree.
 - 42 modules; every one has a simple version. Spatial model, first version (places).
+- Level 2 of values (decisions with talk), economy, association and government.
+- A report (`report.html`) for every experiment.
 - Speed measured: one simulated year at 10,000 citizens takes about 67 s on one core of a
   12th-generation i5 laptop, with all modules then built (before places and institutions).
 
@@ -13,6 +15,7 @@ Status on 2026-12-29. Items are in the order proposed; the order is open to chan
 | # | Work | Done when |
 |---|---|---|
 | 1 | Run the overnight experiments | the five result folders exist |
+| 1b | Make a town where the resource can become scarce | some rules empty the lake and others do not |
 | 2 | Build the sustainability test from the spec and apply it to those results | each run is marked pass or fail, and the rules and numbers that matter are listed |
 | 3 | Screen which guessed numbers change conclusions | a short list of numbers to source |
 | 4 | Find and read sources for those numbers | their modules reach evidence grade 2 or more |
