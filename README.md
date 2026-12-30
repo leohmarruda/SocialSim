@@ -16,8 +16,10 @@ cargo run --release -- experiments/minimal-city.json   # run one or more experim
 cargo run --release -- report <results folder>         # rebuild that folder's report
 cargo run --release -- bench experiments/whole.json    # time each module
 cargo run --release -- tree <run file>                 # print a run's family tree
-cargo test --release                                   # takes 5 to 15 minutes
-cargo test --release fingerprint -- --ignored          # are all results as stored?
+cargo test --release                                   # the usual check
+cargo test --release water                             # only tests with "water" in the name
+cargo test --release fingerprint -- --ignored          # are all results as stored? minutes
+cargo test --release in_full -- --ignored              # module order, every full run: many minutes
 ```
 
 `cargo run --release -- estimate experiments/<name>.json ...` says roughly how long

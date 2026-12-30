@@ -1,6 +1,7 @@
 //! Tests of the model as a whole, run on the experiments in the repository.
 
 use super::*;
+use crate::experiment::Condition;
 
 /// Fish is only one food: the same town living on another behaves the same.
 #[test]
@@ -28,28 +29,40 @@ fn a_town_can_live_on_another_food() {
     assert_eq!(a.indicators["days_hungry"], b.indicators["days_hungry"]);
 }
 
+/// Every experiment gives the same results with its modules run in reverse. The first and
+/// last condition, for three years: a module that depends on the order shows it early.
 #[test]
 fn domain_order_does_not_change_results() {
-    const IN_FULL: &[&str] = &["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json", "experiments/cheating-screen.json", "experiments/values.json", "experiments/network.json", "experiments/households.json", "experiments/weather.json", "experiments/disasters.json", "experiments/politics.json", "experiments/institutions.json", "experiments/beliefs.json", "experiments/minds.json", "experiments/moods.json", "experiments/bonds.json", "experiments/violence.json", "experiments/whole.json", "experiments/level0.json", "experiments/extended.json", "experiments/places.json", "experiments/level2.json"];
     for file in experiment_files() {
         let (ex, city) = load(&file).unwrap();
-        // The rest are large: their first and last condition, for a few years.
-        let (ex, conditions) = if IN_FULL.contains(&file.as_str()) {
-            let conditions = ex.conditions();
-            (ex, conditions)
-        } else {
-            let conditions = ex.conditions();
-            let ends = vec![conditions[0].clone(), conditions[conditions.len() - 1].clone()];
-            let mut short = serde_json::to_value(&ex).unwrap();
-            short["time"]["years"] = 3.into();
-            (serde_json::from_value::<Experiment>(short).unwrap(), ends)
-        };
-        for condition in conditions {
-            let a = ex.run(&city, &condition, 7, false).unwrap();
-            let b = ex.run(&city, &condition, 7, true).unwrap();
-            assert_eq!((a.day, a.indicators), (b.day, b.indicators), "{file}");
+        let conditions = ex.conditions();
+        let ends = [conditions[0].clone(), conditions[conditions.len() - 1].clone()];
+        let mut short = serde_json::to_value(&ex).unwrap();
+        short["time"]["years"] = 3.into();
+        let short: Experiment = serde_json::from_value(short).unwrap();
+        for condition in &ends {
+            same_in_reverse(&short, &city, condition, &file);
         }
     }
+}
+
+/// The same for every condition at full length. It takes many minutes, so it runs only
+/// when asked for: `cargo test --release in_full -- --ignored`.
+#[test]
+#[ignore]
+fn domain_order_does_not_change_results_in_full() {
+    for file in experiment_files().into_iter().filter(|f| !f.contains("night-") && !f.contains("scarcity")) {
+        let (ex, city) = load(&file).unwrap();
+        for condition in ex.conditions() {
+            same_in_reverse(&ex, &city, &condition, &file);
+        }
+    }
+}
+
+fn same_in_reverse(ex: &Experiment, city: &City, condition: &Condition, file: &str) {
+    let a = ex.run(city, condition, 7, false).unwrap();
+    let b = ex.run(city, condition, 7, true).unwrap();
+    assert_eq!((a.day, a.indicators), (b.day, b.indicators), "{file}");
 }
 
 fn experiment_files() -> Vec<String> {
