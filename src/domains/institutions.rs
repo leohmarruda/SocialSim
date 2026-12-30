@@ -14,6 +14,7 @@
 //! - founding, splitting and dissolving of institutions by citizens;
 //! - schools, banks, guilds and parties.
 
+use crate::domains::shared::pick::other_index;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -116,10 +117,7 @@ impl Domain for Institutions {
             if world.day % inst.meets_every_days == 0 && inside.len() > 1 {
                 // Each member speaks with one other.
                 for (at, &a) in inside.iter().enumerate() {
-                    let mut k = (rng.draw(TALK + 100 * n as u64, a, world.day) * (inside.len() - 1) as f64) as usize;
-                    if k >= at {
-                        k += 1;
-                    }
+                    let k = other_index(rng.draw(TALK + 100 * n as u64, a, world.day), at, inside.len());
                     out.meet(a, inside[k], true);
                 }
             }

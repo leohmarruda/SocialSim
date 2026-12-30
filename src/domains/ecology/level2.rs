@@ -81,7 +81,7 @@ pub struct Settings {
     wood: Growth,
 }
 
-pub struct DetailedEcology {
+pub struct Level2 {
     set: Settings,
     fish: Id,
     wood: Id,
@@ -92,13 +92,13 @@ pub struct DetailedEcology {
     ran_out: bool,        // the fish fell below 1% of capacity at some point
 }
 
-impl DetailedEcology {
+impl Level2 {
     pub fn new(set: Settings) -> Self {
-        DetailedEcology { set, fish: 0, wood: 0, availability: 0, wild: 0, wild_availability: 0, young: VecDeque::new(), ran_out: false }
+        Level2 { set, fish: 0, wood: 0, availability: 0, wild: 0, wild_availability: 0, young: VecDeque::new(), ran_out: false }
     }
 }
 
-impl Domain for DetailedEcology {
+impl Domain for Level2 {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         self.fish = world.id("fish")?;
         self.wood = world.id("wood")?;

@@ -36,10 +36,6 @@ impl Migration {
 }
 
 impl Domain for Migration {
-    fn init(&mut self, _: &mut World) -> Result<(), String> {
-        Ok(())
-    }
-
     fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
         let day = world.day;
         if rng.draw(ARRIVAL, 0, day) < self.set.arrivals_per_year / 365.0 {
@@ -71,7 +67,6 @@ impl Domain for Migration {
 }
 
 /// Level 0: people arrive from outside, and each adult may leave.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
     use crate::engine::Sex;
@@ -97,11 +92,6 @@ pub mod level0 {
     }
 
     impl Domain for Level0 {
-        fn init(&mut self, world: &mut World) -> Result<(), String> {
-
-            Ok(())
-        }
-
         fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
             let day = world.day;
             if rng.draw(ARRIVE, 0, day) < self.set.arrivals_per_year / 365.0 {
@@ -117,7 +107,7 @@ pub mod level0 {
             }
         }
 
-        fn report(&mut self, world: &World, out: &mut Indicators) {
+        fn report(&mut self, _: &World, out: &mut Indicators) {
             out.push(("arrivals".into(), self.arrived as f64));
             out.push(("departures".into(), self.left as f64));
             (self.arrived, self.left) = (0, 0);

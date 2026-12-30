@@ -21,6 +21,7 @@
 //! - positions in the results and a map view;
 //! - roads, neighbourhoods by wealth, and plots that are bought and sold.
 
+use super::{cover_of, flood_risk_of};
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,7 +57,7 @@ struct Building {
     public: Option<usize>, // which of PUBLIC, or a house
 }
 
-pub struct Places {
+pub struct Level2 {
     set: Settings,
     buildings: BTreeMap<usize, Building>, // by a number that is never used twice
     next: usize,
@@ -77,9 +78,9 @@ pub struct Places {
     homes_used: usize,
 }
 
-impl Places {
+impl Level2 {
     pub fn new(set: Settings) -> Self {
-        Places { set, buildings: BTreeMap::new(), next: 1, home: Vec::new(), ids: [0; 7], placed: 0, houses: 0, public: [0; 4], fire: 0, household: 0, wood: 0, pending: 0, cover: 1.0, burnt: [0; 5], fires: 0, caught: 0, travel: 0.0, homes_used: 0 }
+        Level2 { set, buildings: BTreeMap::new(), next: 1, home: Vec::new(), ids: [0; 7], placed: 0, houses: 0, public: [0; 4], fire: 0, household: 0, wood: 0, pending: 0, cover: 1.0, burnt: [0; 5], fires: 0, caught: 0, travel: 0.0, homes_used: 0 }
     }
 
     /// The next free plot, filling rows outward along the shore.
@@ -140,7 +141,7 @@ impl Places {
     }
 }
 
-impl Domain for Places {
+impl Domain for Level2 {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         let s = &self.set;
         if s.tile_metres <= 0.0 || s.walk_metres_per_hour <= 0.0 || s.work_hours <= 0.0 || s.forest_wood <= 0.0 {
@@ -279,9 +280,9 @@ impl Domain for Places {
         self.travel = walked / people.max(1) as f64;
         self.homes_used = numbers.len();
 
-        self.cover = (world.quantities[self.wood].stock / self.set.forest_wood).clamp(0.0, 1.0);
+        self.cover = cover_of(world.quantities[self.wood].stock, self.set.forest_wood);
         out.set_city(cover, self.cover);
-        out.set_city(flood, 1.0 + (self.set.bare_flood_factor - 1.0) * (1.0 - self.cover));
+        out.set_city(flood, flood_risk_of(self.cover, self.set.bare_flood_factor));
         out.set_city(burnt_houses, lost as f64);
         out.set_city(burnt_public, public_lost as f64);
         out.set_city(self.placed, 1.0);

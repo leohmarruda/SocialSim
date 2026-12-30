@@ -16,6 +16,8 @@
 //! - graduated penalties of their own, and Ostrom's other design principles as switches;
 //! - several associations competing for the same resource.
 
+pub mod level2;
+
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 

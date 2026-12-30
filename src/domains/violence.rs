@@ -90,7 +90,7 @@ impl Domain for Violence {
                 }
                 // Adults only, for anything sexual; otherwise the same side of 18.
                 let may = |v: usize| {
-                    v != i && world.people[v].alive && world.age(v) >= 15.0 && adult(v) == adult(i)
+                    v != i && world.people[v].alive() && world.age(v) >= 15.0 && adult(v) == adult(i)
                 };
                 let mut near: Vec<usize> = world.links(BONDS, i).iter().map(|l| l.other).chain(world.links(TIES, i).iter().map(|t| t.other)).filter(|&v| may(v)).collect();
                 if near.is_empty() {

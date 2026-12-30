@@ -24,8 +24,9 @@
 //! - favours, debts of gratitude and reciprocity;
 //! - rumours that change as they pass.
 
-use crate::domains::common::drawn_to;
-use crate::domains::common::{Bond, BondLink, TieLink};
+use crate::domains::shared::pick::other_index;
+use crate::domains::shared::attraction::drawn_to;
+use crate::domains::shared::links::{Bond, BondLink, TieLink};
 use crate::domains::vocabulary::{BONDS, REGARD, TIES};
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -119,7 +120,7 @@ impl Domain for Interaction {
             let roll = |what: u64| rng.draw(what + 100 * at as u64, c.a, world.day);
             if c.good && self.set.gossip_per_meeting > 0.0 && roll(GOSSIP) < self.set.gossip_per_meeting && !world.links(TIES, c.a).is_empty() {
                 let about = world.links(TIES, c.a)[(roll(GOSSIP + 1) * world.links(TIES, c.a).len() as f64) as usize];
-                if about.other != c.b && world.people[about.other].alive {
+                if about.other != c.b && world.people[about.other].alive() {
                     standing[about.other] += 0.05 * (2.0 * about.trust() - 1.0 - standing[about.other]);
                     self.gossips += 1;
                 }
@@ -130,7 +131,7 @@ impl Domain for Interaction {
         }
         // Quarrels are made up in time, sooner where someone keeps the peace.
         let settle = if world.city(self.officers) > 0.0 { 1.0 / 30.0 } else { 1.0 / 90.0 };
-        self.quarrels.retain(|&(a, b)| world.people[a].alive && world.people[b].alive && rng.draw(SETTLE + 1000 * b as u64, a, world.day) >= settle);
+        self.quarrels.retain(|&(a, b)| world.people[a].alive() && world.people[b].alive() && rng.draw(SETTLE + 1000 * b as u64, a, world.day) >= settle);
         if self.set.gossip_per_meeting > 0.0 {
             for i in world.living() {
                 out.set_person(self.reputation, i, standing[i]);
@@ -144,7 +145,7 @@ impl Domain for Interaction {
                 for link in world.links(BONDS, a) {
                     let (b, bond) = (link.other, link.bond());
                     let wanted = drawn_to(world, self.pull, self.gender, a, b) && drawn_to(world, self.pull, self.gender, b, a);
-                    if bond == Bond::Dating || !wanted || b < a || !world.people[b].alive || world.age(a) < 18.0 || world.age(b) < 18.0 {
+                    if bond == Bond::Dating || !wanted || b < a || !world.people[b].alive() || world.age(a) < 18.0 || world.age(b) < 18.0 {
                         continue;
                     }
                     // Someone with several lovers divides their time.
@@ -169,10 +170,7 @@ impl Domain for Interaction {
                 let total: f64 = ties.iter().map(|t| t.strength()).sum();
                 let b = if total <= 0.0 || rng.draw(stream(NEW_OR_KNOWN), a, world.day) < self.set.meet_new {
                     // Anyone else.
-                    let mut k = (rng.draw(stream(WHOM), a, world.day) * (around.len() - 1) as f64) as usize;
-                    if k >= position {
-                        k += 1;
-                    }
+                    let k = other_index(rng.draw(stream(WHOM), a, world.day), position, around.len());
                     around[k]
                 } else {
                     // Someone known, in proportion to the strength of the tie.
@@ -187,7 +185,7 @@ impl Domain for Interaction {
                     }
                     chosen
                 };
-                if !world.people[b].alive {
+                if !world.people[b].alive() {
                     continue;
                 }
                 let trust = ties.iter().find(|t| t.other == b).map_or(0.5, |t| t.trust());
@@ -218,8 +216,8 @@ impl Domain for Interaction {
 }
 
 /// Level 0: how many people each one seeks out in a day. Most meetings go well.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
+    use crate::domains::shared::pick::other_index;
     use crate::engine::{Domain, Intents, Rng, World};
     const WHOM: u64 = 16;
     const HOW: u64 = 17;
@@ -254,10 +252,7 @@ pub mod level0 {
                     if around.len() < 2 {
                         break;
                     }
-                    let mut k = (rng.draw(WHOM + 100 * m, a, world.day) * (around.len() - 1) as f64) as usize;
-                    if k >= n {
-                        k += 1;
-                    }
+                    let k = other_index(rng.draw(WHOM + 100 * m, a, world.day), n, around.len());
                     out.meet(a, around[k], rng.draw(HOW + 100 * m, a, world.day) < 0.7);
                 }
             }

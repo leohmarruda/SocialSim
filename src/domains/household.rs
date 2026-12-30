@@ -69,7 +69,7 @@ impl Domain for Household {
             if home[i] != 0 {
                 continue;
             }
-            let parent = world.people[i].parents.and_then(|(m, f)| [m, f].into_iter().find(|&p| world.people[p].alive && home[p] != 0));
+            let parent = world.people[i].parents.and_then(|(m, f)| [m, f].into_iter().find(|&p| world.people[p].alive() && home[p] != 0));
             home[i] = match parent {
                 Some(p) if !adult(i) => home[p],
                 _ => {
@@ -82,12 +82,12 @@ impl Domain for Household {
         for &i in &living {
             let Some(p) = (world.of(self.partner, i) as usize).checked_sub(1) else { continue };
             // Only two who are each other's first partner set up together.
-            if p < i || !world.people[p].alive || home[i] == home[p] || world.of(self.partner, p) as usize != i + 1 {
+            if p < i || !world.people[p].alive() || home[i] == home[p] || world.of(self.partner, p) as usize != i + 1 {
                 continue;
             }
             self.made += 1;
             for &c in &living {
-                let theirs = world.people[c].parents.is_some_and(|(m, f)| [m, f].contains(&i) || [m, f].contains(&p));
+                let theirs = world.people[c].is_child_of(i) || world.people[c].is_child_of(p);
                 if theirs && !adult(c) {
                     home[c] = self.made;
                 }
@@ -129,7 +129,7 @@ impl Domain for Household {
             savings[home[i]] += received[i];
         }
         // Money granted to someone who has since died goes back.
-        for i in (0..world.people.len()).filter(|&i| !world.people[i].alive) {
+        for i in (0..world.people.len()).filter(|&i| !world.people[i].alive()) {
             if received[i] > 0.0 {
                 out.add(self.money, received[i]);
             }

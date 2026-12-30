@@ -151,11 +151,11 @@ impl Domain for Economy {
         // What the dead held goes to their living children, or back to the treasury.
         let mut returned = 0.0;
         for i in 0..world.people.len() {
-            if world.people[i].alive || self.wealth[i] == 0.0 {
+            if world.people[i].alive() || self.wealth[i] == 0.0 {
                 continue;
             }
             let left = std::mem::take(&mut self.wealth[i]);
-            let heirs: Vec<usize> = world.living().filter(|&c| world.people[c].parents.is_some_and(|(m, f)| m == i || f == i)).collect();
+            let heirs: Vec<usize> = world.living().filter(|&c| world.people[c].is_child_of(i)).collect();
             for &h in &heirs {
                 self.wealth[h] += left / heirs.len() as f64;
             }

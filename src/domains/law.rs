@@ -22,7 +22,7 @@
 //! - enforcement that differs by who the offender is;
 //! - amnesty and the repeal of unpopular rules.
 
-use crate::domains::common::chooses;
+use crate::domains::shared::quota::{chooses, over_limit};
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -138,7 +138,7 @@ impl Domain for Law {
         let (mut trips, mut over) = (0u64, 0u64);
         for i in world.living().filter(|&i| caught[i] > 0.0) {
             trips += 1;
-            if share > 0.0 && caught[i] > share + 1e-9 {
+            if over_limit(share, caught[i]) {
                 over += 1;
                 let punish = self.set.penalty != Penalty::None && rng.draw(CAUGHT, i, world.day) < detection
                     && convicts.is_none_or(|c| rng.draw(CONVICTED, i, world.day) < c);
@@ -183,8 +183,8 @@ impl Domain for Law {
 
 /// Level 0: the chance that breaking the catch limit is noticed. A week's ban follows. Who
 /// means to break it is decided elsewhere.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
+    use crate::domains::shared::quota::over_limit;
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
     const NOTICED: u64 = 10;
     #[derive(serde::Deserialize)]
@@ -222,7 +222,7 @@ pub mod level0 {
         fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
             let share = world.city(self.share);
             let caught = &world.quantities[self.fish].received;
-            for i in world.living().filter(|&i| share > 0.0 && caught[i] > share + 1e-9) {
+            for i in world.living().filter(|&i| over_limit(share, caught[i])) {
                 if rng.draw(NOTICED, i, world.day) < self.set.detection {
                     out.set_person(self.banned, i, world.day as f64 + 7.0);
                     self.bans += 1;
@@ -232,7 +232,7 @@ pub mod level0 {
             out.set_city(self.severity, 7.0);
         }
 
-        fn report(&mut self, world: &World, out: &mut Indicators) {
+        fn report(&mut self, _: &World, out: &mut Indicators) {
             out.push(("bans".into(), self.bans as f64));
             self.bans = 0;
         }

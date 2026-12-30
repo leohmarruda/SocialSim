@@ -205,7 +205,6 @@ fn brought(world: &World, skill: Id, tool_yield: Id, person: usize) -> f64 {
 /// days of it (their own store, or else the
 /// town's), otherwise wood if the houses want it. A catch limit, if there is one, is
 /// shared equally and kept by all who do not mean to cheat.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Intents, Rng, World};
 
@@ -261,8 +260,7 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
-            let _ = rng;
+        fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
             let better = world.known(self.productivity, 0).unwrap_or(1.0);
             let adults: Vec<usize> = world.living().filter(|&i| world.age(i) >= 16.0 && world.of(self.sick, i) == 0.0 && world.known(self.activity, i).is_none_or(|a| a == 1.0)).collect();
             let limit = world.city(self.quota);

@@ -16,6 +16,8 @@
 //! - corruption, and legitimacy from how officials are chosen;
 //! - levels of government: ward, town, outside state.
 
+pub mod level2;
+
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 

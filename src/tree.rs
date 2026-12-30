@@ -1,7 +1,9 @@
 //! Prints the family tree kept in a run file, following mothers down.
 
+use crate::files::read_json;
 use serde_json::Value;
 use std::collections::BTreeMap;
+use std::path::Path;
 
 struct Tree<'a> {
     people: &'a [Value],
@@ -33,8 +35,7 @@ impl Tree<'_> {
 }
 
 pub fn show(path: &str) -> Result<(), String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
-    let run: Value = serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))?;
+    let run: Value = read_json(Path::new(path))?;
     let people = run["people"].as_array().ok_or_else(|| format!("{path}: no family tree in this file"))?;
     let mut tree = Tree { people, born_to: BTreeMap::new() };
     let mut fathers = Vec::new();

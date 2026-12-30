@@ -15,7 +15,7 @@
 //! - schools, apprenticeship and writing;
 //! - knowledge of the resource itself: how many fish are left.
 
-use crate::domains::common::TieLink;
+use crate::domains::shared::links::TieLink;
 use crate::domains::vocabulary::TIES;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -75,8 +75,8 @@ impl Domain for Knowledge {
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
         practise(world, out, self.skill, self.activity, self.set.years_to_learn, |i, own| {
             let tied = world.links(TIES, i).iter().filter(|t| t.strength() > 0.0).map(|t| t.other);
-            let parents = world.people[i].parents.into_iter().flat_map(|(m, f)| [m, f]);
-            let best = tied.chain(parents).filter(|&p| world.people[p].alive).map(|p| world.of(self.skill, p)).fold(0.0, f64::max);
+            let parents = world.people[i].parent_ids();
+            let best = tied.chain(parents).filter(|&p| world.people[p].alive()).map(|p| world.of(self.skill, p)).fold(0.0, f64::max);
             (best - own).max(0.0) / (365.0 * self.set.years_taught)
         });
     }
@@ -87,7 +87,6 @@ impl Domain for Knowledge {
 }
 
 /// Level 0: skill comes from practice alone.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
 
@@ -119,7 +118,7 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+        fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
             super::practise(world, out, self.skill, self.activity, self.set.years_to_learn, |_, _| 0.0);
         }
 

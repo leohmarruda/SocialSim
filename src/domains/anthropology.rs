@@ -6,7 +6,7 @@
 //! settings should stay. Each entry needs its source: what counts as universal is debated.
 //!
 //! It is meant to inform and check other modules more than to act on its own. Kinship
-//! rules are now in `demography` and `common`, temperament in `personality`.
+//! rules are now in `demography` and `shared`, temperament in `personality`.
 //!
 //! Level 1: anonymity. People can keep only so many others in mind, so in a town larger than
 //! that, reputation reaches less far and breaking the catch limit tempts more (needs the

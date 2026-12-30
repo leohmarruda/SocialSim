@@ -12,8 +12,10 @@
 //! - fairness: restraint falls when others are seen to gain unfairly;
 //! - concern for the future as its own trait.
 
-use crate::domains::common::chooses;
-use crate::domains::common::TieLink;
+pub mod level2;
+
+use crate::domains::shared::quota::{chooses, over_limit};
+use crate::domains::shared::links::{tie_share, TieLink};
 use crate::domains::vocabulary::TIES;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -105,7 +107,7 @@ impl Domain for Values {
         let share = world.city(self.share);
         let caught = &world.quantities[self.fish].received;
         let trips = world.living().filter(|&i| caught[i] > 0.0).count();
-        let over = world.living().filter(|&i| share > 0.0 && caught[i] > share + 1e-9).count();
+        let over = world.living().filter(|&i| over_limit(share, caught[i])).count();
         self.seen = over as f64 / trips.max(1) as f64;
 
         // Trust moves a little each day towards how well the rule is kept.
@@ -125,14 +127,7 @@ impl Domain for Values {
             let known: f64 = ties.iter().map(|t| t.strength()).sum();
             let seen = match self.set.follow {
                 Follow::Town => self.seen,
-                Follow::Ties => {
-                    let broke: f64 = ties
-                        .iter()
-                        .filter(|t| share > 0.0 && caught[t.other] > share + 1e-9)
-                        .map(|t| t.strength())
-                        .sum();
-                    if known > 0.0 { broke / known } else { 0.0 }
-                }
+                Follow::Ties => tie_share(ties, |o| over_limit(share, caught[o])),
             };
             let mut p = if kind < self.set.free_rider_share {
                 self.set.temptation
@@ -164,7 +159,6 @@ impl Domain for Values {
 }
 
 /// Level 0: some are born disposed to break the catch limit, and do. The rest never do.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Intents, Rng, World};
     const KIND: u64 = 12;
@@ -193,7 +187,7 @@ pub mod level0 {
 
         fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
             for i in world.living() {
-                out.set_person(self.cheats, i, (crate::domains::common::chooses(world, i) && rng.draw(KIND, i, 0) < self.set.cheater_share) as u8 as f64);
+                out.set_person(self.cheats, i, (crate::domains::shared::quota::chooses(world, i) && rng.draw(KIND, i, 0) < self.set.cheater_share) as u8 as f64);
             }
         }
     }

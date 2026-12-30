@@ -80,7 +80,6 @@ impl Domain for Housing {
 }
 
 /// Level 0: how many fit in a house, and the wood it takes to build one. Houses do not wear.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
 
@@ -115,8 +114,7 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
-            let _ = rng;
+        fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
             self.store += world.quantities[self.wood].received.iter().sum::<f64>();
             let mut houses = world.city(self.houses);
             let living: Vec<usize> = world.living().collect();

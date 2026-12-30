@@ -29,7 +29,7 @@ pub struct Settings {
     defiance: f64, // share added to temptation with no legitimacy at all
 }
 
-pub struct Elected {
+pub struct Level2 {
     set: Settings,
     hunger: Id,
     worry: Id,   // set by values level 2
@@ -43,13 +43,13 @@ pub struct Elected {
     legitimacy: f64,
 }
 
-impl Elected {
+impl Level2 {
     pub fn new(set: Settings) -> Self {
-        Elected { set, hunger: 0, worry: 0, leaning: 0, factor: 0, rate: 0, free: 0, funding: 0, protect: false, support: 0.0, legitimacy: 1.0 }
+        Level2 { set, hunger: 0, worry: 0, leaning: 0, factor: 0, rate: 0, free: 0, funding: 0, protect: false, support: 0.0, legitimacy: 1.0 }
     }
 }
 
-impl Domain for Elected {
+impl Domain for Level2 {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         let s = &self.set;
         if s.term_days == 0 || s.days_to_turn < 1.0 || [s.tax_protect, s.tax_use].iter().any(|x| !(0.0..=1.0).contains(x)) || s.funding_protect < 0.0 || s.funding_use < 0.0 {

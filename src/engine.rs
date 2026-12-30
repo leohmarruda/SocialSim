@@ -3,6 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 
+mod inspect;
+pub use inspect::Member;
+
 /// How competing claims on a quantity are settled. Chosen per quantity by the city.
 #[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -25,42 +28,26 @@ pub struct Person {
     pub sex: Sex,
     born: i64, // day, negative if before the run
     pub parents: Option<(usize, usize)>,
-    pub alive: bool,
     /// The day they died or moved away, and whether it was a move.
     pub gone: Option<(u32, bool)>,
     /// What a domain said took them.
     pub cause: Option<&'static str>,
 }
 
-/// One person in the family tree of a run.
-#[derive(Serialize)]
-pub struct Member {
-    pub id: usize,
-    pub sex: Sex,
-    /// Mother and father; none for founders and newcomers.
-    pub parents: Option<(usize, usize)>,
-    /// Negative if born before the run.
-    pub born: i64,
-    pub died: Option<u32>,
-    pub left: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub cause: Option<&'static str>,
-}
+impl Person {
+    /// Still in town.
+    pub fn alive(&self) -> bool {
+        self.gone.is_none()
+    }
 
-/// One day as it stood, for inspecting a run. The engine only names what was declared.
-#[derive(Serialize)]
-pub struct Snapshot {
-    pub stocks: std::collections::BTreeMap<String, f64>,
-    pub city: std::collections::BTreeMap<&'static str, f64>,
-    pub names: Vec<&'static str>,
-    pub got_names: Vec<String>,
-    /// Id, the values named in `names`, and what was received of those in `got_names`.
-    pub people: Vec<(usize, Vec<Option<f64>>, Vec<f64>)>,
-    /// Who met: the two, whether it went well, and what they did.
-    pub met: Vec<(usize, usize, bool, &'static str)>,
-    /// Person, relation and what they hold about others; only on some days.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub links: Option<Vec<(usize, &'static str, Vec<(usize, f64, f64)>)>>,
+    /// Mother, then father; none for founders and newcomers.
+    pub fn parent_ids(&self) -> impl Iterator<Item = usize> {
+        self.parents.into_iter().flat_map(|(m, f)| [m, f])
+    }
+
+    pub fn is_child_of(&self, person: usize) -> bool {
+        self.parent_ids().any(|p| p == person)
+    }
 }
 
 pub type Id = usize;
@@ -303,59 +290,19 @@ impl World {
         (self.day as i64 - self.people[person].born) as f64 / 365.0
     }
 
-    /// Everyone there has been, for the family tree.
-    pub fn register(&self) -> Vec<Member> {
-        let member = |(id, p): (usize, &Person)| {
-            let day = |moved: bool| p.gone.filter(|g| g.1 == moved).map(|g| g.0);
-            Member { id, sex: p.sex, parents: p.parents, born: p.born, died: day(false), left: day(true), cause: p.cause }
-        };
-        self.people.iter().enumerate().map(member).collect()
-    }
-
-    /// What can be seen of the living (or of `only` those) today.
-    pub fn snapshot(&self, only: &[usize], with_links: bool) -> Snapshot {
-        // Three figures are enough to read, and keep the page small.
-        let short = |x: f64| if x == 0.0 || !x.is_finite() { 0.0 } else { format!("{x:.3e}").parse().unwrap_or(x) };
-        let shown: Vec<usize> = self.living().filter(|&i| only.is_empty() || only.contains(&i)).collect();
-        let used = |v: &&Value| v.wired.writer.is_some();
-        let person: Vec<&Value> = self.values.iter().filter(used).filter(|v| v.spec.scope == Scope::Person).collect();
-        let at = |v: &Value, i: usize| v.data.get(i).copied().filter(|x| !x.is_nan()).map(short);
-        let seen = |i: usize| only.is_empty() || only.contains(&i);
-        Snapshot {
-            stocks: self.quantities.iter().map(|q| (q.name.clone(), short(q.stock))).collect(),
-            city: self.values.iter().filter(used).filter(|v| v.spec.scope == Scope::City).filter_map(|v| Some((v.spec.name, at(v, 0)?))).collect(),
-            names: person.iter().map(|v| v.spec.name).collect(),
-            got_names: self.quantities.iter().map(|q| q.name.clone()).collect(),
-            people: shown.iter().map(|&i| (i, person.iter().map(|v| at(v, i)).collect(), self.quantities.iter().map(|q| short(q.received[i])).collect())).collect(),
-            met: self
-                .contacts
-                .iter()
-                .filter(|c| seen(c.a) || seen(c.b))
-                .map(|c| {
-                    let act = match c.act {
-                        Act::Meet => "meet",
-                        Act::Sex => "sex",
-                        Act::Assault => "assault",
-                        Act::SexualViolence => "sexual_violence",
-                    };
-                    (c.a, c.b, c.good, act)
-                })
-                .collect(),
-            links: with_links.then(|| {
-                let of = |i: usize| self.relations.iter().filter(move |r| !r.of[i].is_empty()).map(move |r| (i, r.spec.name, r.of[i].iter().map(|l| (l.other, short(l.values[0]), short(l.values[1]))).collect()));
-                shown.iter().flat_map(|&i| of(i)).collect()
-            }),
-        }
-    }
-
     pub fn living(&self) -> impl Iterator<Item = usize> + '_ {
-        (0..self.people.len()).filter(|&i| self.people[i].alive)
+        (0..self.people.len()).filter(|&i| self.people[i].alive())
+    }
+
+    /// Who died or moved away on the day before this one.
+    pub fn gone_yesterday(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.people.len()).filter(|&i| self.people[i].gone.is_some_and(|(day, _)| day + 1 == self.day))
     }
 
     /// Adds a person of the given age in years.
     pub fn add_person(&mut self, sex: Sex, age: f64, parents: Option<(usize, usize)>) {
         let born = self.day as i64 - (age * 365.0) as i64;
-        self.people.push(Person { sex, born, parents, alive: true, gone: None, cause: None });
+        self.people.push(Person { sex, born, parents, gone: None, cause: None });
         for r in &mut self.relations {
             r.of.push(Vec::new());
         }
@@ -426,8 +373,10 @@ pub type Indicators = Vec<(String, f64)>;
 
 /// The contract every domain follows.
 pub trait Domain {
-    /// Look up the shared quantities and values it uses.
-    fn init(&mut self, world: &mut World) -> Result<(), String>;
+    /// Look up the shared quantities and values it uses, if any.
+    fn init(&mut self, _world: &mut World) -> Result<(), String> {
+        Ok(())
+    }
     /// Read the shared state and ask for changes.
     fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents);
     /// Update private state from what happened.
@@ -534,8 +483,8 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     gone.sort();
     for (person, moved, cause) in gone {
         let p = &mut world.people[person];
-        if p.alive {
-            (p.alive, p.gone, p.cause) = (false, Some((day, moved)), (!moved).then_some(cause));
+        if p.alive() {
+            (p.gone, p.cause) = (Some((day, moved)), (!moved).then_some(cause));
         }
     }
     world.day += 1;
@@ -550,4 +499,66 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
         world.spent[n] += began.elapsed();
     }
     world.person_days += world.living().count() as u64;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Claims a fixed amount for everyone, and takes the first person away on day 1.
+    struct Claimer(f64);
+
+    impl Domain for Claimer {
+        fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
+            for i in world.living() {
+                out.claim(0, i, self.0);
+            }
+            if world.day == 1 {
+                out.die(0, "test");
+            }
+        }
+    }
+
+    fn town(sharing: Sharing) -> World {
+        let mut world = World::new(vec![Quantity { name: "fish".into(), stock: 9.0, sharing, edible: true, received: Vec::new() }], &[], &[]);
+        for _ in 0..3 {
+            world.add_person(Sex::Female, 30.0, None);
+        }
+        world
+    }
+
+    #[test]
+    fn claims_beyond_the_stock_are_settled_by_the_quantity_s_rule() {
+        for (sharing, expected) in [(Sharing::Proportional, [3.0, 3.0, 3.0]), (Sharing::RandomOrder, [0.0, 4.0, 5.0])] {
+            let mut world = town(sharing);
+            step(&mut world, &mut [Box::new(Claimer(5.0))], &Rng(1));
+            let mut got = world.quantities[0].received.clone();
+            got.sort_by(f64::total_cmp);
+            assert_eq!(got, expected);
+            assert_eq!(world.quantities[0].stock, 0.0);
+        }
+    }
+
+    #[test]
+    fn the_gone_are_named_on_the_following_day_only() {
+        let mut world = town(Sharing::Proportional);
+        let mut domains: [Box<dyn Domain>; 1] = [Box::new(Claimer(0.0))];
+        let mut seen = Vec::new();
+        for _ in 0..4 {
+            step(&mut world, &mut domains, &Rng(1));
+            seen.push(world.gone_yesterday().collect::<Vec<_>>());
+        }
+        assert_eq!(seen, [vec![], vec![0], vec![], vec![]]);
+    }
+
+    #[test]
+    fn a_shared_value_takes_one_writer() {
+        const VALUE: Shared = Shared { name: "v", scope: Scope::City, unit: "", min: 0.0, max: 1.0 };
+        let mut world = World::new(Vec::new(), &[VALUE], &[]);
+        for name in ["first", "second"] {
+            world.declare_for(name);
+            world.writes("v");
+        }
+        assert_eq!(world.check().unwrap_err(), "both 'first' and 'second' write 'v'");
+    }
 }

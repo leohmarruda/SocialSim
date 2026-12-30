@@ -68,7 +68,6 @@ impl Domain for Outside {
 }
 
 /// Level 0: help arrives for those who went hungry.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
 
@@ -98,7 +97,7 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+        fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
             let meals = self.set.meals_per_hungry_day * super::hungry(world, self.hunger);
             self.meals += meals;
             out.set_city(self.from_outside, meals);

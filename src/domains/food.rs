@@ -6,6 +6,8 @@
 //! - spoilage, drying, salting and storing;
 //! - sharing rules the town can vote to change.
 
+pub mod level2;
+
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -195,10 +197,10 @@ pub mod level0 {
                 self.store[i] += world.food_received(i);
             }
             // Whose store each one eats from: a child eats from a parent's, the fuller one.
-            let alive = |p: usize| world.people[p].alive;
+            let alive = |p: usize| world.people[p].alive();
             let feeder: Vec<usize> = (0..n)
                 .map(|i| {
-                    let parents = world.people[i].parents.into_iter().flat_map(|(m, f)| [m, f]).filter(|&p| alive(p));
+                    let parents = world.people[i].parent_ids().filter(|&p| alive(p));
                     let fuller = parents.max_by(|&a, &b| self.store[a].total_cmp(&self.store[b]));
                     fuller.filter(|_| world.age(i) < 16.0).unwrap_or(i)
                 })

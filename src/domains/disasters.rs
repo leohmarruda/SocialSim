@@ -155,7 +155,6 @@ impl Domain for Disasters {
 }
 
 /// Level 0: a disaster strikes with some chance a year, and each person may die in it.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
     const STRIKES: u64 = 185;
@@ -180,11 +179,6 @@ pub mod level0 {
     }
 
     impl Domain for Level0 {
-        fn init(&mut self, world: &mut World) -> Result<(), String> {
-
-            Ok(())
-        }
-
         fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
             if rng.draw(STRIKES, 0, world.day) >= self.set.events_per_year / 365.0 {
                 return;
@@ -198,7 +192,7 @@ pub mod level0 {
             }
         }
 
-        fn report(&mut self, world: &World, out: &mut Indicators) {
+        fn report(&mut self, _: &World, out: &mut Indicators) {
             out.push(("disasters".into(), self.events as f64));
             out.push(("disaster_deaths".into(), self.deaths as f64));
             (self.events, self.deaths) = (0, 0);

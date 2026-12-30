@@ -6,6 +6,7 @@
 //! made of a run that differs from the one asked about.
 
 use crate::experiment::{City, Condition, Experiment};
+use crate::files::read_json;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
@@ -13,11 +14,6 @@ const PAGE: &str = include_str!("inspector.html");
 const YEAR: u32 = 365;
 /// Ties and bonds change slowly and are many, so they are kept once a week.
 const LINKS_EVERY: u32 = 7;
-
-fn read(path: &Path) -> Result<Value, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
-}
 
 /// Whether two sets of figures agree, allowing for the last digit lost in writing them.
 fn same(a: &Value, b: &Value) -> bool {
@@ -36,9 +32,9 @@ fn same(a: &Value, b: &Value) -> bool {
 /// limits the record to those ids.
 pub fn write(run_file: &str, years: Option<(f64, f64)>, people: &[usize]) -> Result<PathBuf, String> {
     let run_file = std::fs::canonicalize(run_file).map_err(|e| format!("{run_file}: {e}"))?;
-    let saved = read(&run_file)?;
+    let saved: Value = read_json(&run_file)?;
     let folder = run_file.parent().and_then(Path::parent).ok_or("a run file sits in the 'runs' folder of a results folder")?;
-    let results = read(&folder.join("results.json"))?;
+    let results: Value = read_json(&folder.join("results.json"))?;
     let ex: Experiment = serde_json::from_value(results["experiment"].clone()).map_err(|e| format!("experiment: {e}"))?;
     let city: City = serde_json::from_value(results["city"].clone()).map_err(|e| format!("city: {e}"))?;
     let condition: Condition = serde_json::from_value(saved["variables"].clone()).map_err(|e| format!("variables: {e}"))?;

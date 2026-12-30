@@ -14,7 +14,7 @@
 //! - revolts and changes of system;
 //! - factions formed around the use of the resource.
 
-use crate::domains::common::TieLink;
+use crate::domains::shared::links::TieLink;
 use crate::domains::vocabulary::TIES;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -162,7 +162,7 @@ impl Domain for Politics {
         }
         let adults: Vec<usize> = world.living().filter(|&i| world.age(i) >= 18.0).collect();
 
-        if day % self.set.term_days == 0 || self.seated.iter().all(|&i| !world.people[i].alive) {
+        if day % self.set.term_days == 0 || self.seated.iter().all(|&i| !world.people[i].alive()) {
             self.seated = match self.set.system {
                 System::Assembly => Vec::new(),
                 System::Council => self.elect(world, rng, &adults, self.set.council_size),
@@ -202,7 +202,7 @@ impl Domain for Politics {
                     // Each sees the change with their own error; the hungry want more.
                     let vote: i64 = deciders
                         .iter()
-                        .filter(|&&i| world.people[i].alive)
+                        .filter(|&&i| world.people[i].alive())
                         .map(|&i| {
                             let (a, b) = (rng.draw(PERCEIVE, i, day), rng.draw(PERCEIVE + 1, i, day));
                             let error = 0.1 * (-2.0 * (1.0 - a).ln()).sqrt() * (TAU * b).cos();
@@ -249,7 +249,6 @@ impl Domain for Politics {
 }
 
 /// Level 0: the catch limit is a fixed rule.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Intents, Rng, World};
 
@@ -276,8 +275,7 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
-            let _ = (world, rng);
+        fn propose(&mut self, _: &World, _: &Rng, out: &mut Intents) {
             out.set_city(self.quota, self.set.catch_limit_per_day);
         }
     }

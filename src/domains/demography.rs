@@ -27,8 +27,10 @@
 //! - fertility that responds to food, housing and schooling;
 //! - households splitting and young people leaving home.
 
-use crate::domains::common::{degree, drawn_to, may_attract};
-use crate::domains::common::{Bond, BondLink};
+use crate::domains::shared::pick::other_index;
+use crate::domains::shared::attraction::drawn_to;
+use crate::domains::shared::kinship::{degree, may_attract};
+use crate::domains::shared::links::{Bond, BondLink};
 use crate::domains::vocabulary::{BONDS, TIES};
 use crate::engine::{Act, Link, Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
@@ -117,7 +119,6 @@ pub struct Demography {
     births: u32,
     deaths: [u32; 3], // by age or illness, lack of shelter, hunger
     // For explaining an extinction.
-    ever_born: bool,
     peak: usize,
     since_peak: [u32; 3],
     couples: usize, // couples in which the woman can still have a child
@@ -125,7 +126,7 @@ pub struct Demography {
 
 impl Demography {
     pub fn new(set: Settings) -> Self {
-        Demography { set, hunger: 0, sheltered: 0, partner: 0, sex_modelled: 0, open: 0, polycule: 0, gender: 0, romantic: 0, sexual: 0, casual: 0, formed: Vec::new(), life: Vec::new(), births: 0, deaths: [0; 3], ever_born: false, peak: 0, since_peak: [0; 3], couples: 0 }
+        Demography { set, hunger: 0, sheltered: 0, partner: 0, sex_modelled: 0, open: 0, polycule: 0, gender: 0, romantic: 0, sexual: 0, casual: 0, formed: Vec::new(), life: Vec::new(), births: 0, deaths: [0; 3], peak: 0, since_peak: [0; 3], couples: 0 }
     }
 }
 
@@ -221,7 +222,7 @@ impl Demography {
             let (mut members, mut next) = (vec![start], vec![start]);
             while let Some(i) = next.pop() {
                 for &(j, _) in self.life[i].adult_bonds() {
-                    if world.people[j].alive && !members.contains(&j) {
+                    if world.people[j].alive() && !members.contains(&j) {
                         members.push(j);
                         next.push(j);
                     }
@@ -241,10 +242,7 @@ impl Demography {
                 group[m] = id;
                 // Once a week each member talks with another, whether or not they are a pair.
                 if world.day % 7 == 0 {
-                    let mut k = (rng.draw(GROUP_TALK, m, world.day) * (members.len() - 1) as f64) as usize;
-                    if k >= at {
-                        k += 1;
-                    }
+                    let k = other_index(rng.draw(GROUP_TALK, m, world.day), at, members.len());
                     out.meet(m, members[k], true);
                 }
             }
@@ -327,7 +325,7 @@ impl Demography {
             let willing = Some(world.of(self.casual, a)).filter(|&c| c > 0.0).unwrap_or(0.5);
             let kind = if rng.draw(KIND_OF_BOND, a, day) < willing { Bond::Sexual } else { Bond::Romantic };
             let can = |b: usize| {
-                b != a && world.age(b) >= grown && world.people[b].alive && self.mutual(world, a, b, kind) && self.may_add(rng, a, b) && may_attract(world, rng, a, b)
+                b != a && world.age(b) >= grown && world.people[b].alive() && self.mutual(world, a, b, kind) && self.may_add(rng, a, b) && may_attract(world, rng, a, b)
             };
             let mut choice: Vec<usize> = world.links(TIES, a).iter().map(|t| t.other).filter(|&b| can(b)).collect();
             if choice.is_empty() {
@@ -375,7 +373,7 @@ impl Domain for Demography {
         }
         self.groups(world, rng, out);
         // The dead hold no bonds. The living still see theirs on the day of a death.
-        for i in (0..world.people.len()).filter(|&i| !world.people[i].alive && !world.links(BONDS, i).is_empty()) {
+        for i in (0..world.people.len()).filter(|&i| !world.people[i].alive() && !world.links(BONDS, i).is_empty()) {
             out.set_links(BONDS, i, Vec::new());
         }
         // Pregnancy and birth.
@@ -386,7 +384,6 @@ impl Domain for Demography {
                     let sex = if rng.draw(CHILD_SEX, w, day) < 0.5 { Sex::Female } else { Sex::Male };
                     out.join(sex, 0.0, Some((w, father)));
                     self.births += 1;
-                    self.ever_born = true;
                     self.life[w].due = None;
                     self.life[w].last_birth = Some(day);
                 }
@@ -452,7 +449,7 @@ impl Domain for Demography {
     fn apply(&mut self, world: &World) {
         self.life.resize(world.people.len(), Life::default());
         for i in 0..self.life.len() {
-            if !world.people[i].alive {
+            if !world.people[i].alive() {
                 for (other, _) in std::mem::take(&mut self.life[i].bonds) {
                     self.life[other].bonds.retain(|l| l.0 != i);
                 }
@@ -502,7 +499,7 @@ impl Domain for Demography {
         let [age, exposure, hunger] = self.since_peak;
         Some(if hunger > age + exposure {
             "starved"
-        } else if !self.ever_born {
+        } else if world.people.iter().all(|p| p.parents.is_none()) {
             "founders_had_no_children"
         } else {
             "not_replaced"
@@ -512,10 +509,9 @@ impl Domain for Demography {
 
 /// Level 0: couples form, a couple may have a child, and each person may die. The risk of dying by
 /// age is a fixed curve, and hunger raises it. One input.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
-    use crate::domains::common::kin;
+    use crate::domains::shared::kinship::kin;
     use crate::domains::vocabulary::BONDS;
     use crate::engine::{Link, Sex};
     const DEATH: u64 = 2;
@@ -554,7 +550,7 @@ pub mod level0 {
             let day = world.day;
             self.born_last.resize(world.people.len(), 0);
             let adult = |i: usize| world.age(i) >= 18.0;
-            let held = |i: usize| world.links(BONDS, i).first().map(|l| l.other).filter(|&o| world.people[o].alive);
+            let held = |i: usize| world.links(BONDS, i).first().map(|l| l.other).filter(|&o| world.people[o].alive());
             let mut pair: Vec<Option<usize>> = (0..world.people.len()).map(held).collect();
             let free: Vec<usize> = world.living().filter(|&i| adult(i) && pair[i].is_none()).collect();
             for &w in free.iter().filter(|&&i| world.people[i].sex == Sex::Female) {

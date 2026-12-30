@@ -57,7 +57,7 @@ impl Domain for Supernatural {
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
         // Of those old enough to fish.
-        let fishers = || world.living().filter(|&i| world.age(i) >= crate::domains::common::WORKING_AGE);
+        let fishers = || world.living().filter(|&i| world.age(i) >= crate::domains::shared::quota::WORKING_AGE);
         let cheating = fishers().filter(|&i| world.of(self.cheats, i) > 0.0).count() as f64 / fishers().count().max(1) as f64;
         self.favour += (1.0 - cheating - self.favour) / self.set.days_to_turn;
         out.set_city(self.spirit_yield, 1.0 - self.set.lost_catch * (1.0 - self.favour));

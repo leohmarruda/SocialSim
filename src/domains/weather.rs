@@ -170,7 +170,6 @@ impl Domain for Weather {
 }
 
 /// Level 0: every day is mild and still.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
 
@@ -193,7 +192,7 @@ pub mod level0 {
     }
 
     impl Level0 {
-        pub fn new(set: Settings) -> Self {
+        pub fn new(_: Settings) -> Self {
             Level0 { ids: [0; 7] }
         }
     }
@@ -204,13 +203,13 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+        fn propose(&mut self, _: &World, _: &Rng, out: &mut Intents) {
             for (&id, (_, value)) in self.ids.iter().zip(DAY) {
                 out.set_city(id, value);
             }
         }
 
-        fn report(&mut self, world: &World, out: &mut Indicators) {
+        fn report(&mut self, _: &World, out: &mut Indicators) {
             for (name, value) in &DAY[..4] {
                 out.push((name.to_string(), *value));
             }

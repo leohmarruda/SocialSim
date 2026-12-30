@@ -135,7 +135,6 @@ impl Domain for Innovation {
 }
 
 /// Level 0: what a day's work yields grows by a fixed share each year.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Intents, Rng, World};
 
@@ -162,8 +161,7 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
-            let _ = rng;
+        fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
             out.set_city(self.productivity, (1.0 + self.set.gain_per_year).powf(world.day as f64 / 365.0));
         }
     }

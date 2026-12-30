@@ -10,7 +10,7 @@
 //!
 //! Each adult also has a sex drive (libido). Each person has a gender that usually but not always matches
 //! their sex. Whom they are drawn to is a list of genders, held separately for romance and
-//! for sex and named by `common::orientation`.
+//! for sex and named by `shared::attraction::orientation`.
 //! Childhood's mark on character belongs here and in memory; it is not modelled yet. Sociosexuality is how willing someone is to
 //! have sex without commitment (Penke and Asendorpf's idea, here a single number). Sexual
 //! attraction and sociosexuality are recorded only from 18.
@@ -43,8 +43,9 @@
 //! Both would be partly inherited and partly shaped by childhood (hunger, teaching), with
 //! the same spread for every group and sex. Switch each off on the same seeds.
 
-use crate::domains::common::{closeness, orientation};
-use crate::domains::common::TieLink;
+use crate::domains::shared::attraction::orientation;
+use crate::domains::shared::links::closeness;
+use crate::domains::shared::links::TieLink;
 use crate::domains::vocabulary::TIES;
 use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, Sex, World};
 use serde::Deserialize;
@@ -133,7 +134,6 @@ pub struct Personality {
     burden: Id, // from memory
     devotion: Id,
     known: usize,
-    alive: Vec<bool>,
     hungry_days: Vec<u32>,
     sum: [f64; 3], // stress, trauma, addiction over person-days
     person_days: u64,
@@ -141,7 +141,7 @@ pub struct Personality {
 
 impl Personality {
     pub fn new(set: Settings) -> Self {
-        Personality { set, traits: [0; 11], stress: 0, trauma: 0, addiction: 0, coping: 0, impairment: 0, sex: 0, gender: 0, drive: 0, romantic: 0, sexual: 0, casual: 0, hunger: 0, damage: 0, burden: 0, devotion: 0, known: 0, alive: Vec::new(), hungry_days: Vec::new(), sum: [0.0; 3], person_days: 0 }
+        Personality { set, traits: [0; 11], stress: 0, trauma: 0, addiction: 0, coping: 0, impairment: 0, sex: 0, gender: 0, drive: 0, romantic: 0, sexual: 0, casual: 0, hunger: 0, damage: 0, burden: 0, devotion: 0, known: 0, hungry_days: Vec::new(), sum: [0.0; 3], person_days: 0 }
     }
 }
 
@@ -218,7 +218,7 @@ impl Domain for Personality {
             out.set_person(self.romantic, i, pull as f64);
         }
         // What is recorded only of adults, once.
-        for i in (0..self.known).filter(|&i| world.people[i].alive && world.age(i) >= 18.0 && world.of(self.sexual, i) == 0.0) {
+        for i in (0..self.known).filter(|&i| world.people[i].alive() && world.age(i) >= 18.0 && world.of(self.sexual, i) == 0.0) {
             let romantic = world.of(self.romantic, i) as u32;
             let (own, born) = (world.of(self.gender, i) as u32, world.of(self.sex, i) as u32);
             // Usually the same as the romantic list.
@@ -236,7 +236,7 @@ impl Domain for Personality {
             out.set_person(self.casual, i, casual.clamp(0.01, 1.0));
         }
         // Who has died since yesterday.
-        let dead: Vec<usize> = (0..self.alive.len()).filter(|&i| self.alive[i] && !world.people[i].alive).collect();
+        let dead: Vec<usize> = world.gone_yesterday().collect();
         let mut upset = vec![0.0f64; n];
         for c in world.contacts.iter().filter(|c| !c.good) {
             upset[c.a] += 0.03;
@@ -308,7 +308,6 @@ impl Domain for Personality {
             self.person_days += 1;
         }
         self.known = n;
-        self.alive = world.people.iter().map(|p| p.alive).collect();
     }
 
     fn report(&mut self, world: &World, out: &mut Indicators) {

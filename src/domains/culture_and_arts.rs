@@ -12,6 +12,7 @@
 //! - art forms that spread, change and die out;
 //! - feasts that use food and so compete with saving it.
 
+use crate::domains::shared::pick::other_index;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -60,10 +61,7 @@ impl Domain for CultureAndArts {
         let well = if world.city(self.hall) > 0.0 { 0.9 } else { 0.8 };
         for (n, &a) in there.iter().enumerate() {
             for m in 0..2u64 {
-                let mut k = (rng.draw(WHOM + 1000 * m, a, world.day) * (there.len() - 1) as f64) as usize;
-                if k >= n {
-                    k += 1;
-                }
+                let k = other_index(rng.draw(WHOM + 1000 * m, a, world.day), n, there.len());
                 out.meet(a, there[k], rng.draw(WHOM + 1000 * m + 500, a, world.day) < well);
             }
         }

@@ -73,7 +73,7 @@ impl Domain for Courts {
         self.room = (self.room + daily).min(daily.max(1.0));
         while self.room >= 1.0 && self.waiting.front().is_some_and(|c| day >= c.0 + self.set.delay_days) {
             let (_, who) = self.waiting.pop_front().expect("a case");
-            if !world.people[who].alive {
+            if !world.people[who].alive() {
                 continue;
             }
             self.room -= 1.0;

@@ -53,8 +53,8 @@ impl Domain for RealEstate {
     }
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
-        let child_of = |c: usize, p: usize| world.people[c].parents.is_some_and(|(m, f)| m == p || f == p);
-        let gone: Vec<(u64, usize)> = self.owner.iter().filter(|o| !world.people[*o.1].alive).map(|o| (*o.0, *o.1)).collect();
+        let child_of = |c: usize, p: usize| world.people[c].is_child_of(p);
+        let gone: Vec<(u64, usize)> = self.owner.iter().filter(|o| !world.people[*o.1].alive()).map(|o| (*o.0, *o.1)).collect();
         for (house, was) in gone {
             match world.living().find(|&c| child_of(c, was)) {
                 Some(heir) => self.owner.insert(house, heir),

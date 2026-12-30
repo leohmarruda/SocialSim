@@ -12,7 +12,7 @@
 //! - graduated penalties of their own;
 //! - rules proposed by members and argued before the vote.
 
-use crate::domains::common::TieLink;
+use crate::domains::shared::links::tie_share;
 use crate::domains::vocabulary::TIES;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -33,7 +33,7 @@ pub struct Settings {
     watching: f64,        // chance of noticing when everyone belongs
 }
 
-pub struct Commons {
+pub struct Level2 {
     set: Settings,
     fish: Id,
     worry: Id, // set by values level 2
@@ -47,14 +47,14 @@ pub struct Commons {
     votes: u32,
 }
 
-impl Commons {
+impl Level2 {
     pub fn new(set: Settings) -> Self {
         let rate = set.share_of_stock_per_day;
-        Commons { set, fish: 0, worry: 0, member: 0, quota: 0, watch: 0, belongs: Vec::new(), rate, share: 0.0, limit: 0.0, votes: 0 }
+        Level2 { set, fish: 0, worry: 0, member: 0, quota: 0, watch: 0, belongs: Vec::new(), rate, share: 0.0, limit: 0.0, votes: 0 }
     }
 }
 
-impl Domain for Commons {
+impl Domain for Level2 {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         let s = &self.set;
         if s.meet_every_days == 0 || [s.needed_to_rule, s.share_of_stock_per_day, s.step, s.watching].iter().any(|x| !(0.0..=1.0).contains(x)) {
@@ -81,10 +81,7 @@ impl Domain for Commons {
                     self.belongs[i] = false;
                 }
             } else {
-                let ties = world.links(TIES, i);
-                let known: f64 = ties.iter().map(|t| t.strength()).sum();
-                let inside: f64 = ties.iter().filter(|t| before[t.other]).map(|t| t.strength()).sum();
-                let pull = worry + if known > 0.0 { inside / known } else { 0.0 };
+                let pull = worry + tie_share(world.links(TIES, i), |o| before[o]);
                 if rng.draw(JOIN, i, day) < self.set.join_per_year / 365.0 * pull {
                     self.belongs[i] = true;
                 }

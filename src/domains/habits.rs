@@ -85,7 +85,6 @@ impl Domain for Habits {
 }
 
 /// Level 0: on a share of days an adult does not work.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Intents, Rng, World};
     const OFF: u64 = 202;

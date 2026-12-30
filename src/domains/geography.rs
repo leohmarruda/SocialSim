@@ -16,7 +16,7 @@
 //! this module should become their one source. `movement` would read its distances.
 //!
 //! Space (2026-12-29): one map of tiles, used at two levels of detail.
-//! "Places" is level 2, in places.rs. Level 1 below has no positions.
+//! "Places" is level 2, in geography/level2.rs. Level 1 below has no positions.
 //! - without it, as now: no positions.
 //! - places: terrain, buildings and people have tiles; places have a capacity; distance
 //!   takes part of the day; crowding and crossing routes mean competition or encounters.
@@ -40,6 +40,8 @@
 //! - roads and paths that shorten walking;
 //! - land use that changes: clearing, fields, regrowth.
 
+pub mod level2;
+
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -48,6 +50,16 @@ use serde::Deserialize;
 pub struct Settings {
     forest_wood: f64,        // standing wood that counts as fully forested
     bare_flood_factor: f64,  // flood chance with no forest, as times the usual
+}
+
+/// The wood standing, as a share of what a fully forested town would hold.
+fn cover_of(wood: f64, forest_wood: f64) -> f64 {
+    (wood / forest_wood).clamp(0.0, 1.0)
+}
+
+/// Flood chance, as times the usual, with this much forest left.
+fn flood_risk_of(cover: f64, bare_flood_factor: f64) -> f64 {
+    1.0 + (bare_flood_factor - 1.0) * (1.0 - cover)
 }
 
 pub struct Geography {
@@ -76,9 +88,9 @@ impl Domain for Geography {
     }
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
-        self.now = (world.quantities[self.wood].stock / self.set.forest_wood).clamp(0.0, 1.0);
+        self.now = cover_of(world.quantities[self.wood].stock, self.set.forest_wood);
         out.set_city(self.cover, self.now);
-        out.set_city(self.flood_risk, 1.0 + (self.set.bare_flood_factor - 1.0) * (1.0 - self.now));
+        out.set_city(self.flood_risk, flood_risk_of(self.now, self.set.bare_flood_factor));
     }
 
     fn report(&mut self, _: &World, out: &mut Indicators) {

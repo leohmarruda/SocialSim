@@ -15,6 +15,8 @@
 //! The run must record yearly: population, births, deaths, days_hungry and, for each such
 //! food stock, the stock left.
 
+use crate::domains::ecology;
+use crate::files::read_json;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::path::Path;
@@ -70,38 +72,23 @@ fn judge(s: &Series, founders: f64, extinct: bool) -> [bool; 4] {
     [survive, renew, eat, resource]
 }
 
-/// Each regrowing food stock, by the run's ecology settings: the name of the series that
-/// records it and what it holds when nothing is taken. A stock with no water or land to
-/// hold it is left out.
-fn food_stocks(city: &Value, ecology: &Value) -> Vec<(String, f64)> {
-    let (level, set) = (ecology["level"].as_u64(), &ecology["parameters"]);
-    let times = |a: &Value, b: &Value| a.as_f64().zip(b.as_f64()).map_or(0.0, |(a, b)| a * b);
-    // The quantity, the series and the full stock.
-    let all: Vec<(&str, String, f64)> = match level {
-        Some(1) => set.as_object().into_iter().flatten().map(|(name, g)| (name.as_str(), format!("{name}_left"), g["capacity"].as_f64().unwrap_or(0.0))).collect(),
-        Some(2) => {
-            let wild = &set["wild"];
-            let mut all = vec![("fish", "fish_left".to_string(), times(&set["hectares"], &set["fish"]["per_hectare"]))];
-            if let Some(name) = wild["quantity"].as_str() {
-                all.push((name, "wild_left".to_string(), times(&wild["hectares"], &wild["per_hectare"])));
-            }
-            all
-        }
-        _ => Vec::new(),
-    };
-    all.into_iter().filter(|(name, _, full)| city["quantities"][*name]["food"] == true && *full > 0.0).map(|(_, series, full)| (series, full)).collect()
-}
-
-fn read(path: &Path) -> Result<Value, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+/// The regrowing stocks that the city counts as food: the name of the series that records
+/// each and what it holds when nothing is taken. A stock with no water or land to hold it
+/// is left out.
+fn food_stocks(city: &Value, ecology_choice: &Value) -> Vec<(String, f64)> {
+    let level = ecology_choice["level"].as_u64();
+    ecology::regrowing(level, &ecology_choice["parameters"])
+        .into_iter()
+        .filter(|(name, _, full)| city["quantities"][name.as_str()]["food"] == true && *full > 0.0)
+        .map(|(_, series, full)| (series, full))
+        .collect()
 }
 
 /// Marks every run of a results folder, writes "sustainability.json" there and gives a
 /// table of the shares passing, one line a condition.
 pub fn assess(folder: &str) -> Result<String, String> {
     let folder = Path::new(folder);
-    let results = read(&folder.join("results.json"))?;
+    let results: Value = read_json(&folder.join("results.json"))?;
     if results["complete"] != true {
         return Err("these results are not complete".into());
     }
@@ -118,7 +105,7 @@ pub fn assess(folder: &str) -> Result<String, String> {
         let prefix = format!("{id}_r");
         let mut verdicts = Vec::new();
         for file in files.iter().filter(|f| f.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&prefix))) {
-            let run = read(file)?;
+            let run: Value = read_json(file)?;
             let series = |name: &str| -> Result<Vec<f64>, String> {
                 let values = run["indicators"][name].as_array().ok_or_else(|| format!("the runs do not record '{name}'"))?;
                 Ok(values.iter().filter_map(Value::as_f64).collect())

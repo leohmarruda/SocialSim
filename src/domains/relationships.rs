@@ -10,9 +10,10 @@
 //! - ties that need time to keep, limiting how many;
 //! - bridges between groups and who holds them.
 
-use crate::domains::common::{children, relatives, RELATIONS};
+use crate::domains::shared::quota::over_limit;
+use crate::domains::shared::kinship::{children, relatives, RELATIONS};
 use crate::domains::interaction::TEMPERAMENT;
-use crate::domains::common::TieLink;
+use crate::domains::shared::links::TieLink;
 use crate::domains::vocabulary::TIES;
 use crate::engine::{Act, Domain, Id, Indicators, Intents, Link, Rng, World};
 use serde::Deserialize;
@@ -46,7 +47,7 @@ impl Relationships {
 
     fn broke(&self, world: &World, person: usize) -> bool {
         let share = world.city(self.share);
-        share > 0.0 && self.fish.is_some_and(|f| world.quantities[f].received[person] > share + 1e-9)
+        self.fish.is_some_and(|f| over_limit(share, world.quantities[f].received[person]))
     }
 }
 
@@ -114,7 +115,7 @@ impl Domain for Relationships {
         for (i, list) in ties.into_iter().enumerate() {
             let mut list = list;
             list.retain(|t| {
-                t.strength >= self.set.forget_below && world.people[i].alive && world.people[t.other].alive
+                t.strength >= self.set.forget_below && world.people[i].alive() && world.people[t.other].alive()
             });
             out.set_links(TIES, i, list.into_iter().map(|t| Link { other: t.other, values: [t.strength, t.trust] }).collect());
         }
@@ -160,7 +161,7 @@ impl Domain for Relationships {
         let mut held = [0usize; RELATIONS.len()];
         let (mut kin_ties, mut without) = (0usize, 0usize);
         for &i in &living {
-            let family: Vec<(usize, u16)> = relatives(world, &born_to, i, &partner).into_iter().filter(|r| world.people[r.0].alive).collect();
+            let family: Vec<(usize, u16)> = relatives(world, &born_to, i, &partner).into_iter().filter(|r| world.people[r.0].alive()).collect();
             without += family.is_empty() as usize;
             for &(_, bits) in &family {
                 for (k, count) in held.iter_mut().enumerate() {
@@ -179,7 +180,7 @@ impl Domain for Relationships {
         let close_to = |a: usize, b: usize| world.links(TIES, a).iter().any(|t| t.other == b && t.strength() > self.set.close_above);
         let (mut pairs, mut joined) = (0usize, 0usize);
         for &i in &living {
-            let friends: Vec<usize> = world.links(TIES, i).iter().filter(|t| t.strength() > self.set.close_above && world.people[t.other].alive).map(|t| t.other).collect();
+            let friends: Vec<usize> = world.links(TIES, i).iter().filter(|t| t.strength() > self.set.close_above && world.people[t.other].alive()).map(|t| t.other).collect();
             for (n, &a) in friends.iter().enumerate() {
                 for &b in &friends[n + 1..] {
                     pairs += 1;
@@ -201,7 +202,6 @@ impl Domain for Relationships {
 }
 
 /// Level 0: a good meeting draws two closer, and ties fade.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
     use crate::domains::vocabulary::TIES;
@@ -228,11 +228,10 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
-            let _ = rng;
+        fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
             let mut ties: Vec<Vec<Link>> = (0..world.people.len())
                 .map(|i| {
-                    let kept = world.links(TIES, i).iter().filter(|l| world.people[l.other].alive);
+                    let kept = world.links(TIES, i).iter().filter(|l| world.people[l.other].alive());
                     kept.map(|l| Link { other: l.other, values: [l.values[0] * (1.0 - self.set.fade), 0.5] }).collect()
                 })
                 .collect();

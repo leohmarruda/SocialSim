@@ -18,8 +18,11 @@
 //! - slow damage that does not recover, and tipping points;
 //! - seasons of plenty and scarcity.
 
+pub mod level2;
+
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
+use serde_json::Value;
 use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
@@ -36,6 +39,33 @@ impl Growth {
 
     pub fn depleted(&self, stock: f64) -> bool {
         stock < 0.01 * self.capacity
+    }
+}
+
+/// Whether ecology, chosen at this level with these settings, regrows the quantity `food`.
+pub fn grows(level: u8, settings: &Value, food: &str) -> bool {
+    match level {
+        0 => settings["per_day"].get(food).is_some(),
+        1 => settings.get(food).is_some(),
+        _ => settings.pointer("/wild/quantity").and_then(Value::as_str) == Some(food),
+    }
+}
+
+/// The stocks these settings regrow that can run low: the quantity, the series that records
+/// it and what it holds when nothing is taken. Level 0 has no such figure.
+pub fn regrowing(level: Option<u64>, settings: &Value) -> Vec<(String, String, f64)> {
+    let times = |a: &Value, b: &Value| a.as_f64().zip(b.as_f64()).map_or(0.0, |(a, b)| a * b);
+    match level {
+        Some(1) => settings.as_object().into_iter().flatten().map(|(name, g)| (name.clone(), format!("{name}_left"), g["capacity"].as_f64().unwrap_or(0.0))).collect(),
+        Some(2) => {
+            let wild = &settings["wild"];
+            let mut all = vec![("fish".to_string(), "fish_left".to_string(), times(&settings["hectares"], &settings["fish"]["per_hectare"]))];
+            if let Some(name) = wild["quantity"].as_str() {
+                all.push((name.to_string(), "wild_left".to_string(), times(&wild["hectares"], &wild["per_hectare"])));
+            }
+            all
+        }
+        _ => Vec::new(),
     }
 }
 
@@ -85,7 +115,6 @@ impl Domain for Ecology {
 
 /// Level 0: the land yields a fixed amount of each resource a day, up to the city's starting
 /// stock.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Intents, Rng, World};
 
@@ -117,8 +146,7 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
-            let _ = rng;
+        fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
             for &(id, yields, full) in &self.of {
                 out.add(id, yields.min((full - world.quantities[id].stock).max(0.0)));
             }

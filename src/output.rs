@@ -4,11 +4,11 @@
 
 use crate::experiment::{City, Condition, Experiment, Run};
 use crate::report;
+use crate::runner::replicate;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Across the runs still going on each recorded day.
@@ -72,68 +72,6 @@ fn new_folder(parent: &Path, name: &str) -> std::io::Result<PathBuf> {
 
 fn write(path: &Path, value: &Value) -> Result<(), String> {
     std::fs::write(path, value.to_string()).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-/// All replications of one condition, in seed order, one thread per core.
-fn replicate(ex: &Experiment, city: &City, condition: &Condition) -> Result<Vec<Run>, String> {
-    let next = AtomicU64::new(0);
-    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let mut done: Vec<(u64, Result<Run, String>)> = std::thread::scope(|scope| {
-        let workers: Vec<_> = (0..cores)
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut mine = Vec::new();
-                    loop {
-                        let r = next.fetch_add(1, Ordering::Relaxed);
-                        if r >= ex.replications {
-                            return mine;
-                        }
-                        mine.push((r, ex.run(city, condition, ex.seed + r, false)));
-                    }
-                })
-            })
-            .collect();
-        workers.into_iter().flat_map(|w| w.join().expect("a run panicked")).collect()
-    });
-    done.sort_by_key(|d| d.0);
-    done.into_iter().map(|d| d.1).collect()
-}
-
-/// A rough figure for how long an experiment will take, in seconds, from a small sample:
-///
-///     time = runs in all x mean time of a sampled run / cores
-///
-/// The sample is spread over the conditions and runs on all cores at once, so sharing the
-/// machine is counted. Writing the files is not, and a machine busy with something else
-/// gives a different figure.
-pub fn estimate(ex: &Experiment, city: &City) -> Result<(f64, usize, usize), String> {
-    let all = ex.conditions();
-    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let total = all.len() * ex.replications as usize;
-    let sample = (4 * cores).min(total);
-    let next = AtomicU64::new(0);
-    let seconds: Result<Vec<f64>, String> = std::thread::scope(|scope| {
-        let workers: Vec<_> = (0..cores)
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut mine = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, Ordering::Relaxed);
-                        if i as usize >= sample {
-                            return mine;
-                        }
-                        // Golden-ratio steps, so that no variable is sampled at one value only.
-                        let c = ((i as f64 * 0.618_033_988_749_895).fract() * all.len() as f64) as usize;
-                        mine.push(ex.run(city, &all[c], ex.seed + i % ex.replications, false).map(|r| r.seconds));
-                    }
-                })
-            })
-            .collect();
-        workers.into_iter().flat_map(|w| w.join().expect("a run panicked")).collect()
-    });
-    let seconds = seconds?;
-    let mean = seconds.iter().sum::<f64>() / sample.max(1) as f64;
-    Ok((total as f64 * mean / cores as f64, total, sample))
 }
 
 pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<PathBuf, String> {

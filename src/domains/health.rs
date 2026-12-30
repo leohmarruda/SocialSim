@@ -120,7 +120,6 @@ impl Domain for Health {
 
 /// Level 0: each person's yearly chance of dying of illness. Leave this cause out of the
 /// demography risk when using published figures.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
     const ILL: u64 = 182;
@@ -142,11 +141,6 @@ pub mod level0 {
     }
 
     impl Domain for Level0 {
-        fn init(&mut self, world: &mut World) -> Result<(), String> {
-
-            Ok(())
-        }
-
         fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
             for i in world.living() {
                 if rng.draw(ILL, i, world.day) < self.set.death_per_person_year / 365.0 {
@@ -156,7 +150,7 @@ pub mod level0 {
             }
         }
 
-        fn report(&mut self, world: &World, out: &mut Indicators) {
+        fn report(&mut self, _: &World, out: &mut Indicators) {
             out.push(("illness_deaths".into(), self.deaths as f64));
             self.deaths = 0;
         }

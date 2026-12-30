@@ -1,13 +1,12 @@
-//! One file per domain. To add one, write the file and name it in `build`.
+//! One file per domain: level 1, with level 0 inside it. A level 2 is in `<domain>/level2.rs`.
+//! `shared` holds what several domains read in the same way. To add a domain, write the file
+//! and name it in `build`.
 
 mod anthropology;
+mod assembly;
 mod association;
-mod commons;
 mod courts;
-mod decisions;
-mod elected;
 mod government;
-mod places;
 mod police;
 mod real_estate;
 mod external_neighborhood_and_world;
@@ -27,13 +26,11 @@ mod economy;
 mod customs;
 mod culture_and_arts;
 mod buildings;
-mod common;
+mod shared;
 mod demography;
 pub mod disasters;
-mod ecology;
-mod ecology_detailed;
+pub mod ecology;
 mod food;
-mod food_household;
 mod household;
 mod housing;
 mod industry;
@@ -42,7 +39,6 @@ mod interaction;
 mod law;
 mod migration;
 mod motivation;
-mod motivation_simple;
 mod people;
 mod personality;
 pub mod politics;
@@ -51,6 +47,8 @@ mod values;
 pub mod vocabulary;
 mod violence;
 pub mod weather;
+
+pub use assembly::{assemble, DomainChoice};
 
 use crate::engine::Domain;
 use serde::de::DeserializeOwned;
@@ -103,15 +101,15 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
     }
     if level != 1 {
         return match (name, level) {
-            ("geography", 2) => Ok(Box::new(places::Places::new(read(name, settings)?))),
-            ("values", 2) => Ok(Box::new(decisions::Decisions::new(read(name, settings)?))),
+            ("geography", 2) => Ok(Box::new(geography::level2::Level2::new(read(name, settings)?))),
+            ("values", 2) => Ok(Box::new(values::level2::Level2::new(read(name, settings)?))),
             ("economy", 2) => Ok(Box::new(economy::Economy::market(read(name, settings)?))),
-            ("association", 2) => Ok(Box::new(commons::Commons::new(read(name, settings)?))),
-            ("government", 2) => Ok(Box::new(elected::Elected::new(read(name, settings)?))),
-            ("motivation", 2) => Ok(Box::new(motivation::Motivation::new(read(name, settings)?))),
-            ("food", 2) => Ok(Box::new(food_household::HouseholdFood::new(read(name, settings)?))),
+            ("association", 2) => Ok(Box::new(association::level2::Level2::new(read(name, settings)?))),
+            ("government", 2) => Ok(Box::new(government::level2::Level2::new(read(name, settings)?))),
+            ("motivation", 2) => Ok(Box::new(motivation::level2::Level2::new(read(name, settings)?))),
+            ("food", 2) => Ok(Box::new(food::level2::Level2::new(read(name, settings)?))),
             ("law", 2) => Ok(Box::new(law::Law::enforcement(read(name, settings)?))),
-            ("ecology", 2) => Ok(Box::new(ecology_detailed::DetailedEcology::new(read(name, settings)?))),
+            ("ecology", 2) => Ok(Box::new(ecology::level2::Level2::new(read(name, settings)?))),
             _ => Err(format!("domain '{name}' has no level {level}")),
         };
     }
@@ -127,7 +125,7 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         "values" => Box::new(values::Values::new(read(name, settings)?)),
         "violence" => Box::new(violence::Violence::new(read(name, settings)?)),
         "personality" => Box::new(personality::Personality::new(read(name, settings)?)),
-        "motivation" => Box::new(motivation_simple::SimpleMotivation::new(read(name, settings)?)),
+        "motivation" => Box::new(motivation::Motivation::new(read(name, settings)?)),
         "migration" => Box::new(migration::Migration::new(read(name, settings)?)),
         "buildings" => Box::new(buildings::Buildings::new(read(name, settings)?)),
         "culture_and_arts" => Box::new(culture_and_arts::CultureAndArts::new(read(name, settings)?)),

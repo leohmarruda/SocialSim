@@ -17,7 +17,7 @@
 //! - collective forgetting of past collapses;
 //! - childhood events that shape the adult.
 
-use crate::domains::common::closeness;
+use crate::domains::shared::links::closeness;
 use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -37,13 +37,12 @@ pub struct Memory {
     hunger: Id,
     damage: Id,
     held: Vec<Vec<(usize, f64)>>,
-    alive: Vec<bool>,
     hungry: Vec<bool>,
 }
 
 impl Memory {
     pub fn new(_: Settings) -> Self {
-        Memory { burden: 0, gladness: 0, thought: 0, hunger: 0, damage: 0, held: Vec::new(), alive: Vec::new(), hungry: Vec::new() }
+        Memory { burden: 0, gladness: 0, thought: 0, hunger: 0, damage: 0, held: Vec::new(), hungry: Vec::new() }
     }
 }
 
@@ -71,12 +70,12 @@ impl Domain for Memory {
                 held.remove(faintest);
             }
         };
-        for i in (first_new..n).filter(|&i| world.people[i].alive) {
-            for p in world.people[i].parents.into_iter().flat_map(|(m, f)| [m, f]) {
+        for i in (first_new..n).filter(|&i| world.people[i].alive()) {
+            for p in world.people[i].parent_ids() {
                 keep(&mut self.held[p], BIRTH, 0.8);
             }
         }
-        let dead: Vec<usize> = (0..self.alive.len()).filter(|&i| self.alive[i] && !world.people[i].alive).collect();
+        let dead: Vec<usize> = world.gone_yesterday().collect();
         for c in world.contacts.iter().filter(|c| matches!(c.act, Act::Assault | Act::SexualViolence)) {
             keep(&mut self.held[c.b], 1, if c.act == Act::SexualViolence { 1.0 } else { 0.6 });
         }
@@ -108,7 +107,6 @@ impl Domain for Memory {
             }
             held.retain(|m| m.1 > 0.05);
         }
-        self.alive = world.people.iter().map(|p| p.alive).collect();
     }
 
     fn report(&mut self, world: &World, out: &mut Indicators) {

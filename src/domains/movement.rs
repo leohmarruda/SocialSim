@@ -14,6 +14,7 @@
 //! - carts, boats and roads;
 //! - collisions and crowding in the physical spatial level.
 
+use crate::domains::shared::pick::other_index;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -73,10 +74,7 @@ impl Domain for Movement {
         for there in at.iter().skip(1).filter(|p| p.len() > 1) {
             for (n, &a) in there.iter().enumerate() {
                 if rng.draw(RUN_INTO, a, world.day) < self.set.encounter_chance {
-                    let mut k = (rng.draw(WHO, a, world.day) * (there.len() - 1) as f64) as usize;
-                    if k >= n {
-                        k += 1;
-                    }
+                    let k = other_index(rng.draw(WHO, a, world.day), n, there.len());
                     out.meet(a, there[k], rng.draw(RUN_INTO + 1000, a, world.day) < self.set.goes_well);
                 }
             }

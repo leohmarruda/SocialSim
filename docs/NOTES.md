@@ -53,7 +53,7 @@ does, what it leaves out and future ideas.
 - Effects of personality and motivation on others are 0 unless set.
 - Sex is an interaction between adults in a couple. Where it is on, pregnancy needs it.
 - Adolescents may date, never sexually. Sexual violence is between adults.
-- Relatives bond only rarely (`DESPITE_KINSHIP` in `src/domains/common.rs`).
+- Relatives bond only rarely (`DESPITE_KINSHIP` in `src/domains/shared/kinship.rs`).
 - Every run file holds the family tree under `people`.
 - Trust lives in relationships only.
 

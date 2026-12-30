@@ -1,6 +1,7 @@
 //! A readable report of one experiment's results: a single HTML page, "report.html", in the
 //! results folder, built from results.json alone. It opens in a browser, without a server.
 
+use crate::files::read_json;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -30,9 +31,7 @@ pub fn write(folder: &Path, results: &Value) -> Result<PathBuf, String> {
 
 /// The same for a results folder written earlier.
 pub fn rebuild(folder: &str) -> Result<PathBuf, String> {
-    let file = Path::new(folder).join("results.json");
-    let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-    let results = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", file.display()))?;
+    let results = read_json(&Path::new(folder).join("results.json"))?;
     write(Path::new(folder), &results)
 }
 

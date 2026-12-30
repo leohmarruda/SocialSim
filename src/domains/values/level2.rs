@@ -21,8 +21,8 @@
 //! - warnings that travel as records of who saw what;
 //! - thoughts from a prepared library when a situation is new.
 
-use crate::domains::common::chooses;
-use crate::domains::common::TieLink;
+use crate::domains::shared::quota::{chooses, over_limit};
+use crate::domains::shared::links::{tie_share, TieLink};
 use crate::domains::vocabulary::TIES;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
@@ -54,7 +54,7 @@ struct Mind {
     normal: f64,
 }
 
-pub struct Decisions {
+pub struct Level2 {
     set: Settings,
     fish: Id,
     hunger: Id,
@@ -73,13 +73,13 @@ pub struct Decisions {
     error: f64,
 }
 
-impl Decisions {
+impl Level2 {
     pub fn new(set: Settings) -> Self {
-        Decisions { set, fish: 0, hunger: 0, share: 0, certainty: 0, member: 0, restraint: 0, anonymity: 0, standing: 0, cheats: 0, worry: 0, holdback: 0, start: 1.0, minds: Vec::new(), mean_worry: 0.0, error: 0.0 }
+        Level2 { set, fish: 0, hunger: 0, share: 0, certainty: 0, member: 0, restraint: 0, anonymity: 0, standing: 0, cheats: 0, worry: 0, holdback: 0, start: 1.0, minds: Vec::new(), mean_worry: 0.0, error: 0.0 }
     }
 }
 
-impl Domain for Decisions {
+impl Domain for Level2 {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         let s = &self.set;
         if [s.restraint, s.learning, s.talk, s.present_bias, s.shifting_baseline].iter().any(|x| !(0.0..=1.0).contains(x)) || s.noise < 0.0 {
@@ -133,10 +133,7 @@ impl Domain for Decisions {
             (worries, errors, n) = (worries + worry, errors + (mind.believed - stock).abs(), n + 1);
             let concern = worry * (1.0 - self.set.present_bias);
 
-            let ties = world.links(TIES, i);
-            let known: f64 = ties.iter().map(|t| t.strength()).sum();
-            let broke: f64 = ties.iter().filter(|t| share > 0.0 && caught[t.other] > share + 1e-9).map(|t| t.strength()).sum();
-            let around = if known > 0.0 { broke / known } else { 0.0 };
+            let around = tie_share(world.links(TIES, i), |o| over_limit(share, caught[o]));
             let mut p = self.set.temptation * rng.draw(TEMPTATION, i, 0) + self.set.conformity * around;
             p *= (1.0 - world.city(self.restraint))
                 * world.known(self.anonymity, 0).unwrap_or(1.0)

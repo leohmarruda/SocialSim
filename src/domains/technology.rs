@@ -66,7 +66,6 @@ impl Domain for Technology {
 }
 
 /// Level 0: the tools at hand multiply a day's work.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Intents, Rng, World};
 
@@ -93,7 +92,7 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+        fn propose(&mut self, _: &World, _: &Rng, out: &mut Intents) {
             out.set_city(self.tool_yield, self.set.yield_factor);
         }
     }

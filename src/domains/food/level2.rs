@@ -27,7 +27,7 @@ pub struct Settings {
     give_above_days: Option<f64>,
 }
 
-pub struct HouseholdFood {
+pub struct Level2 {
     set: Settings,
     hunger: Id,
     household: Id,
@@ -41,9 +41,9 @@ pub struct HouseholdFood {
     given: f64,
 }
 
-impl HouseholdFood {
+impl Level2 {
     pub fn new(set: Settings) -> Self {
-        HouseholdFood { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0 }
+        Level2 { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0 }
     }
 
     fn meal(&self, world: &World, person: usize) -> f64 {
@@ -51,7 +51,7 @@ impl HouseholdFood {
     }
 }
 
-impl Domain for HouseholdFood {
+impl Domain for Level2 {
     fn init(&mut self, world: &mut World) -> Result<(), String> {
         if !world.has_food() {
             return Err("the city has no quantity marked as food".into());

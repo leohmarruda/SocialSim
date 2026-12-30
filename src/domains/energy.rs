@@ -71,7 +71,6 @@ impl Domain for Energy {
 }
 
 /// Level 0: what one person burns in a day, in wood.
-#[allow(unused_variables, dead_code)] // one shape for all level 0s
 pub mod level0 {
     use crate::engine::{Domain, Intents, Rng, World};
 
@@ -100,8 +99,7 @@ pub mod level0 {
             Ok(())
         }
 
-        fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
-            let _ = rng;
+        fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
             let need = self.set.wood_per_person_day * world.living().count() as f64;
             let burn = need.min(world.quantities[self.wood].stock);
             out.add(self.wood, -burn);
