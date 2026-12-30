@@ -15,6 +15,9 @@ pub struct Experiment {
     pub prompt: String, // recorded, never run
     pub base_city: String,
     pub domains: BTreeMap<String, DomainChoice>,
+    /// Invented modules (the supernatural) are refused unless an experiment sets this.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    allow_fiction: bool,
     pub variables: Vec<Variable>,
     #[serde(default)]
     design: Design,
@@ -255,6 +258,11 @@ impl Experiment {
 
     /// The same run, showing the world to `watch` after each day. It can only look.
     pub fn run_watched(&self, city: &City, condition: &Condition, seed: u64, reverse: bool, watch: &mut dyn FnMut(&World)) -> Result<Run, String> {
+        if let Some(name) = self.domains.keys().find(|n| domains::FICTION.contains(&n.as_str())) {
+            if !self.allow_fiction {
+                return Err(format!("domain '{name}' is invented: set \"allow_fiction\": true to use it in a special experiment"));
+            }
+        }
         let quantities = city
             .quantities
             .iter()

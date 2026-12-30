@@ -187,6 +187,7 @@ mod tests {
             if let Some(p) = parameters {
                 domains.insert(name.into(), serde_json::json!({"level": 1, "parameters": p}));
             }
+            changed["allow_fiction"] = (name == "supernatural").into();
             // A limit tight enough that people are tempted to break it, and that binds.
             changed["domains"]["politics"]["parameters"]["govern"] = false.into();
             changed["domains"]["industry"]["parameters"]["daily_quota"] = 40.into();
@@ -212,6 +213,21 @@ mod tests {
                 assert!(if more { with > without } else { with < without }, "{name}: {watched} {without} -> {with}");
             }
         }
+    }
+
+    #[test]
+    fn invented_modules_are_refused_unless_asked_for() {
+        let (ex, city) = load("experiments/extended.json").unwrap();
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["domains"]["supernatural"] = serde_json::json!({"level": 1, "parameters": {"lost_catch": 0.5, "days_to_turn": 90}});
+        changed["variables"] = serde_json::json!([]);
+        changed["time"]["years"] = 1.into();
+        let refused: Experiment = serde_json::from_value(changed.clone()).unwrap();
+        let condition = refused.conditions()[0].clone();
+        assert!(refused.run(&city, &condition, 1, false).is_err_and(|e| e.contains("allow_fiction")));
+        changed["allow_fiction"] = true.into();
+        let allowed: Experiment = serde_json::from_value(changed).unwrap();
+        assert!(allowed.run(&city, &condition, 1, false).is_ok());
     }
 
     #[test]

@@ -22,6 +22,7 @@
 //! - enforcement that differs by who the offender is;
 //! - amnesty and the repeal of unpopular rules.
 
+use crate::domains::common::chooses;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -169,7 +170,7 @@ impl Domain for Law {
             if world.of(self.hunger, i) > 0.0 {
                 p += self.set.hunger_push;
             }
-            out.set_person(self.cheats, i, (rng.draw(CHEAT, i, world.day) < p) as u8 as f64);
+            out.set_person(self.cheats, i, (chooses(world, i) && rng.draw(CHEAT, i, world.day) < p) as u8 as f64);
         }
     }
 

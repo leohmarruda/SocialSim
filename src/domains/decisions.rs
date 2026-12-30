@@ -21,6 +21,7 @@
 //! - warnings that travel as records of who saw what;
 //! - thoughts from a prepared library when a situation is new.
 
+use crate::domains::common::chooses;
 use crate::domains::common::TieLink;
 use crate::domains::vocabulary::TIES;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
@@ -144,7 +145,7 @@ impl Domain for Decisions {
             if world.of(self.hunger, i) > 0.0 {
                 p += self.set.hunger_push;
             }
-            out.set_person(self.cheats, i, (rng.draw(CHOICE, i, day) < p) as u8 as f64);
+            out.set_person(self.cheats, i, (chooses(world, i) && rng.draw(CHOICE, i, day) < p) as u8 as f64);
             out.set_person(self.worry, i, worry);
             out.set_person(self.holdback, i, self.set.restraint * concern);
         }

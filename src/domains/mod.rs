@@ -56,6 +56,10 @@ use crate::engine::Domain;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+/// Modules with nothing real behind them. An experiment must ask for them by name of the
+/// flag "allow_fiction".
+pub const FICTION: [&str; 1] = ["supernatural"];
+
 /// How well a domain level is supported, from 0 to 4 (the scale is in spec.md). A result
 /// is no better supported than the weakest domain that shaped it. Raise a grade only when
 /// the work for it has been done.

@@ -1,7 +1,7 @@
 {
   "name": "extended",
   "description": "The village with every module, the five newest included.",
-  "prompt": "Do the past, the land, town size, new ideas and an invented spirit change how the town does?",
+  "prompt": "Do the past, the land, town size and new ideas change how the town does?",
   "base_city": "cities/village.json",
   "domains": {
     "ecology": {
@@ -328,13 +328,6 @@
         "effect": 0.5
       }
     },
-    "supernatural": {
-      "level": 1,
-      "parameters": {
-        "lost_catch": 0.5,
-        "days_to_turn": 90
-      }
-    },
     "innovation": {
       "level": 1,
       "parameters": {
@@ -345,15 +338,7 @@
       }
     }
   },
-  "variables": [
-    {
-      "path": "supernatural.lost_catch",
-      "values": [
-        0,
-        0.5
-      ]
-    }
-  ],
+  "variables": [],
   "time": {
     "years": 10,
     "stop_when": [
@@ -399,7 +384,6 @@
       "forest_cover",
       "floods",
       "strangers_share",
-      "spirit_favour",
       "discoveries",
       "know_how",
       "fish_caught_per_day",

@@ -17,6 +17,14 @@ pub enum Bond {
     Dating,
 }
 
+/// The age from which people fish, and so choose whether to keep to the limit.
+pub const WORKING_AGE: f64 = 16.0;
+
+/// Whether someone will be of working age tomorrow, when a choice made today is acted on.
+pub fn chooses(world: &World, person: usize) -> bool {
+    world.age(person) + 1.0 / 365.0 >= WORKING_AGE - 1e-9
+}
+
 /// The two numbers of a tie.
 pub trait TieLink {
     fn strength(&self) -> f64;

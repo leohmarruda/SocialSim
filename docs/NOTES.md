@@ -33,8 +33,8 @@ Later years may be slower, and memory use has not been measured.
 All grade 0 unless `evidence` in `src/domains/mod.rs` says otherwise. Each file lists what it
 does, what it leaves out and future ideas.
 - `experiments/whole.json`: the village with the modules built before the five below.
-- `experiments/extended.json`: adds history, anthropology, geography, supernatural and
-  innovation.
+- `experiments/extended.json`: adds history, anthropology, geography and innovation.
+- Invented modules (`supernatural`) are off: an experiment must set `"allow_fiction": true`.
 - `experiments/places.json`: adds the spatial level (`geography` level 2), police, courts,
   government, association and real estate.
 - `experiments/level2.json`: adds level 2 of `values` (decisions with talk and three biases),

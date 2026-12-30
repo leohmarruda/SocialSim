@@ -339,13 +339,6 @@
         "effect": 0.5
       }
     },
-    "supernatural": {
-      "level": 1,
-      "parameters": {
-        "lost_catch": 0.5,
-        "days_to_turn": 90
-      }
-    },
     "innovation": {
       "level": 1,
       "parameters": {
@@ -455,7 +448,6 @@
       "forest_cover",
       "floods",
       "strangers_share",
-      "spirit_favour",
       "discoveries",
       "know_how",
       "fish_caught_per_day",
