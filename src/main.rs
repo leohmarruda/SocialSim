@@ -5,6 +5,7 @@ mod experiment;
 mod indicators;
 mod output;
 mod report;
+mod sustain;
 mod tree;
 
 use experiment::{City, Experiment};
@@ -60,6 +61,19 @@ fn main() {
         if let Err(e) = timed {
             eprintln!("{e}");
             std::process::exit(1);
+        }
+        return;
+    }
+    // "judge <results folders>" applies the sustainability test.
+    if paths.first().is_some_and(|p| p == "judge") {
+        for folder in &paths[1..] {
+            match sustain::assess(folder) {
+                Ok(table) => println!("== {folder}\n{table}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
         }
         return;
     }

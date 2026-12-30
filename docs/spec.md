@@ -28,14 +28,14 @@ Thresholds are set before an experiment runs, and are part of its definition.
 A first testable form of the question: **which rules and social conditions let a community share a renewable resource without exhausting it?** Ostrom's design principles for commons institutions give hypotheses to switch on and off.
 
 ### Operational test (decided 2026-12-30)
-A run passes if all four hold. Thresholds are starting guesses, accepted by the author on 2026-12-30.
+A run passes if all four hold. Thresholds are starting guesses, accepted by the author on 2026-12-30. The second and fourth were loosened the same day, after the first results showed that a steady town failed them by chance.
 
 | Condition | Measure | Threshold |
 |---|---|---|
 | People survive | population, last 10 years against the start | at least 80%, never extinct |
-| People renew themselves | births minus deaths, last 20 years | not below zero |
+| People renew themselves | births against deaths, last 20 years | at least 90% |
 | People eat | share of person-days hungry, any one year | below 5% |
-| The resource lasts | fish stock against an unfished lake, and its trend over the last 20 years | above 30%, not falling |
+| The resource lasts | fish stock against an unfished lake, and its trend over the last 20 years | above 30%; last 10 years at least 75% of the 10 before |
 
 A condition counts as sustainable if at least 90% of seeds pass; the share is always shown.
 

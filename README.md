@@ -22,6 +22,9 @@ cargo test --release                                   # takes a few minutes
 `cargo run --release -- estimate experiments/<name>.json ...` says roughly how long
 experiments will take, from a small sample of their runs.
 
+`cargo run --release -- judge results/<name>/<time>` marks every run as passing or failing the
+sustainability test in the spec, and writes `sustainability.json` there.
+
 On Windows, `run-overnight.ps1` runs the large night experiments and `run-bench.ps1` times
 the model from 100 to 10,000 citizens. Both keep the machine awake.
 

@@ -19,7 +19,7 @@
         },
         "wood": {
           "rate": 0.001,
-          "capacity": 500
+          "capacity": 5000
         },
         "water": "lake",
         "hectares": 200,
