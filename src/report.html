@@ -29,6 +29,8 @@ svg text{fill:var(--muted);font-size:11px}
 details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13px}
 #tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:6px 8px;font-size:12px;display:none;z-index:3}
 pre{overflow:auto;font-size:12px}
+.tree{max-height:560px;overflow:auto}
+.tree line:hover{stroke-width:5}
 </style>
 </head>
 <body>
@@ -46,6 +48,13 @@ pre{overflow:auto;font-size:12px}
 <h2>Over time</h2>
 <div id="legend"></div>
 <div id="charts" class="charts"></div>
+<h2>Why towns died</h2>
+<p class="muted">Extinct runs by what the modules saw when the town ended.</p>
+<div class="card scroll"><table id="why"></table></div>
+<h2>One run</h2>
+<p class="muted">Open a file from the <code>runs</code> folder next to this page, such as <code>c01_r001.json</code> (condition 1, run 1). Nothing is sent anywhere.</p>
+<p><input type="file" id="pick" accept=".json" aria-label="run file"></p>
+<div id="run"></div>
 <h2>Settings</h2>
 <div class="card">
 <details><summary>Evidence grade of each module (0 = a guess)</summary><table id="evidence"></table></details>
@@ -178,6 +187,93 @@ function draw() {
   const box = $('charts'); box.textContent = ''; order.forEach(n => box.append(chart(n)));
 }
 draw();
+
+// Why towns died: one column for each reason seen anywhere.
+const reasons = [...new Set(C.flatMap(c => Object.keys(c.why_extinct || {})))].sort();
+if (!reasons.length) $('why').insertRow().append(el('td', 'No town died out.', 'l'));
+else {
+  const hr = $('why').insertRow(); ['condition', 'extinct', ...reasons.map(r => r || 'no reason recorded')].forEach((h, k) => hr.append(el('th', h, k ? '' : 'l')));
+  C.forEach(c => { const tr = $('why').insertRow(); tr.append(el('td', label(c), 'l'), el('td', `${c.ended.extinct || 0} of ${runs(c)}`));
+    reasons.forEach(r => tr.append(el('td', c.why_extinct[r] || ''))); });
+}
+
+// One run, from a file the reader picks.
+const years = d => (d / 365).toFixed(1);
+
+function runChart(name, day, values) {
+  const card = el('div', null, 'card'); card.append(el('h3', name));
+  const W = 360, H = 150, L = 44, R = 8, T = 6, B = 22;
+  let lo = Math.min(0, ...values), hi = Math.max(...values); if (hi <= lo) hi = lo + 1;
+  const x1 = day.at(-1), x = d => L + (W - L - R) * (x1 === day[0] ? 0.5 : (d - day[0]) / (x1 - day[0]));
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': name + ' over time' }, card);
+  [0, 0.5, 1].forEach(f => { const v = lo + f * (hi - lo);
+    s('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: `var(${f ? '--grid' : '--axis'})` }, svg);
+    s('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = fmt(v); });
+  [[day[0], 'start'], [x1, 'end']].forEach(([d, a]) => s('text', { x: x(d), y: H - 6, 'text-anchor': a }, svg).textContent = 'year ' + years(d));
+  s('polyline', { points: values.map((v, t) => `${x(day[t])},${y(v)}`).join(' '), fill: 'none', stroke: 'var(--s1)', 'stroke-width': 2 }, svg);
+  values.forEach((v, t) => s('title', {}, s('circle', { cx: x(day[t]), cy: y(v), r: 3, fill: 'transparent' }, svg)).textContent = `year ${years(day[t])}: ${fmt(v)}`);
+  return card;
+}
+
+// Founders and newcomers first, each followed by the mother's children, depth first.
+function familyOrder(people) {
+  const born = new Map();
+  people.forEach(p => { if (p.parents) { const m = p.parents[0]; if (!born.has(m)) born.set(m, []); born.get(m).push(p); } });
+  const rows = [], walk = (p, depth) => { rows.push({ p, depth }); (born.get(p.id) || []).forEach(c => walk(c, depth + 1)); };
+  const fathers = new Set(people.filter(p => p.parents).map(p => p.parents[1]));
+  const roots = people.filter(p => !p.parents);
+  roots.filter(p => born.has(p.id)).forEach(p => walk(p, 0));
+  const alone = roots.filter(p => !born.has(p.id) && !(p.sex === 'male' && fathers.has(p.id)));
+  const apart = roots.filter(p => !born.has(p.id) && p.sex === 'male' && fathers.has(p.id));
+  [...apart, ...alone].forEach(p => rows.push({ p, depth: 0 }));
+  return rows;
+}
+
+const about = p => `#${p.id} ${p.sex}, born year ${years(p.born)}` +
+  (p.died != null ? `, died year ${years(p.died)} aged ${years(p.died - p.born)}` : p.left != null ? `, left year ${years(p.left)}` : ', alive at the end') +
+  (p.parents ? `; mother #${p.parents[0]}, father #${p.parents[1]}` : '; founder or newcomer');
+
+function familyTree(people, end) {
+  const card = el('div', null, 'card'); card.append(el('h3', `Family tree and lives (${people.length} people)`));
+  card.append(el('p', 'One line per person while in town; children sit under their mother. Blue female, orange male; a dot marks a death, a ring a departure. Point at a line for details.', 'muted'));
+  const rows = familyOrder(people), W = 1000, L = 8, R = 8, step = 7, H = rows.length * step + 24;
+  const x = d => L + (W - L - R) * Math.max(0, d) / Math.max(1, end);
+  const wrap = el('div', null, 'tree'); card.append(wrap);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'lives of everyone in the run' }, wrap);
+  [0, 0.25, 0.5, 0.75, 1].forEach(f => { const d = f * end;
+    s('line', { x1: x(d), x2: x(d), y1: 0, y2: H - 16, stroke: 'var(--grid)' }, svg);
+    s('text', { x: x(d), y: H - 3, 'text-anchor': f === 0 ? 'start' : f === 1 ? 'end' : 'middle' }, svg).textContent = 'year ' + years(d); });
+  rows.forEach(({ p }, k) => {
+    const y = k * step + 4, from = x(p.born), to = x(p.died ?? p.left ?? end);
+    const colour = p.sex === 'female' ? 'var(--s1)' : 'var(--s2)';
+    const g = s('g', {}, svg); s('title', {}, g).textContent = about(p);
+    s('line', { x1: from, x2: Math.max(to, from + 1), y1: y, y2: y, stroke: colour, 'stroke-width': 3 }, g);
+    if (p.died != null) s('circle', { cx: to, cy: y, r: 3, fill: 'var(--ink)' }, g);
+    else if (p.left != null) s('circle', { cx: to, cy: y, r: 3, fill: 'none', stroke: 'var(--ink)' }, g);
+  });
+  return card;
+}
+
+function showRun(run) {
+  const box = $('run'); box.textContent = '';
+  if (!run || !Array.isArray(run.people) || !run.indicators || !Array.isArray(run.day)) { box.append(el('div', 'That is not a run file.', 'card note')); return; }
+  if (run.experiment !== X.name) box.append(el('div', `This run is from the experiment "${run.experiment}", not from this report.`, 'card note'));
+  const set = Object.entries(run.variables).map(([k, v]) => short(k) + ' = ' + setting(v)).join(', ');
+  const head = el('div', null, 'card');
+  head.append(el('h3', `${run.run_id}, seed ${run.seed}${set ? ': ' + set : ''}`));
+  head.append(el('p', `Ended in year ${years(run.end.day)}: ${run.end.reason}${run.end.notes.length ? ' (' + run.end.notes.join(', ') + ')' : ''}.`));
+  const born = run.people.filter(p => p.parents && p.born >= 0), dead = run.people.filter(p => p.died != null);
+  head.append(el('p', `${born.length} born here, ${dead.length} died (${born.filter(p => p.died != null && p.died - p.born < 5 * 365).length} of those born here before age five), ${run.people.filter(p => p.left != null).length} left.`));
+  const grid = el('div', null, 'charts'); grid.style.margin = '12px 0';
+  Object.entries(run.indicators).forEach(([n, v]) => grid.append(runChart(n, run.day, v)));
+  box.append(head, grid, familyTree(run.people, run.end.day));
+}
+
+$('pick').onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  file.text().then(t => showRun(JSON.parse(t))).catch(() => showRun(null));
+};
 
 Object.entries(D.evidence).forEach(([n, g]) => { const tr = $('evidence').insertRow(); tr.append(el('td', n, 'l'), el('td', g)); });
 $('parameters').textContent = Object.entries(X.domains).map(([n, d]) => `${n} (level ${d.level}) ${JSON.stringify(d.parameters)}`).join('\n');

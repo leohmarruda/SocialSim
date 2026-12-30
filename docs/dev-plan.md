@@ -36,7 +36,7 @@ viewer that only reads files; the engine draws nothing.
 
 | Stage | Shows | Needs | Useful for |
 |---|---|---|---|
-| 1. Run report (first version done: `report.html`) | warnings, plausibility flags, conditions table, series over time; still to add: single runs, why towns died, family tree | only the result files | prima facie plausibility |
+| 1. Run report (done: `report.html`) | warnings, plausibility flags, conditions table, series over time, why towns died, one run with its series and family tree | only the result files | prima facie plausibility |
 | 2. Inspector | one day or one person: age, ties, hunger, what they did, events such as births, deaths, fires and cases | a recording switch that reruns a chosen seed and writes a trace | finding why something happened |
 | 3. Map replay | houses, people, fires and places over time | stage 2, `geography` level 2, and positions in the trace | spatial checks |
 
