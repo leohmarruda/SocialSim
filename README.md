@@ -1,4 +1,4 @@
-# LiveSocialSim
+# SocialSim
 
 A headless simulation of a community, written in Rust, for experiments on social, economic,
 political, moral and ecological behaviour. The first question: **what is required for a
@@ -17,6 +17,7 @@ cargo run --release -- report <results folder>         # rebuild that folder's r
 cargo run --release -- bench experiments/whole.json    # time each module
 cargo run --release -- tree <run file>                 # print a run's family tree
 cargo test --release                                   # takes a few minutes
+cargo test --release fingerprint -- --ignored          # are all results as stored?
 ```
 
 `cargo run --release -- estimate experiments/<name>.json ...` says roughly how long
@@ -62,5 +63,6 @@ not built.
 | [docs/spec.md](docs/spec.md) | Purpose, rules of design, the sustainability test |
 | [docs/dev-plan.md](docs/dev-plan.md) | What is done and what comes next |
 | [docs/NOTES.md](docs/NOTES.md) | Where things stand |
+| [docs/communities.md](docs/communities.md) | The small communities the basic levels should handle |
 | [content-policy-log.md](content-policy-log.md) | Where AI content policy narrowed the model |
 | [research/behaviour-sources.md](research/behaviour-sources.md) | Sources for behaviour numbers |

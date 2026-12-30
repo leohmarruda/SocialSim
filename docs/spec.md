@@ -1,4 +1,4 @@
-# LiveSocialSim: plan
+# SocialSim: plan
 
 Status: draft, 2026-12-29. Items marked **[proposed]** were suggested by Claude and are not yet decided.
 
@@ -35,7 +35,9 @@ A run passes if all four hold. Thresholds are starting guesses, accepted by the 
 | People survive | population, last 10 years against the start | at least 80%, never extinct |
 | People renew themselves | births against deaths, last 20 years | at least 90% |
 | People eat | share of person-days hungry, any one year | below 5% |
-| The resource lasts | fish stock against an unfished lake, and its trend over the last 20 years | above 30%; last 10 years at least 75% of the 10 before |
+| The food lasts | each regrowing food stock (fish, wild food) against what the untouched lake or land holds, and its trend over the last 20 years | above 30%; last 10 years at least 75% of the 10 before |
+
+The last condition first judged the fish alone. **[proposed]** On 2026-12-30 it was widened to every regrowing food stock, with the same thresholds.
 
 A condition counts as sustainable if at least 90% of seeds pass; the share is always shown.
 
@@ -99,7 +101,7 @@ each with a scope, unit and range, and relations between two people. Everything 
 private. A module declares what it reads and writes; each has one writer; a write out of
 range or undeclared stops the run. `results.json` lists the wiring of each condition.
 
-**Cost:** `livesocialsim bench <experiment>` measures each module's time per person and day and
+**Cost:** `socialsim bench <experiment>` measures each module's time per person and day and
 how it grows with town size. Costs are measured, not estimated, and hold for one machine
 and one set of settings.
 

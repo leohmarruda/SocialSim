@@ -21,6 +21,7 @@ fn load(path: &str) -> Result<(Experiment, City), String> {
     let ex: Experiment = read(path)?;
     ex.check()?;
     let city = read(&ex.base_city)?;
+    ex.check_conditions(&city).map_err(|e| format!("{path}: {e}"))?;
     Ok((ex, city))
 }
 
@@ -164,14 +165,49 @@ mod tests {
 
     #[test]
     fn domain_order_does_not_change_results() {
-        for file in ["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json", "experiments/cheating-screen.json", "experiments/values.json", "experiments/network.json", "experiments/households.json", "experiments/weather.json", "experiments/disasters.json", "experiments/politics.json", "experiments/institutions.json", "experiments/beliefs.json", "experiments/minds.json", "experiments/moods.json", "experiments/bonds.json", "experiments/violence.json", "experiments/whole.json", "experiments/level0.json", "experiments/extended.json", "experiments/places.json", "experiments/level2.json"] {
-            let (ex, city) = load(file).unwrap();
-            for condition in ex.conditions() {
+        const IN_FULL: &[&str] = &["experiments/fishery.json", "experiments/minimal-city.json", "experiments/fishing-rules.json", "experiments/fishing-rules-ecology2.json", "experiments/migration.json", "experiments/cheating-screen.json", "experiments/values.json", "experiments/network.json", "experiments/households.json", "experiments/weather.json", "experiments/disasters.json", "experiments/politics.json", "experiments/institutions.json", "experiments/beliefs.json", "experiments/minds.json", "experiments/moods.json", "experiments/bonds.json", "experiments/violence.json", "experiments/whole.json", "experiments/level0.json", "experiments/extended.json", "experiments/places.json", "experiments/level2.json"];
+        for file in experiment_files() {
+            let (ex, city) = load(&file).unwrap();
+            // The rest are large: their first and last condition, for a few years.
+            let (ex, conditions) = if IN_FULL.contains(&file.as_str()) {
+                let conditions = ex.conditions();
+                (ex, conditions)
+            } else {
+                let conditions = ex.conditions();
+                let ends = vec![conditions[0].clone(), conditions[conditions.len() - 1].clone()];
+                let mut short = serde_json::to_value(&ex).unwrap();
+                short["time"]["years"] = 3.into();
+                (serde_json::from_value::<Experiment>(short).unwrap(), ends)
+            };
+            for condition in conditions {
                 let a = ex.run(&city, &condition, 7, false).unwrap();
                 let b = ex.run(&city, &condition, 7, true).unwrap();
                 assert_eq!((a.day, a.indicators), (b.day, b.indicators), "{file}");
             }
         }
+    }
+
+    fn experiment_files() -> Vec<String> {
+        let mut files: Vec<String> = std::fs::read_dir("experiments").unwrap().map(|f| f.unwrap().path().to_str().unwrap().replace('\\', "/")).collect();
+        files.sort();
+        files
+    }
+
+    #[test]
+    fn mistakes_show_before_anything_runs() {
+        let (ex, city) = load("experiments/scarcity-gathering.json").unwrap();
+        let broken = |change: fn(&mut serde_json::Value)| {
+            let mut value = serde_json::to_value(&ex).unwrap();
+            change(&mut value);
+            serde_json::from_value::<Experiment>(value).unwrap().check_conditions(&city).unwrap_err()
+        };
+        // Only the last condition is wrong.
+        assert!(broken(|v| v["variables"][0]["values"][2] = "nobody_first".into()).contains("food"));
+        assert!(broken(|v| v["indicators"]["record"][0] = "happiness".into()).contains("happiness"));
+        assert!(broken(|v| {
+            v["domains"]["ecology"]["parameters"].as_object_mut().unwrap().remove("wild");
+        })
+        .contains("does not grow it"));
     }
 
     /// Each of these modules, set strongly, moves what another module does.
@@ -394,26 +430,31 @@ mod tests {
         assert!(scarce.iter().any(|&q| q < 100.0), "never cut a depleted lake: {scarce:?}");
     }
 
-    /// Prints one line per experiment condition that changes if any result changes.
-    /// Run with: cargo test --release fingerprint -- --ignored --nocapture
+    /// Compares a hash of every condition's run with the stored one, to show that a change
+    /// meant to leave results alone did so. Run with
+    /// `cargo test --release fingerprint -- --ignored`, and after an intended change with
+    /// UPDATE_FINGERPRINT=1 set to store the new hashes.
     #[test]
     #[ignore]
     fn fingerprint() {
         use std::hash::{Hash, Hasher};
-        let mut files: Vec<_> = std::fs::read_dir("experiments").unwrap().map(|f| f.unwrap().path()).collect();
-        files.sort();
-        for file in files {
-            let file = file.to_str().unwrap().replace('\\', "/");
-            if file.contains("night-") {
-                continue;
-            }
+        const STORED: &str = "fingerprint.txt";
+        let mut now = String::new();
+        for file in experiment_files().into_iter().filter(|f| !f.contains("night-")) {
             let (ex, city) = load(&file).unwrap();
             for (n, condition) in ex.conditions().into_iter().enumerate() {
                 let run = ex.run(&city, &condition, 7, false).unwrap();
                 let mut hash = std::collections::hash_map::DefaultHasher::new();
                 serde_json::to_string(&run).unwrap().hash(&mut hash);
-                println!("PRINT {file} {n} {:016x}", hash.finish());
+                now += &format!("{file} {n} {:016x}\n", hash.finish());
             }
         }
+        if std::env::var_os("UPDATE_FINGERPRINT").is_some() {
+            std::fs::write(STORED, now).unwrap();
+            return;
+        }
+        let stored = std::fs::read_to_string(STORED).unwrap().replace('\r', "");
+        let differ: Vec<&str> = now.lines().filter(|l| !stored.lines().any(|s| s == *l)).collect();
+        assert!(differ.is_empty() && now.lines().count() == stored.lines().count(), "{} results differ, first: {:?}", differ.len(), differ.first());
     }
 }

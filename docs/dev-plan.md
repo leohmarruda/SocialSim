@@ -1,6 +1,6 @@
 # Development plan
 
-Status on 2026-12-29. Items are in the order proposed; the order is open to change.
+Status on 2026-12-30. Items are in the order proposed; the order is open to change.
 
 ## Done
 - Engine with declared shared values, seeded randomness and repeatable runs.
@@ -11,16 +11,30 @@ Status on 2026-12-29. Items are in the order proposed; the order is open to chan
 - Speed measured: one simulated year at 10,000 citizens takes about 67 s on one core of a
   12th-generation i5 laptop, with all modules then built (before places and institutions).
 
-## Next
+- Overnight experiments run once; a town with a scarce resource (scarcity); the
+  sustainability test built and applied; early-life deaths; gathering of wild food.
+
+## Next: small communities
+The goal set on 2026-12-30: the basic levels handle foragers, fishers, small farmers and a
+modern permaculture community. See [communities.md](communities.md).
+
 | # | Work | Done when |
 |---|---|---|
-| 1 | Run the overnight experiments | the five result folders exist |
-| 1b | Make a town where the resource can become scarce | some rules empty the lake and others do not |
-| 2 | Build the sustainability test from the spec and apply it to those results | each run is marked pass or fail, and the rules and numbers that matter are listed |
-| 3 | Screen which guessed numbers change conclusions | a short list of numbers to source |
-| 4 | Find and read sources for those numbers | their modules reach evidence grade 2 or more |
-| 5 | Reproduce a published commons model | the pattern appears without being fitted |
-| 6 | First real experiment: association rules against government quota against neither | the answer holds across eating rules and seeds |
+| 1 | Reference communities and their figures (first version done) | each has published figures to compare with |
+| 2 | Water | a town can go short of it |
+| 3 | Food spoilage and storage | a lean season can follow a full one |
+| 4 | Work by age | children and elders bring in and eat realistic amounts |
+| 5 | Game hunting, then moving camp | a band can follow its food |
+| 6 | Gardens and farming, herding later | the farming and permaculture communities run |
+| 7 | Droughts and bad years for every food source | one bad year reaches all of them |
+
+## Still open from before
+| Work | Done when |
+|---|---|
+| Screen which guessed numbers change conclusions | a short list of numbers to source |
+| Find and read sources for those numbers | their modules reach evidence grade 2 or more |
+| Reproduce a published commons model | the pattern appears without being fitted |
+| First real experiment: association rules against government quota against neither | the answer holds across eating rules and seeds |
 
 ## Later
 - **Model:** ownership, markets and outside trade; institutions with money and staff; food

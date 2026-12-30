@@ -5,7 +5,7 @@ are statements about the model.
 
 Runs: `results/scarcity/2026-12-30T141425Z` (48 conditions) and
 `results/scarcity-council/2026-12-30T142510Z` (36 conditions). Test: `src/sustain.rs`, by
-`livesocialsim judge <results folder>`, which marks every run in `sustainability.json`.
+`socialsim judge <results folder>`, which marks every run in `sustainability.json`.
 
 ## Result
 

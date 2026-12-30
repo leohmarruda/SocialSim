@@ -1,18 +1,19 @@
-# Where things stand (2026-12-29)
+# Where things stand (2026-12-30)
 
-The plan is in [dev-plan.md](dev-plan.md).
+The plan is in [dev-plan.md](dev-plan.md). The current goal: the basic module levels should
+handle small communities, as set out in [communities.md](communities.md).
 
-## Run next
-    powershell -ExecutionPolicy Bypass -File run-overnight.ps1
+## Latest results
+- [reports/overnight_2026-12-29.md](../reports/overnight_2026-12-29.md): the night
+  experiments. Out of date since early-life deaths were added; a rerun is queued.
+- [reports/sustainability_scarcity_2026-12-30.md](../reports/sustainability_scarcity_2026-12-30.md):
+  no setup of the scarcity village passes the sustainability test.
+- Gathering in the scarcity village cuts hunger under a fishing quota and spares no fish.
+  Under a quota it runs down the wild food instead: in the last 20 years that stock fell to
+  30% or less in 64 to 80% of runs. Nothing limits gathering.
+- The foraging band baseline has too many early deaths (see communities.md).
 
-Five experiments, about 97,000 runs. Each writes `results/<name>/<time>/` with a
-`report.html`; progress goes to `results/overnight.log`. Not yet run.
-
-| Experiment | Question |
-|---|---|
-| `night-screen-*` | Which guessed numbers change the outcome, under each eating rule? |
-| `night-migration` | How much arrival does the town need, and how much leaving can it stand? |
-| `night-grid` | Do quota, penalty and water conclusions hold under every eating rule? |
+To rerun the night experiments: `powershell -ExecutionPolicy Bypass -File run-overnight.ps1`.
 
 ## Known limits of the results so far
 - The eating rule drives much of the starvation. With the youngest eating first, cheating

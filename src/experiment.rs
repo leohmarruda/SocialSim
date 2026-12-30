@@ -108,6 +108,19 @@ struct Start {
     food: bool, // people can eat it
 }
 
+/// Food that industry gathers must be grown by ecology, or it runs out and never returns.
+fn gathered_food_grows(settings: &BTreeMap<String, DomainChoice>) -> Result<(), String> {
+    let Some(food) = settings.get("industry").and_then(|c| c.parameters.pointer("/gather/food")).and_then(Value::as_str) else {
+        return Ok(());
+    };
+    let grown = settings.get("ecology").is_some_and(|c| match c.level {
+        0 => c.parameters["per_day"].get(food).is_some(),
+        1 => c.parameters.get(food).is_some(),
+        _ => c.parameters.pointer("/wild/quantity").and_then(Value::as_str) == Some(food),
+    });
+    if grown { Ok(()) } else { Err(format!("industry gathers '{food}' but ecology does not grow it")) }
+}
+
 fn pointer(path: &str) -> String {
     format!("/{}", path.replace('.', "/"))
 }
@@ -236,8 +249,10 @@ impl Experiment {
         city.values.iter_mut().filter(|v| v.0 == "houses").for_each(|v| *v.1 *= k as f64);
         let mut ex = self.clone();
         ex.time.years = 1;
-        if let Some(water) = ex.domains.get_mut("ecology").and_then(|c| c.parameters.get_mut("hectares")) {
-            *water = (water.as_f64().unwrap_or(0.0) * k as f64).into();
+        for land in ["/hectares", "/wild/hectares"] {
+            if let Some(x) = ex.domains.get_mut("ecology").and_then(|c| c.parameters.pointer_mut(land)) {
+                *x = (x.as_f64().unwrap_or(0.0) * k as f64).into();
+            }
         }
         // Limits on the whole town's catch grow with it.
         for (domain, name) in [("industry", "daily_quota"), ("politics", "start_quota")] {
@@ -252,12 +267,27 @@ impl Experiment {
         ex.run(&city, &condition, ex.seed, false)
     }
 
+    /// Builds every condition without running it, so that a mistake in any of them shows
+    /// now and not hours into the experiment.
+    pub fn check_conditions(&self, city: &City) -> Result<(), String> {
+        for condition in self.conditions() {
+            let fail = |e: String| format!("condition {condition:?}: {e}");
+            let (world, mut domains, _) = self.assemble(city, &condition, false).map_err(fail)?;
+            let now = Town::default().collect(&world, &mut domains);
+            if let Some(wanted) = self.indicators.record.iter().find(|w| !now.iter().any(|i| i.0 == **w)) {
+                return Err(fail(format!("no domain reports the indicator '{wanted}'")));
+            }
+        }
+        Ok(())
+    }
+
     pub fn run(&self, city: &City, condition: &Condition, seed: u64, reverse: bool) -> Result<Run, String> {
         self.run_watched(city, condition, seed, reverse, &mut |_| {})
     }
 
-    /// The same run, showing the world to `watch` after each day. It can only look.
-    pub fn run_watched(&self, city: &City, condition: &Condition, seed: u64, reverse: bool, watch: &mut dyn FnMut(&World)) -> Result<Run, String> {
+    /// The town and its domains, set up and ready for the first day.
+    #[allow(clippy::type_complexity)]
+    fn assemble(&self, city: &City, condition: &Condition, reverse: bool) -> Result<(World, Vec<Box<dyn engine::Domain>>, Vec<String>), String> {
         if let Some(name) = self.domains.keys().find(|n| domains::FICTION.contains(&n.as_str())) {
             if !self.allow_fiction {
                 return Err(format!("domain '{name}' is invented: set \"allow_fiction\": true to use it in a special experiment"));
@@ -286,6 +316,7 @@ impl Experiment {
         let mut response = 0.0;
         let mut politics = Value::Object(Default::default());
         let settings = self.settings(condition);
+        gathered_food_grows(&settings)?;
         let mut simple: Vec<&str> = Vec::new(); // universal modules taken at level 0
         for (name, choice) in &settings {
             if choice.level == 0 && ["weather", "disasters", "politics"].contains(&name.as_str()) {
@@ -331,7 +362,13 @@ impl Experiment {
             d.init(&mut world)?;
         }
         world.check()?;
+        let names = names.iter().map(|n| n.to_string()).collect();
+        Ok((world, list, names))
+    }
 
+    /// The same run, showing the world to `watch` after each day. It can only look.
+    pub fn run_watched(&self, city: &City, condition: &Condition, seed: u64, reverse: bool, watch: &mut dyn FnMut(&World)) -> Result<Run, String> {
+        let (mut world, mut list, names) = self.assemble(city, condition, reverse)?;
         let rng = Rng(seed);
         let last = self.last_day();
         let mut run = Run { end: End { day: last, reason: "time", notes: Vec::new() }, day: Vec::new(), indicators: BTreeMap::new(), people: Vec::new(), wiring: world.wiring(), cost: Vec::new(), person_days: 0, seconds: 0.0 };

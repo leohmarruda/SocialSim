@@ -8,7 +8,6 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -41,11 +40,6 @@ fn summarise(runs: &[Run], every: u32, last: u32) -> (Vec<u32>, Vec<usize>, BTre
         }
     }
     (day, n, out)
-}
-
-fn git(args: &[&str]) -> Option<String> {
-    let out = Command::new("git").args(args).output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
 /// Seconds since 1970 as 2026-12-29T020000Z.
@@ -145,10 +139,9 @@ pub fn estimate(ex: &Experiment, city: &City) -> Result<(f64, usize, usize), Str
 pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<PathBuf, String> {
     let io = |e: std::io::Error| e.to_string();
     let now = stamp(SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_secs());
-    let code = json!({
-        "commit": git(&["rev-parse", "HEAD"]),
-        "uncommitted_changes": git(&["status", "--porcelain"]).map(|s| !s.is_empty()),
-    });
+    // What the program was built from, not what the repository holds now.
+    let commit = Some(env!("BUILT_FROM")).filter(|c| !c.is_empty());
+    let code = json!({"commit": commit, "uncommitted_changes": env!("BUILT_CHANGED") == "true"});
     let folder = new_folder(&Path::new(out).join(&ex.name), &now).map_err(io)?;
     std::fs::create_dir(folder.join("runs")).map_err(io)?;
 

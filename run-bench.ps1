@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Force results/bench | Out-Null
 $log = "results/bench/$(Get-Date -Format 'yyyy-MM-dd-HHmmss').log"
 $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name
 "$Experiment, sizes $($list -join ' '), $cpu, commit $(git rev-parse --short HEAD)" | Tee-Object -FilePath $log
-.\target\release\livesocialsim.exe bench $Experiment $list | Tee-Object -FilePath $log -Append
+.\target\release\socialsim.exe bench $Experiment $list | Tee-Object -FilePath $log -Append
 "Finished with exit code $LASTEXITCODE." | Tee-Object -FilePath $log -Append
 [void]$sleep::SetThreadExecutionState([uint32]"0x80000000")
 Write-Host "Log: $log"

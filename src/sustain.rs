@@ -5,14 +5,15 @@
 //!   least 80% of the starting one;
 //! - people renew themselves: births are at least 90% of deaths over the last 20 years;
 //! - people eat: the share of person-days hungry is below 5% in every year;
-//! - the resource lasts: in the last 20 years the fish never fall to 30% of what an unfished
-//!   lake holds, and are not falling: the mean of the last 10 years is at least 75% of the
-//!   mean of the 10 before.
+//! - the food lasts: for every food stock that regrows (fish, wild food), in the last 20
+//!   years it never falls to 30% of what the untouched lake or land holds, and is not
+//!   falling: the mean of the last 10 years is at least 75% of the mean of the 10 before.
 //!
 //! A condition is sustainable if at least 90% of its runs pass. An extinct run is judged on
 //! the years it had; it fails the first two in any case.
 //!
-//! The run must record yearly: population, births, deaths, days_hungry and fish_left.
+//! The run must record yearly: population, births, deaths, days_hungry and, for each such
+//! food stock, the stock left.
 
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -35,7 +36,8 @@ struct Series<'a> {
     births: Vec<f64>,
     deaths: Vec<f64>,
     hungry: Vec<f64>,
-    fish: Vec<f64>,
+    /// Each food stock that regrows: its yearly figures and what it holds untouched.
+    stocks: Vec<(Vec<f64>, f64)>,
 }
 
 #[derive(Serialize)]
@@ -49,7 +51,7 @@ struct Verdict {
 }
 
 /// The four conditions, in the order of NAMES.
-fn judge(s: &Series, founders: f64, unfished: f64, extinct: bool) -> [bool; 4] {
+fn judge(s: &Series, founders: f64, extinct: bool) -> [bool; 4] {
     let end = *s.day.last().unwrap_or(&0);
     // The records of the years after `from` years before the end, up to `to` years before it.
     let span = |x: &[f64], from: u64, to: u64| -> Vec<f64> {
@@ -60,11 +62,34 @@ fn judge(s: &Series, founders: f64, unfished: f64, extinct: bool) -> [bool; 4] {
     let survive = !extinct && mean(span(&s.population, 10, 0)) >= PEOPLE_KEPT * founders;
     let renew = !extinct && span(&s.births, 20, 0).iter().sum::<f64>() >= BIRTHS_PER_DEATH * span(&s.deaths, 20, 0).iter().sum::<f64>();
     let eat = s.hungry.iter().all(|&h| h < HUNGRY_MOST);
-    let recent = span(&s.fish, 20, 0);
-    let before = span(&s.fish, 20, 10);
-    let resource = recent.iter().all(|&f| f > STOCK_LEAST * unfished)
-        && (before.is_empty() || mean(span(&s.fish, 10, 0)) >= NOT_FALLING * mean(before));
+    let resource = s.stocks.iter().all(|(stock, full)| {
+        let before = span(stock, 20, 10);
+        span(stock, 20, 0).iter().all(|&x| x > STOCK_LEAST * full)
+            && (before.is_empty() || mean(span(stock, 10, 0)) >= NOT_FALLING * mean(before))
+    });
     [survive, renew, eat, resource]
+}
+
+/// Each regrowing food stock, by the run's ecology settings: the name of the series that
+/// records it and what it holds when nothing is taken. A stock with no water or land to
+/// hold it is left out.
+fn food_stocks(city: &Value, ecology: &Value) -> Vec<(String, f64)> {
+    let (level, set) = (ecology["level"].as_u64(), &ecology["parameters"]);
+    let times = |a: &Value, b: &Value| a.as_f64().zip(b.as_f64()).map_or(0.0, |(a, b)| a * b);
+    // The quantity, the series and the full stock.
+    let all: Vec<(&str, String, f64)> = match level {
+        Some(1) => set.as_object().into_iter().flatten().map(|(name, g)| (name.as_str(), format!("{name}_left"), g["capacity"].as_f64().unwrap_or(0.0))).collect(),
+        Some(2) => {
+            let wild = &set["wild"];
+            let mut all = vec![("fish", "fish_left".to_string(), times(&set["hectares"], &set["fish"]["per_hectare"]))];
+            if let Some(name) = wild["quantity"].as_str() {
+                all.push((name, "wild_left".to_string(), times(&wild["hectares"], &wild["per_hectare"])));
+            }
+            all
+        }
+        _ => Vec::new(),
+    };
+    all.into_iter().filter(|(name, _, full)| city["quantities"][*name]["food"] == true && *full > 0.0).map(|(_, series, full)| (series, full)).collect()
 }
 
 fn read(path: &Path) -> Result<Value, String> {
@@ -99,11 +124,13 @@ pub fn assess(folder: &str) -> Result<String, String> {
                 Ok(values.iter().filter_map(Value::as_f64).collect())
             };
             let day: Vec<u64> = run["day"].as_array().ok_or("a run has no days")?.iter().filter_map(Value::as_u64).collect();
-            let s = Series { day: &day, population: series("population")?, births: series("births")?, deaths: series("deaths")?, hungry: series("days_hungry")?, fish: series("fish_left")? };
-            let ecology = &run["parameters"]["ecology"]["parameters"];
-            let unfished = ecology["hectares"].as_f64().zip(ecology["fish"]["per_hectare"].as_f64()).map(|(h, p)| h * p);
-            let unfished = unfished.ok_or("the test needs ecology level 2, to know what an unfished lake holds")?;
-            let [survive, renew, eat, resource] = judge(&s, founders, unfished, run["end"]["reason"] == "extinct");
+            let stocks = food_stocks(&results["city"], &run["parameters"]["ecology"]);
+            if stocks.is_empty() {
+                return Err("the test needs ecology level 1 or 2 with a food stock that regrows".into());
+            }
+            let stocks = stocks.into_iter().map(|(name, full)| Ok((series(&name)?, full))).collect::<Result<_, String>>()?;
+            let s = Series { day: &day, population: series("population")?, births: series("births")?, deaths: series("deaths")?, hungry: series("days_hungry")?, stocks };
+            let [survive, renew, eat, resource] = judge(&s, founders, run["end"]["reason"] == "extinct");
             let run_id = run["run_id"].as_str().unwrap_or_default().to_string();
             verdicts.push(Verdict { run_id, pass: survive && renew && eat && resource, survive, renew, eat, resource });
         }
@@ -135,8 +162,8 @@ mod tests {
     #[test]
     fn each_condition_of_the_test_can_fail_on_its_own() {
         let day: Vec<u64> = (1..=30).map(|y| y * YEAR).collect();
-        let steady = || Series { day: &day, population: vec![100.0; 30], births: vec![2.0; 30], deaths: vec![2.0; 30], hungry: vec![0.01; 30], fish: vec![500.0; 30] };
-        let run = |s: Series, extinct: bool| judge(&s, 100.0, 1000.0, extinct);
+        let steady = || Series { day: &day, population: vec![100.0; 30], births: vec![2.0; 30], deaths: vec![2.0; 30], hungry: vec![0.01; 30], stocks: vec![(vec![500.0; 30], 1000.0)] };
+        let run = |s: Series, extinct: bool| judge(&s, 100.0, extinct);
         assert_eq!(run(steady(), false), [true; 4]);
         assert_eq!(run(steady(), true), [false, false, true, true]);
         assert_eq!(run(Series { population: vec![79.0; 30], ..steady() }, false), [false, true, true, true]);
@@ -144,8 +171,20 @@ mod tests {
         let mut hungry = steady();
         hungry.hungry[0] = 0.06; // any one year
         assert_eq!(run(hungry, false), [true, true, false, true]);
-        assert_eq!(run(Series { fish: vec![300.0; 30], ..steady() }, false), [true, true, true, false]);
+        assert_eq!(run(Series { stocks: vec![(vec![300.0; 30], 1000.0)], ..steady() }, false), [true, true, true, false]);
         let falling: Vec<f64> = (0..30).map(|y| if y < 20 { 900.0 } else { 600.0 }).collect();
-        assert_eq!(run(Series { fish: falling, ..steady() }, false), [true, true, true, false]);
+        assert_eq!(run(Series { stocks: vec![(falling, 1000.0)], ..steady() }, false), [true, true, true, false]);
+        // One stock holding does not make up for another that is gone.
+        let two = vec![(vec![500.0; 30], 1000.0), (vec![10.0; 30], 1000.0)];
+        assert_eq!(run(Series { stocks: two, ..steady() }, false), [true, true, true, false]);
+    }
+
+    #[test]
+    fn every_regrowing_food_is_found_and_nothing_else() {
+        let city = json!({"quantities": {"fish": {"food": true}, "wild_food": {"food": true}, "wood": {}}});
+        let level2 = json!({"level": 2, "parameters": {"hectares": 10, "fish": {"per_hectare": 100}, "wild": {"quantity": "wild_food", "hectares": 5, "per_hectare": 6}}});
+        assert_eq!(food_stocks(&city, &level2), [("fish_left".to_string(), 1000.0), ("wild_left".to_string(), 30.0)]);
+        let level1 = json!({"level": 1, "parameters": {"wild_food": {"capacity": 50}, "wood": {"capacity": 9}}});
+        assert_eq!(food_stocks(&city, &level1), [("wild_food_left".to_string(), 50.0)]);
     }
 }
