@@ -1,6 +1,7 @@
-//! The domains of one town, made from an experiment's choices. Weather, disasters, politics
-//! and water are in every town, whether or not the experiment names them.
+//! The domains of one town, made from an experiment's choices. Weather, disasters, politics,
+//! water and burial of the dead are in every town, whether or not the experiment names them.
 
+use super::burial::Burial;
 use super::disasters::Disasters;
 use super::politics::Politics;
 use super::water::Water;
@@ -42,11 +43,12 @@ pub fn assemble(settings: &BTreeMap<String, DomainChoice>, climate: Climate, ign
     let mut politics = Value::Object(Default::default());
     gathered_food_grows(settings)?;
     let mut water = Value::Object(Default::default());
+    let mut burial = Value::Object(Default::default());
     let mut simple: Vec<&str> = Vec::new(); // universal modules taken at level 0
     for (name, choice) in settings {
         let universal = ["weather", "disasters", "politics"].contains(&name.as_str());
-        if name == "water" && choice.level != 1 {
-            return Err(format!("domain 'water' has no level {}", choice.level));
+        if ["water", "burial"].contains(&name.as_str()) && choice.level != 1 {
+            return Err(format!("domain '{name}' has no level {}", choice.level));
         }
         if universal && choice.level > 1 {
             return Err(format!("domain '{name}' has no level {}", choice.level));
@@ -60,6 +62,8 @@ pub fn assemble(settings: &BTreeMap<String, DomainChoice>, climate: Climate, ign
             response = choice.parameters["response_effect"].as_f64().unwrap_or(0.0);
         } else if name == "water" {
             water = choice.parameters.clone();
+        } else if name == "burial" {
+            burial = choice.parameters.clone();
         } else if name == "politics" {
             politics = choice.parameters.clone();
         } else if name == "weather" {
@@ -90,5 +94,8 @@ pub fn assemble(settings: &BTreeMap<String, DomainChoice>, climate: Climate, ign
     let water = serde_json::from_value(water).map_err(|e| format!("water: {e}"))?;
     list.push(Box::new(Water::new(water)));
     names.push("water");
+    let burial = serde_json::from_value(burial).map_err(|e| format!("burial: {e}"))?;
+    list.push(Box::new(Burial::new(burial)));
+    names.push("burial");
     Ok((list, names.iter().map(|n| n.to_string()).collect()))
 }

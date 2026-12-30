@@ -59,7 +59,7 @@ $('facts').textContent = `Seed ${D.seed}. ${Object.entries(D.variables).map(([k,
   `Recorded: ${when(first)} to ${when(end - 1)}. The run ended in year ${(D.end.day / 365).toFixed(1)} (${[D.end.reason, ...D.end.notes].join(', ')}).`;
 
 // Deaths, grouped by cause and age.
-const dead = people.filter(p => p.died != null && p.died >= first && p.died < end);
+const dead = people.filter(p => !p.ancestor && p.died != null && p.died >= first && p.died < end);
 (() => {
   const groups = [['under 5', 0, 5], ['5 to 15', 5, 15], ['16 to 59', 15, 60], ['60 and over', 60, 1e9]];
   const causes = [...new Set(dead.map(p => p.cause || 'not recorded'))].sort();
@@ -78,7 +78,7 @@ const note = (d, who, parts) => { if (d >= first && d < end) { if (!events.has(d
 people.forEach(p => {
   if (p.born >= 0 && p.parents) note(p.born - 1, [p.id, ...p.parents], () => [link(p.id), ' born to ', link(p.parents[0]), ' and ', link(p.parents[1])]);
   if (p.born >= 0 && !p.parents) note(p.born - 1, [p.id], () => [link(p.id), ' arrived, aged ', age(p, p.born).toFixed(0)]);
-  if (p.died != null) note(p.died, [p.id], () => [link(p.id), ` died aged ${age(p, p.died).toFixed(1)}: ${p.cause || 'cause not recorded'}`]);
+  if (p.died != null && !p.ancestor) note(p.died, [p.id], () => [link(p.id), ` died aged ${age(p, p.died).toFixed(1)}: ${p.cause || 'cause not recorded'}`]);
   if (p.left != null) note(p.left, [p.id], () => [link(p.id), ' left town']);
 });
 days.forEach((day, k) => day.met.forEach(([a, b, , act]) => {

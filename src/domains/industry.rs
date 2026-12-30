@@ -10,8 +10,13 @@
 //! is game, unless gathering would bring more. A hunt may bring nothing back, or a lot.
 //!
 //! Optionally ("by_age") how much a day's work brings depends on age, so that children and
-//! elders bring in less. Water carried (see water.rs) takes time from the day, and nobody
+//! elders bring in less. Water carried (water.rs) and burying and mourning (burial.rs) take
+//! time from the day, and nobody
 //! works on a day the camp moves (see ecology).
+//!
+//! Shelter comes after food, so a hungry town would let its houses fall. With "mend_share"
+//! that share of the workers, on any day wood or clearing is wanted, sees to the houses
+//! whatever the larder holds. Debris is cleared before wood is cut.
 //!
 //! Future ideas:
 //! - trades with their own skills and tools, chosen by pay and taste;
@@ -24,6 +29,7 @@ use serde::Deserialize;
 const LUCK_STREAM: u64 = 1;
 const HUNTER_STREAM: u64 = 302;
 const HUNT_STREAM: u64 = 303;
+const MEND_STREAM: u64 = 304;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -58,6 +64,9 @@ pub struct Settings {
     /// is in proportion, and there is none before the first. Empty: "adult_age" and up work fully.
     #[serde(default)]
     by_age: Vec<(f64, f64)>,
+    /// Share of workers who see to the houses even when food is short.
+    #[serde(default)]
+    mend_share: f64,
     /// The food the town goes after.
     #[serde(default = "fish")]
     food_source: String,
@@ -115,8 +124,11 @@ pub struct Industry {
     game: Id,
     game_availability: Id, // set by ecology
     fetching: Id,          // set by water
+    death_duty: Id,        // set by burial
     moving_camp: Id,       // set by ecology
     hunted: f64,
+    rubble: Id,   // set by housing
+    clearing: Id, // published: person-days of clearing done today
     gathered: f64,
     caught: f64,
     days: u64,
@@ -124,7 +136,7 @@ pub struct Industry {
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, productivity: 0, spirit_yield: 0, travel: [0; 2], assoc_quota: 0, holdback: 0, wild: 0, wild_availability: 0, game: 0, game_availability: 0, fetching: 0, moving_camp: 0, hunted: 0.0, gathered: 0.0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, productivity: 0, spirit_yield: 0, travel: [0; 2], assoc_quota: 0, holdback: 0, wild: 0, wild_availability: 0, game: 0, game_availability: 0, fetching: 0, death_duty: 0, moving_camp: 0, hunted: 0.0, rubble: 0, clearing: 0, gathered: 0.0, caught: 0.0, days: 0 }
     }
 }
 
@@ -161,7 +173,10 @@ impl Domain for Industry {
             self.game_availability = world.reads("game_availability");
         }
         self.fetching = world.reads("fetching");
+        self.death_duty = world.reads("death_duty");
         self.moving_camp = world.reads("moving_camp");
+        self.rubble = world.reads("rubble");
+        self.clearing = world.writes("clearing");
         Ok(())
     }
 
@@ -179,15 +194,19 @@ impl Domain for Industry {
         let limit = [decided.or(self.set.daily_quota), ours].into_iter().flatten().reduce(f64::min);
         let share = limit.map_or(f64::INFINITY, |q| q / allowed.max(1) as f64);
         out.set_city(self.share, if share.is_finite() { share } else { 0.0 });
+        let mut cleared = 0.0;
         if world.city(self.moving_camp) > 0.0 {
+            out.set_city(self.clearing, cleared);
             return;
         }
+        let rubble = world.city(self.rubble);
+        let shelter_wanted = world.city(self.wood_wanted) > 0.0 || rubble > 0.0;
         for i in adults {
             if world.of(self.sick, i) > 0.0 || world.known(self.activity, i).is_some_and(|a| a != 1.0) {
                 continue;
             }
             let grown = if by_age.is_empty() { 1.0 } else { at_age(by_age, world.age(i)) };
-            let free = 1.0 - world.of(self.fetching, i);
+            let free = (1.0 - world.of(self.fetching, i)) * (1.0 - world.of(self.death_duty, i));
             let work = brought(world, self.skill, self.tool_yield, i) * world.known(self.productivity, 0).unwrap_or(1.0) * grown * free;
             let stored = match self.set.decide_by {
                 DecideBy::Town => world.city(self.food_days),
@@ -209,7 +228,18 @@ impl Domain for Industry {
                 let game = world.city(self.game_availability);
                 hungry && rng.draw(HUNTER_STREAM, i, 0) < h.share && game > 0.0 && h.per_day * game * able() * work * (1.0 - world.of(self.travel[1], i)) >= gathering
             });
-            if let Some(h) = hunt {
+            let mending = shelter_wanted && rng.draw(MEND_STREAM, i, world.day) < self.set.mend_share;
+            let mut shelter = |out: &mut Intents| {
+                let able = work * (1.0 - world.of(self.travel[1], i));
+                if rubble > 0.0 {
+                    cleared += able;
+                } else if world.city(self.wood_wanted) > 0.0 {
+                    out.claim(self.wood, i, self.set.wood_per_day * able);
+                }
+            };
+            if mending {
+                shelter(out);
+            } else if let Some(h) = hunt {
                 if rng.draw(HUNT_STREAM, i, world.day) < h.success {
                     let brought = h.per_day / h.success * world.city(self.game_availability) * able() * work;
                     out.claim(self.game, i, brought * (1.0 - world.of(self.travel[1], i)));
@@ -229,10 +259,11 @@ impl Domain for Industry {
                 }
             } else if hungry && gathering > 0.0 {
                 out.claim(self.wild, i, gathering);
-            } else if world.city(self.wood_wanted) > 0.0 {
-                out.claim(self.wood, i, self.set.wood_per_day * work * (1.0 - world.of(self.travel[1], i)));
+            } else if shelter_wanted {
+                shelter(out);
             }
         }
+        out.set_city(self.clearing, cleared);
     }
 
     fn apply(&mut self, world: &World) {

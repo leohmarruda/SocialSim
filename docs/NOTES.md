@@ -12,8 +12,15 @@ handle small communities, as set out in [communities.md](communities.md).
   Under a quota it runs down the wild food instead: in the last 20 years that stock fell to
   30% or less in 64 to 80% of runs. Nothing limits gathering.
 - Water is now a basic need in every city. It is plentiful unless an experiment limits it.
-- The foraging band, with hunting, camps, spoilage, work by age and limited water, loses 33%
-  of children before 5 (target about 35%) but shrinks and is often hungry (communities.md).
+- Every town buries its dead and close family mourn. It costs nothing unless an experiment
+  sets the work it takes.
+- The foraging band now mends its houses and renews itself, but is hungry on 62% of days and
+  steals far too much (about 5 thefts a person a year). A work-by-age curve taken from a
+  source did not change that (communities.md). Next: find which food stock runs out.
+- Demography level 1 is now couples of two. Several partners, casual bonds and conception per
+  act are level 2, which every earlier experiment uses, so their results did not change.
+- Teenagers now date from 14 unless an experiment turns it off, so results with teenagers
+  differ from those in the reports.
 
 To rerun the night experiments: `powershell -ExecutionPolicy Bypass -File run-overnight.ps1`.
 
@@ -48,13 +55,22 @@ does, what it leaves out and future ideas.
   level 1 industry. Tax and rent act through the economy domain.
 - Gathering is off unless asked for: `industry.gather` plus `ecology.wild` (level 2), with a
   city that has the food (`cities/village-wild.json`, `experiments/scarcity-gathering.json`).
-  Only adults gather. The land's yield and regrowth are guesses.
+  Adults gather, or with `industry.by_age` anyone old enough to bring something in. The
+  land's yield and regrowth are guesses.
+- Also off unless asked for: game and hunting, camps, food spoilage, a limited water source,
+  burial and mourning costs, debris (`housing.clear_days`), mending while hungry
+  (`industry.mend_share`), founder families, the age gap, miscarriage and death in childbirth
+  (`demography`), and household sharing and theft (`food` level 2).
+- `demography` level 1 is couples of two; level 2 adds several partners, casual bonds and
+  conception per act. The more detailed `food` module applies spoilage too; level 1 of
+  `industry` applies age, water, burial and mending, level 0 does not.
 - Level 0 is either a single input or leaving the module out; weather's is a fixed mild day.
 
 ## Behaviour worth knowing
 - Effects of personality and motivation on others are 0 unless set.
 - Sex is an interaction between adults in a couple. Where it is on, pregnancy needs it.
-- Adolescents may date, never sexually. Sexual violence is between adults.
+- Adolescents date from 14 by default, never sexually, and a pair still together when both
+  are adults stays a couple. Sexual violence is between adults.
 - Relatives bond only rarely (`DESPITE_KINSHIP` in `src/domains/shared/kinship.rs`).
 - Every run file holds the family tree under `people`.
 - Trust lives in relationships only.

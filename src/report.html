@@ -263,7 +263,7 @@ function showRun(run) {
   const head = el('div', null, 'card');
   head.append(el('h3', `${run.run_id}, seed ${run.seed}${set ? ': ' + set : ''}`));
   head.append(el('p', `Ended in year ${years(run.end.day)}: ${run.end.reason}${run.end.notes.length ? ' (' + run.end.notes.join(', ') + ')' : ''}.`));
-  const born = run.people.filter(p => p.parents && p.born >= 0), dead = run.people.filter(p => p.died != null);
+  const born = run.people.filter(p => p.parents && p.born >= 0), dead = run.people.filter(p => p.died != null && !p.ancestor);
   head.append(el('p', `${born.length} born here, ${dead.length} died (${born.filter(p => p.died != null && p.died - p.born < 5 * 365).length} of those born here before age five), ${run.people.filter(p => p.left != null).length} left.`));
   const grid = el('div', null, 'charts'); grid.style.margin = '12px 0';
   Object.entries(run.indicators).forEach(([n, v]) => grid.append(runChart(n, run.day, v)));

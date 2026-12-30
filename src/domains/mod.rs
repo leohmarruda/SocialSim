@@ -14,6 +14,7 @@ mod habits;
 mod knowledge_and_skills;
 mod technology;
 mod beliefs;
+mod burial;
 mod geography;
 mod history;
 mod supernatural;
@@ -27,7 +28,7 @@ mod customs;
 mod culture_and_arts;
 mod buildings;
 mod shared;
-mod demography;
+pub mod demography;
 pub mod disasters;
 pub mod ecology;
 mod food;
@@ -102,6 +103,7 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
     }
     if level != 1 {
         return match (name, level) {
+            ("demography", 2) => Ok(Box::new(demography::Demography::level2(read(name, settings)?))),
             ("geography", 2) => Ok(Box::new(geography::level2::Level2::new(read(name, settings)?))),
             ("values", 2) => Ok(Box::new(values::level2::Level2::new(read(name, settings)?))),
             ("economy", 2) => Ok(Box::new(economy::Economy::market(read(name, settings)?))),
@@ -115,7 +117,7 @@ pub fn build(name: &str, level: u8, settings: &Value) -> Result<Box<dyn Domain>,
         };
     }
     Ok(match name {
-        "demography" => Box::new(demography::Demography::new(read(name, settings)?)),
+        "demography" => Box::new(demography::Demography::new(read(name, settings)?)?),
         "ecology" => Box::new(ecology::Ecology::new(read(name, settings)?)),
         "food" => Box::new(food::Food::new(read(name, settings)?)),
         "housing" => Box::new(housing::Housing::new(read(name, settings)?)),

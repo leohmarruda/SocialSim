@@ -53,13 +53,26 @@
       }
     },
     "food": {
-      "level": 1,
+      "level": 2,
       "parameters": {
         "sharing": "equal",
         "adult_age": 16,
         "adult_meal": 1,
         "child_meal": 0.6,
-        "spoils_per_day": 0.05
+        "spoils_per_day": 0.05,
+        "give_above_days": 3,
+        "shared_share": 0.5,
+        "steal_chance": 0.1,
+        "noticed_chance": 0.5
+      }
+    },
+    "household": {
+      "level": 1,
+      "parameters": {
+        "adult_age": 16,
+        "founding_money": 0,
+        "talk_per_day": 0.5,
+        "talk_good": 0.8
       }
     },
     "housing": {
@@ -68,16 +81,21 @@
         "room": 5,
         "build_wood": 20,
         "upkeep": 0.01,
-        "decay": 0.002
+        "decay": 0.002,
+        "clear_days": 5
       }
     },
     "demography": {
-      "level": 1,
+      "level": 2,
       "parameters": {
         "adult_age": 18,
         "last_fertile_age": 42,
         "conceive_per_day": 0.004,
-        "pregnancy_days": 270
+        "pregnancy_days": 270,
+        "founder_families": true,
+        "max_age_gap": 15,
+        "miscarriage_share": 0.15,
+        "maternal_death_per_birth": 0.01
       }
     },
     "industry": {
@@ -100,7 +118,8 @@
           "success": 0.3,
           "share": 0.4
         },
-        "by_age": [[5, 0], [15, 0.3], [25, 1], [45, 1], [62, 0.2]]
+        "by_age": [[5, 0.01], [10, 0.09], [15, 0.26], [20, 0.72], [25, 0.87], [35, 0.93], [45, 1.0], [55, 0.79], [65, 0.4], [75, 0.2]],
+        "mend_share": 0.15
       }
     },
     "water": {
@@ -111,6 +130,14 @@
         "season_strength": 0.6,
         "year_noise": 0.3,
         "fetch_time": 0.05
+      }
+    },
+    "burial": {
+      "level": 1,
+      "parameters": {
+        "dig_days": 3,
+        "mourning_days": 30,
+        "work_lost": 0.3
       }
     },
     "migration": {
@@ -147,7 +174,20 @@
       "game_left",
       "camp_moves",
       "days_thirsty",
-      "deaths_thirst"
+      "deaths_thirst",
+      "burials",
+      "unburied",
+      "mourning_share",
+      "deaths_unburied",
+      "deaths_childbirth",
+      "miscarriages",
+      "houses",
+      "rubble",
+      "food_given",
+      "food_shared",
+      "food_stolen",
+      "thefts",
+      "dating_share"
     ]
   },
   "replications": 100,

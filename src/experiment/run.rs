@@ -74,6 +74,10 @@ impl Experiment {
             let id = world.value_named(name)?;
             start.set_city(id, to);
         }
+        let families = self.settings(condition).get("demography").is_some_and(|c| c.parameters["founder_families"] == true);
+        if families {
+            domains::demography::found_families(&mut world, &mut start);
+        }
         engine::settle_start(&mut world, start);
 
         let (mut list, mut names) = domains::assemble(&self.settings(condition), city.climate, self.ignore_events_below)?;

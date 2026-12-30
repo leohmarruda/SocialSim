@@ -49,7 +49,7 @@
       }
     },
     "demography": {
-      "level": 1,
+      "level": 2,
       "parameters": {
         "adult_age": 18,
         "last_fertile_age": 42,

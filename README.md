@@ -16,7 +16,7 @@ cargo run --release -- experiments/minimal-city.json   # run one or more experim
 cargo run --release -- report <results folder>         # rebuild that folder's report
 cargo run --release -- bench experiments/whole.json    # time each module
 cargo run --release -- tree <run file>                 # print a run's family tree
-cargo test --release                                   # takes a few minutes
+cargo test --release                                   # takes 5 to 15 minutes
 cargo test --release fingerprint -- --ignored          # are all results as stored?
 ```
 
@@ -51,6 +51,16 @@ the model from 100 to 10,000 citizens. Both keep the machine awake.
   summary and code version, and one file per run. They are not kept in git.
 
 Runs with the same seed give the same results, whatever order the modules run in.
+
+## What every town has
+Weather, disasters, politics, water and the burial of the dead are in every town, whether or
+not an experiment names them. Water never runs out, and burying costs nothing, unless an
+experiment says otherwise.
+
+The foraging band (`experiments/foraging-band.json`) is the fullest small community: it
+drinks, gathers, hunts, fishes, moves camp, keeps food by household, shares and steals it,
+mends houses, clears debris and buries its dead. It is not yet a sound model of a real band:
+it is hungry on most days (see [docs/communities.md](docs/communities.md)).
 
 ## Spatial model
 Off by default. With `geography` at level 2, houses and public buildings have tiles, walking

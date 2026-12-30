@@ -362,3 +362,136 @@ fn each_part_of_the_band_s_life_has_an_effect() {
     });
     assert_ne!(staying[1], gathered);
 }
+
+/// Every town buries and mourns its dead; where that takes work, less else gets done.
+#[test]
+fn the_dead_are_buried_and_mourned() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let run = |burial: serde_json::Value| {
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["time"]["years"] = 5.into();
+        changed["domains"]["burial"]["parameters"] = burial;
+        let record = ["burials", "deaths", "unburied", "mourning_share", "gathered_per_day", "deaths_unburied"];
+        changed["indicators"]["record"] = serde_json::json!(record);
+        let changed: Experiment = serde_json::from_value(changed).unwrap();
+        let condition = changed.conditions()[0].clone();
+        let series = changed.run(&city, &condition, 1, false).unwrap().indicators;
+        record.map(|name| series[name].iter().sum::<f64>())
+    };
+    let [burials, deaths, waiting, mourning, gathered, _] = run(serde_json::json!({}));
+    // Only those who died on the last day can still be waiting.
+    assert!(burials > 0.0 && deaths - burials <= 2.0 && waiting == 0.0, "{burials} of {deaths}, {waiting} waiting");
+    assert!(mourning > 0.0);
+    let grieving = run(serde_json::json!({"work_lost": 1.0, "mourning_days": 200}));
+    assert!(grieving[4] < gathered, "{grieving:?} {gathered}");
+    // Graves that take for ever: the bodies pile up and make people ill.
+    let neglected = run(serde_json::json!({"dig_days": 1e9}));
+    assert!(neglected[0] == 0.0 && neglected[2] > 0.0 && neglected[5] > 0.0, "{neglected:?}");
+}
+
+/// With founder families the band starts with couples, children of living parents, siblings
+/// and cousins, and nobody who died before the run is counted as a death in it.
+#[test]
+fn founders_can_start_as_families() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let mut short = serde_json::to_value(&ex).unwrap();
+    short["time"]["years"] = 1.into();
+    let record = ["burials", "deaths"];
+    short["indicators"]["record"] = serde_json::json!(record);
+    let short: Experiment = serde_json::from_value(short).unwrap();
+    let run = short.run(&city, &short.conditions()[0].clone(), 1, false).unwrap();
+    let people = &run.people;
+    let founders: Vec<_> = people.iter().take(30).collect();
+    assert!(founders.iter().all(|p| p.parents.is_some() && !p.ancestor));
+    let living_parents = founders.iter().filter(|p| p.parents.is_some_and(|(m, _)| !people[m].ancestor)).count();
+    let pairs = |test: &dyn Fn((usize, usize), (usize, usize)) -> bool| {
+        founders.iter().flat_map(|a| founders.iter().map(move |b| (a, b))).filter(|(a, b)| a.id < b.id && test(a.parents.unwrap(), b.parents.unwrap())).count()
+    };
+    let grand = |(m, f): (usize, usize)| [people[m].parents, people[f].parents].into_iter().flatten().collect::<Vec<_>>();
+    let siblings = pairs(&|a, b| a == b);
+    let cousins = pairs(&|a, b| a != b && grand(a).iter().any(|g| grand(b).contains(g)));
+    assert!(living_parents >= 8 && siblings >= 8 && cousins >= 8, "{living_parents} {siblings} {cousins}");
+    let total = |name: &str| run.indicators[name].iter().sum::<f64>();
+    assert!(total("burials") <= total("deaths"));
+}
+
+/// Miscarriage, death in childbirth and the age gap between couples each do what they say.
+#[test]
+fn pregnancy_and_pairing_follow_their_settings() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let run = |setting: &str, to: f64| {
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["time"]["years"] = 5.into();
+        // Strangers, so that every couple forms under these settings.
+        changed["domains"]["demography"]["parameters"]["founder_families"] = false.into();
+        changed["domains"]["demography"]["parameters"][setting] = to.into();
+        let record = ["births", "miscarriages", "deaths_childbirth", "deaths"];
+        changed["indicators"]["record"] = serde_json::json!(record);
+        let changed: Experiment = serde_json::from_value(changed).unwrap();
+        let condition = changed.conditions()[0].clone();
+        let series = changed.run(&city, &condition, 1, false).unwrap().indicators;
+        record.map(|name| series[name].iter().sum::<f64>())
+    };
+    let [births, lost, _, _] = run("miscarriage_share", 0.0);
+    assert!(births > 0.0 && lost == 0.0);
+    let [births, lost, _, _] = run("miscarriage_share", 1.0);
+    assert!(births == 0.0 && lost > 0.0, "{births} {lost}");
+    let [births, _, mothers, deaths] = run("maternal_death_per_birth", 1.0);
+    assert!(births > 0.0 && mothers == births && deaths >= mothers, "{births} {mothers} {deaths}");
+    // Hardly anyone is the same age to within a day, so hardly any couple can form.
+    assert!(run("max_age_gap", 0.001)[0] < run("max_age_gap", 0.0)[0]);
+}
+
+/// A hungry town mends its houses only if some are set to it; debris bars new houses until
+/// cleared; households share, and steal when short; teenagers date and stay together.
+#[test]
+fn shelter_debris_sharing_and_theft_work() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let run = |domain: &str, setting: &str, to: f64| {
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["time"]["years"] = 8.into();
+        changed["domains"][domain]["parameters"][setting] = to.into();
+        let record = ["houses", "rubble", "food_shared", "thefts", "dating_share"];
+        changed["indicators"]["record"] = serde_json::json!(record);
+        let changed: Experiment = serde_json::from_value(changed).unwrap();
+        let condition = changed.conditions()[0].clone();
+        let series = changed.run(&city, &condition, 1, false).unwrap().indicators;
+        record.map(|name| series[name].iter().sum::<f64>())
+    };
+    assert!(run("industry", "mend_share", 0.3)[0] > run("industry", "mend_share", 0.0)[0]);
+    // Debris that takes for ever to clear piles up and holds back building.
+    let (quick, slow) = (run("housing", "clear_days", 0.0), run("housing", "clear_days", 1e9));
+    assert!(quick[1] == 0.0 && slow[1] > 0.0 && slow[0] < quick[0], "{quick:?} {slow:?}");
+    let alone = run("food", "shared_share", 0.0);
+    assert!(alone[2] == 0.0 && run("food", "shared_share", 0.5)[2] > 0.0);
+    assert_eq!(run("food", "steal_chance", 0.0)[3], 0.0);
+    assert!(run("food", "steal_chance", 1.0)[3] > 0.0);
+    // Dating is on from 14 without being asked for, and 0 turns it off.
+    assert_eq!(run("demography", "dating_from_age", 0.0)[4], 0.0);
+    assert!(run("demography", "dating_from_age", 14.0)[4] > 0.0);
+}
+
+/// Demography level 1 keeps to couples of two; several partners come with level 2.
+#[test]
+fn several_partners_need_demography_level_2() {
+    let (ex, city) = load("experiments/whole.json").unwrap();
+    let run = |level: u8, share: Option<f64>| {
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["time"]["years"] = 3.into();
+        changed["variables"] = serde_json::json!([]);
+        changed["indicators"]["record"] = serde_json::json!(["several_partners_share"]);
+        changed["domains"]["demography"]["level"] = level.into();
+        let parameters = changed["domains"]["demography"]["parameters"].as_object_mut().unwrap();
+        parameters.remove("non_monogamous_share");
+        parameters.remove("conceive_per_act");
+        if let Some(x) = share {
+            parameters.insert("non_monogamous_share".into(), x.into());
+        }
+        let changed: Experiment = serde_json::from_value(changed).unwrap();
+        let condition = changed.conditions()[0].clone();
+        changed.run(&city, &condition, 1, false).map(|r| r.indicators["several_partners_share"].iter().sum::<f64>())
+    };
+    assert_eq!(run(1, None).unwrap(), 0.0);
+    assert!(run(2, Some(0.8)).unwrap() > 0.0);
+    assert!(run(1, Some(0.8)).err().unwrap().contains("level 2"));
+}

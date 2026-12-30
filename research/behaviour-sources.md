@@ -42,5 +42,25 @@ Searched 2026-12-29. **Nothing here has been read in full.** Every figure comes 
 - **For the model:** 1.5 meals a gatherer-day is our order of magnitude, against 3.2 for fishing. Treating a woman's Hadza total as mostly gathered food is our assumption.
 - **No figure found** for how much wild food land yields per hectare or how fast it regrows: `hectares`, `per_hectare`, `rate`, `seed_share` and `full_below` are guesses. Two searches, not exhaustive.
 
+## Food brought in and eaten by age (foragers)
+Read on 2026-12-30: [Kaplan, Hill, Lancaster and Hurtado 2000](https://www.unm.edu/~hkaplan/KaplanHillLancasterHurtado_2000_LHEvolution.pdf),
+pages 156-163 (PDF read directly). Figure 3 averages the Ache, Hiwi and Hadza; values below
+are **read off its curves**, so approximate. kcal a day, women / men.
+
+| Age | 5 | 10 | 15 | 20 | 25 | 35 | 45 | 55 | 65 | 75 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Brought in | 50 / 50 | 400 / 200 | 1000 / 1300 | 1500 / 5000 | 1800 / 6000 | 1850 / 6600 | 2700 / 6400 | 2900 / 4300 | 2700 / 900 | 900 / 700 |
+| Eaten | 1700 / 1800 | 2000 / 2200 | 2700 / 2800 | 2600 / 3000 | 2600 / 3200 | 2600 / 3200 | 2600 / 3200 | 2600 / 3100 | 2200 / 2500 | 1700 / 1900 |
+
+- Table 2: adult production in ten societies ranges from about 2,400 to 8,100 kcal for men and
+  900 to 4,400 for women (one society has no figure for women).
+- Consumption in Figure 3 is not measured by person: it is total production shared out by body
+  weight, so it cannot show hunger. The authors call the Hadza total probably too high.
+- **Used:** the foraging band's work-by-age curve is the mean of the two sexes brought in, as
+  a share of its peak at 45 (about 4,500 kcal, or 1.6 adult days of food at 2,900 kcal). That
+  agrees with the model's 1.5 meals gathered a day, which was left as it was.
+- **Not used:** eating by age. The model still gives children 0.6 of a meal and adults 1.
+- **Not found:** spoilage of stored food, and any figure for theft.
+
 ## Not yet searched
 Fish life history (birth and death rates by species), birth and death rates in small pre-industrial communities, hunter-gatherer food sharing.

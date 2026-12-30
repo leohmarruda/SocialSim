@@ -16,6 +16,9 @@ pub struct Member {
     pub left: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cause: Option<&'static str>,
+    /// Died before the run.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ancestor: bool,
 }
 
 /// One day as it stood, for inspecting a run. The engine only names what was declared.
@@ -39,7 +42,7 @@ impl World {
     pub fn register(&self) -> Vec<Member> {
         let member = |(id, p): (usize, &Person)| {
             let day = |moved: bool| p.gone.filter(|g| g.1 == moved).map(|g| g.0);
-            Member { id, sex: p.sex, parents: p.parents, born: p.born, died: day(false), left: day(true), cause: p.cause }
+            Member { id, sex: p.sex, parents: p.parents, born: p.born, died: day(false), left: day(true), cause: p.cause, ancestor: p.ancestor }
         };
         self.people.iter().enumerate().map(member).collect()
     }

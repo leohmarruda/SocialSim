@@ -68,6 +68,9 @@ Vegetables weigh much and feed little, so the yield in tonnes must not be read a
 | Storage and spoilage | partly | partly | partly | partly |
 | Work by age | yes | yes | yes | yes |
 | Moving camp | yes | – | – | – |
+| Burial and mourning | yes | yes | yes | yes |
+| Own stores, sharing, theft | yes | yes | yes | yes |
+| Debris of lost houses | yes | yes | yes | yes |
 | Trade and outside supply | – | partly | partly | partly |
 
 "Yes" means the module can do it; only the foraging band has these switched on.
@@ -86,16 +89,105 @@ each run's estimate.
 | Only food spoiling 5% a day | 39% | 1 | 4% |
 | Only a limited water source | 58% | 28 | 15% |
 | All of these | 33% | 2 | 23% |
+| All of these, with burial and mourning at a cost | 36% | 6 | 23% |
+| The same, with founders starting as families | 36% | 3 | 23% |
+| The same, with age gap, miscarriage and death in childbirth | 35% | 6 | 22% |
+
+**The rows above do not show a working band.** Checked on 2026-12-30: with everything on there
+are only about 4 births per band in 50 years. People cut wood only once they hold
+`food_days_wanted` (10) days of food, which spoiling food rarely allows. The houses fall apart,
+nobody without shelter conceives, and lack of shelter is the commonest cause of death. The
+share dying before 5 therefore rests on very few children. Whether other rows share the fault
+was not checked.
+
+| Days of food wanted before building | Births in 50 years | Band at the end | Dying before 5 | Bands that died out | Person-days hungry |
+|---|---|---|---|---|---|
+| 10 (the setting now) | 4 | 12 | 35% | 6 | 22% |
+| 5 | 12 | 17 | 35% | 3 | 27% |
+| 3 | 23 | 25 | 34% | 2 | 37% |
+| 2 | 33 | 30 | 34% | 1 | 49% |
 
 - The child deaths come mostly from hunger. Removing the extra early-life risk lowers them
   only to 50%, and more bands die out (44), since more mouths share the same food.
-- With all on, the death rate of young children is near the target, but the band shrinks from
-  30 to about 13 on average and is hungry far too often. **This is not yet a sound band.**
+- Burial takes 3 days of work a body and mourners lose 30% of their work for 30 days (both
+  guesses). Only close family and partners mourn (not cousins): a small band would
+  mourn together.
+- Founders start as couples, siblings, cousins, parents and children. This shape is assumed.
+- With all on, the death rate of young children looks near the target, but see below: the band
+  has almost no children. **This is not yet a sound band.**
 - With children eating first, adults starve and 55 of 100 bands die out (71% of children).
 - Food spoiling lowers hunger here, probably because it holds numbers down before the land is
   overused. This has not been checked.
 
 The first version of this file recorded 53% for the first setup, computed differently.
+
+## Foraging band with mending, households and debris, 2026-12-30
+A share of workers (15%) now mends houses even when food is short, which ends the collapse of
+births. Households keep their own food, share half of what they bring in, give away what is
+beyond 3 days, and steal when short. Debris takes 5 days to clear. All these figures are
+guesses. 100 runs of 50 years.
+
+| Setup | Dying before 5 | Bands that died out | Person-days hungry | Band at the end | Births | Thefts |
+|---|---|---|---|---|---|---|
+| As set | 41% | 1 | 61% | 35 | 77 | 8,300 |
+| No mending | 35% | 0 | 15% | 12 | 3 | 2,700 |
+| No debris | 41% | 0 | 60% | 35 | 73 | 8,100 |
+| No sharing or giving | 39% | 0 | 58% | 41 | 86 | 10,700 |
+| No theft | 44% | 0 | 57% | 29 | 66 | 0 |
+| Each household decides by its own store | 42% | 0 | 60% | 33 | 73 | 7,900 |
+
+- The band now lasts and renews itself, but it is hungry on most days. **Still not sound.**
+- About 170 thefts a year is implausible. The chance of stealing is a guess and too high, or
+  hunger is, or both.
+- Why the band is larger without sharing has not been looked into.
+
+## When the foraging band counts as good [proposed]
+Over 100 runs of 50 years, with every food source and need switched on:
+
+| Measure | Required | From |
+|---|---|---|
+| The four sustainability conditions | 90% of runs pass | [spec.md](spec.md); hunger below 5% in any year |
+| Dying before age 5 | 30 to 40% | [GK], about 35% |
+| Thefts | under 0.1 per person a year | a guess at "rare"; no source |
+
+A figure used to set an input cannot also be used to check the model.
+
+## Why the band is hungry, 2026-12-30
+Each row changes one thing (or two, where named) on the same seeds. The first five years
+compare bands of about the same size; over 50 years a better-fed band also grows.
+
+| Change | Hungry, years 1-5 | Food brought in per person a day, years 1-5 | Hungry, 50 years | Band at the end | Bands that died out |
+|---|---|---|---|---|---|
+| None | 56% | 0.78 | 61% | 35 | 1 |
+| Work not dependent on age (adults from 16 work fully) | 17% | 0.86 | 30% | 36 | 0 |
+| Gathering 2.5 a day in place of 1.5 | 4% | 1.01 | 15% | 37 | 2 |
+| No mending | 44% | 0.83 | 15% | 12 | 0 |
+| No water fetching or limit | 47% | 0.79 | 54% | 39 | 0 |
+| No spoilage | 49% | 0.76 | 54% | 33 | 0 |
+| One common larder, no households or theft | 68% | 0.83 | 58% | 13 | 18 |
+| No camp moves, same land | 61% | 0.75 | 65% | 38 | 0 |
+| Burial at no cost | 55% | 0.78 | 62% | 40 | 0 |
+| Store 30 days before stopping | 56% | 0.78 | 60% | 33 | 0 |
+
+- **Too little food is brought in.** A founding band needs roughly 0.85 to 0.9 meals a person a
+  day and gets 0.78, before spoilage.
+- The gathering and hunting yields were set before work depended on age, which lowered what
+  the band as a whole brings in. They were not revised.
+- Better yields alone do not meet the hunger limit over 50 years: the band grows into it.
+- No setup tried meets the criteria above.
+
+## With the sourced work-by-age curve, 2026-12-30
+The curve now comes from [K], Fig. 3 (research/behaviour-sources.md). 100 runs of 50 years.
+
+| Curve | Hungry, years 1-5 | Hungry, 50 years | Dying before 5 | Band at the end | Births | Thefts per person a year |
+|---|---|---|---|---|---|---|
+| Guessed, as before | 56% | 61% | 41% | 35 | 77 | 4.8 |
+| From the source | 58% | 62% | 43% | 33 | 66 | 5.0 |
+
+- The source does not remove the hunger: the guess was already close.
+- Against the criteria: 0% of runs pass the sustainability test. Survival passes in 77% of
+  runs, renewal in 42%, eating in none, and the food stocks in none, so the land is also run
+  down. Theft is about 50 times the limit.
 
 ## Sources
 - [GK] [Gurven and Kaplan 2007, Population and Development Review 33(2)](https://gurven.anth.ucsb.edu/sites/secure.lsit.ucsb.edu.anth.d7_gurven/files/sitefiles/papers/GurvenKaplan2007pdr.pdf): Table 2 and the text around it.

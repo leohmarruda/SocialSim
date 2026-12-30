@@ -5,7 +5,7 @@ Status on 2026-12-30. Items are in the order proposed; the order is open to chan
 ## Done
 - Engine with declared shared values, seeded randomness and repeatable runs.
 - Experiment files, result folders, per-module benchmark, family tree.
-- 42 modules; every one has a simple version. Spatial model, first version (places).
+- 44 modules. Spatial model, first version (places).
 - Level 2 of values (decisions with talk), economy, association and government.
 - A report (`report.html`) for every experiment.
 - Speed measured: one simulated year at 10,000 citizens takes about 67 s on one core of a
@@ -13,6 +13,9 @@ Status on 2026-12-30. Items are in the order proposed; the order is open to chan
 
 - Overnight experiments run once; a town with a scarce resource (scarcity); the
   sustainability test built and applied; early-life deaths; gathering of wild food.
+- Water, burial and mourning in every town; hunting and camps; food spoilage; work by age
+  (curve from a source); household sharing and theft; mending and debris; founder families,
+  age gap, miscarriage and death in childbirth; demography split into levels 1 and 2.
 
 ## Next: small communities
 The goal set on 2026-12-30: the basic levels handle foragers, fishers, small farmers and a
@@ -27,6 +30,10 @@ modern permaculture community. See [communities.md](communities.md).
 | 5 | Game hunting, then moving camp (first version done) | a band can follow its food |
 | 6 | Gardens and farming, herding later | the farming and permaculture communities run |
 | 7 | Droughts and bad years for every food source | one bad year reaches all of them |
+
+Next, before any new feature: the foraging band is hungry on most days (communities.md).
+1. Find which food stock runs out, and compare land and game with what real foragers had.
+2. Meet the criteria proposed in communities.md.
 
 ## Still open from before
 | Work | Done when |

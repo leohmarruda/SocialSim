@@ -1,5 +1,9 @@
 //! Houses wear out, need wood, and are added when people do not fit. The youngest are housed first.
 //!
+//! Optionally ("clear_days") what is left of a lost house, by decay, disaster or fire, has
+//! to be cleared away: while a house's worth of debris lies there, no new one can go up.
+//! Industry does the clearing.
+//!
 //! Not modelled yet: who owns or rents a house, houses of different size and quality,
 //! materials other than wood, plots and where they are, furniture, clothing.
 //!
@@ -18,6 +22,9 @@ pub struct Settings {
     build_wood: f64, // wood for a new house
     upkeep: f64,     // wood per house per day
     decay: f64,      // houses lost per house per day without upkeep
+    /// Person-days to clear away one lost house; 0 leaves no debris.
+    #[serde(default)]
+    clear_days: f64,
 }
 
 pub struct Housing {
@@ -28,12 +35,15 @@ pub struct Housing {
     wood_wanted: Id,
     damage: Id, // share of houses a disaster destroyed yesterday
     burnt: Id,  // houses a fire took, set by geography level 2
+    rubble_value: Id,
+    clearing: Id, // person-days of clearing done yesterday, set by industry
+    rubble: f64,  // houses' worth of debris
     store: f64,
 }
 
 impl Housing {
     pub fn new(set: Settings) -> Self {
-        Housing { set, wood: 0, houses: 0, sheltered: 0, wood_wanted: 0, damage: 0, burnt: 0, store: 0.0 }
+        Housing { set, wood: 0, houses: 0, sheltered: 0, wood_wanted: 0, damage: 0, burnt: 0, rubble_value: 0, clearing: 0, rubble: 0.0, store: 0.0 }
     }
 }
 
@@ -45,21 +55,29 @@ impl Domain for Housing {
         self.wood_wanted = world.writes("wood_wanted");
         self.damage = world.reads("house_damage");
         self.burnt = world.reads("houses_burnt");
+        self.rubble_value = world.writes("rubble");
+        self.clearing = world.reads("clearing");
         Ok(())
     }
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
         self.store += world.quantities[self.wood].received.iter().sum::<f64>();
         let mut houses = (world.city(self.houses) * (1.0 - world.city(self.damage)) - world.city(self.burnt)).max(0.0);
+        let before = world.city(self.houses);
         let upkeep = houses * self.set.upkeep;
         if self.store >= upkeep {
             self.store -= upkeep;
         } else {
             houses -= houses * self.set.decay;
         }
+        if self.set.clear_days > 0.0 {
+            let cleared = world.city(self.clearing) / self.set.clear_days;
+            self.rubble = (self.rubble + (before - houses).max(0.0) - cleared).max(0.0);
+        }
+        out.set_city(self.rubble_value, self.rubble);
         let mut living: Vec<usize> = world.living().collect();
         let crowded = living.len() as f64 > (houses * self.set.room).round();
-        if crowded && self.store >= self.set.build_wood {
+        if crowded && self.rubble < 1.0 && self.store >= self.set.build_wood {
             self.store -= self.set.build_wood;
             houses += 1.0;
         }
@@ -76,6 +94,7 @@ impl Domain for Housing {
 
     fn report(&mut self, world: &World, out: &mut Indicators) {
         out.push(("houses".into(), world.city(self.houses)));
+        out.push(("rubble".into(), self.rubble));
     }
 }
 

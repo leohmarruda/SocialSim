@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn under5_mortality_allows_for_children_not_followed_to_five() {
-        let child = |born: i64, died: Option<u32>, left: Option<u32>| Member { id: 0, sex: Sex::Female, parents: Some((0, 1)), born, died, left, cause: None };
+        let child = |born: i64, died: Option<u32>, left: Option<u32>| Member { id: 0, sex: Sex::Female, parents: Some((0, 1)), born, died, left, cause: None, ancestor: false };
         let founder = Member { parents: None, born: -100, ..child(0, Some(10), None) };
         // Four born: one dies at 100 days, one moves away at 200, one dies at 300, one lives.
         let people = [founder, child(0, Some(100), None), child(0, None, Some(200)), child(0, Some(300), None), child(0, None, None)];

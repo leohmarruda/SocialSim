@@ -2,6 +2,12 @@
 //! and divided at home by the eating rule. A household may give away what it does not
 //! need to those who have none.
 //!
+//! Optionally a part of what each brings in is shared among all households by need
+//! ("shared_share"), food spoils ("spoils_per_day"), and a household that is still short
+//! may steal ("steal_chance" a day): one of its adults takes from the household with the
+//! most to spare, never the food of that household's meal today. A theft that is noticed
+//! ("noticed_chance") is a bad meeting between the two.
+//!
 //! Reads "household". Writes per household "food", for each person "hunger" and
 //! "pantry_days", and for the city "food_days".
 //!
@@ -25,6 +31,14 @@ pub struct Settings {
     child_meal: f64,
     /// Food beyond this many days is given to households that have run out. Null: never.
     give_above_days: Option<f64>,
+    #[serde(default)]
+    shared_share: f64,
+    #[serde(default)]
+    spoils_per_day: f64,
+    #[serde(default)]
+    steal_chance: f64,
+    #[serde(default)]
+    noticed_chance: f64,
 }
 
 pub struct Level2 {
@@ -39,11 +53,18 @@ pub struct Level2 {
     hungry: u64,
     person_days: u64,
     given: f64,
+    shared: f64,
+    stolen: f64,
+    thefts: u32,
 }
+
+const STEAL: u64 = 310;
+const THIEF: u64 = 311;
+const NOTICED: u64 = 312;
 
 impl Level2 {
     pub fn new(set: Settings) -> Self {
-        Level2 { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0 }
+        Level2 { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0, shared: 0.0, stolen: 0.0, thefts: 0 }
     }
 
     fn meal(&self, world: &World, person: usize) -> f64 {
@@ -65,7 +86,7 @@ impl Domain for Level2 {
         Ok(())
     }
 
-    fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
+    fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
         let home = |i: usize| world.of(self.household, i) as usize;
         // Over everyone, since someone who has just died may still have brought food in.
         let top = (0..world.people.len()).map(home).max().unwrap_or(0).max(world.groups(self.store).saturating_sub(1));
@@ -73,11 +94,15 @@ impl Domain for Level2 {
         for i in world.living() {
             members[home(i)].push(i);
         }
-        let mut larder: Vec<f64> = (0..=top).map(|h| world.group(self.store, h)).collect();
+        let kept = 1.0 - self.set.spoils_per_day;
+        self.loose *= kept;
+        let mut larder: Vec<f64> = (0..=top).map(|h| world.group(self.store, h) * kept).collect();
+        let mut to_share = 0.0;
         for i in 0..world.people.len() {
             let got = world.food_received(i);
             if got > 0.0 {
-                larder[home(i)] += got;
+                larder[home(i)] += got * (1.0 - self.set.shared_share);
+                to_share += got * self.set.shared_share;
             }
         }
         // An empty household's food, and anything outside a household, is pooled.
@@ -89,6 +114,16 @@ impl Domain for Level2 {
         }
         let need: Vec<f64> = members.iter().map(|m| m.iter().map(|&i| self.meal(world, i)).sum()).collect();
         self.loose += world.city(self.outside);
+        // What is shared goes to every household by what it needs.
+        let everyone: f64 = need.iter().skip(1).sum();
+        if everyone > 0.0 {
+            for h in 1..=top {
+                larder[h] += to_share * need[h] / everyone;
+            }
+            self.shared += to_share;
+        } else {
+            self.loose += to_share;
+        }
         // The pool goes first to households that have run out, then gifts follow.
         if let Some(keep) = self.set.give_above_days {
             for h in 1..=top {
@@ -106,6 +141,30 @@ impl Domain for Level2 {
                 let gift = short.min(self.loose);
                 larder[h] += gift;
                 self.loose -= gift;
+            }
+        }
+
+        for h in 1..=top {
+            let short = need[h] - larder[h];
+            if members[h].is_empty() || short <= 1e-9 || rng.draw(STEAL, h, world.day) >= self.set.steal_chance {
+                continue;
+            }
+            let thieves: Vec<usize> = members[h].iter().copied().filter(|&i| world.age(i) >= self.set.adult_age).collect();
+            let spare = |v: usize| larder[v] - need[v];
+            let Some(victim) = (1..=top).filter(|&v| v != h && !members[v].is_empty() && spare(v) > 0.0).max_by(|&a, &b| spare(a).total_cmp(&spare(b))) else {
+                continue;
+            };
+            if thieves.is_empty() {
+                continue;
+            }
+            let taken = short.min(spare(victim));
+            larder[victim] -= taken;
+            larder[h] += taken;
+            self.stolen += taken;
+            self.thefts += 1;
+            let thief = thieves[(rng.draw(THIEF, h, world.day) * thieves.len() as f64) as usize];
+            if rng.draw(NOTICED, h, world.day) < self.set.noticed_chance {
+                out.meet(thief, members[victim][0], false);
             }
         }
 
@@ -132,6 +191,9 @@ impl Domain for Level2 {
     fn report(&mut self, _: &World, out: &mut Indicators) {
         out.push(("days_hungry".into(), self.hungry as f64 / self.person_days.max(1) as f64));
         out.push(("food_given".into(), self.given));
-        (self.hungry, self.person_days, self.given) = (0, 0, 0.0);
+        out.push(("food_shared".into(), self.shared));
+        out.push(("food_stolen".into(), self.stolen));
+        out.push(("thefts".into(), self.thefts as f64));
+        (self.hungry, self.person_days, self.given, self.shared, self.stolen, self.thefts) = (0, 0, 0.0, 0.0, 0.0, 0);
     }
 }

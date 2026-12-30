@@ -32,9 +32,16 @@ pub struct Person {
     pub gone: Option<(u32, bool)>,
     /// What a domain said took them.
     pub cause: Option<&'static str>,
+    /// Died before the run: kept only so that the living know who they are related to.
+    pub ancestor: bool,
 }
 
 impl Person {
+    /// Born during the run.
+    pub fn born_in_run(&self) -> bool {
+        self.born > 0
+    }
+
     /// Still in town.
     pub fn alive(&self) -> bool {
         self.gone.is_none()
@@ -296,13 +303,22 @@ impl World {
 
     /// Who died or moved away on the day before this one.
     pub fn gone_yesterday(&self) -> impl Iterator<Item = usize> + '_ {
-        (0..self.people.len()).filter(|&i| self.people[i].gone.is_some_and(|(day, _)| day + 1 == self.day))
+        (0..self.people.len()).filter(|&i| !self.people[i].ancestor && self.people[i].gone.is_some_and(|(day, _)| day + 1 == self.day))
+    }
+
+    /// Adds someone who died before the run; `age` is what they would be now. Returns their id.
+    pub fn add_ancestor(&mut self, sex: Sex, age: f64, parents: Option<(usize, usize)>) -> usize {
+        self.add_person(sex, age, parents);
+        let id = self.people.len() - 1;
+        let p = &mut self.people[id];
+        (p.gone, p.ancestor) = (Some((0, false)), true);
+        id
     }
 
     /// Adds a person of the given age in years.
     pub fn add_person(&mut self, sex: Sex, age: f64, parents: Option<(usize, usize)>) {
         let born = self.day as i64 - (age * 365.0) as i64;
-        self.people.push(Person { sex, born, parents, gone: None, cause: None });
+        self.people.push(Person { sex, born, parents, gone: None, cause: None, ancestor: false });
         for r in &mut self.relations {
             r.of.push(Vec::new());
         }
@@ -417,6 +433,9 @@ impl Rng {
 pub fn settle_start(world: &mut World, intents: Intents) {
     for (value, at, to) in intents.writes {
         world.values[value].data[at] = to;
+    }
+    for (relation, person, links) in intents.links {
+        world.relations[relation].of[person] = links;
     }
 }
 
