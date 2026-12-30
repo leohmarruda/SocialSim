@@ -202,6 +202,65 @@ Current order of work is in [dev-plan.md](dev-plan.md).
 - A result that holds only for one set of guessed values is reported as such.
 - Without comparison to real data, results are statements about the model, not about real communities.
 
+## Checks before an experiment counts [proposed]
+From the experiment catalogue, for runs without language models. **Passing means the model
+works as built, not that it gives the hoped-for result, or that it is true.**
+
+1. **Built correctly:** money, food and people add up (start + created - used = end); the same
+   seed gives the same result; no impossible states; one citizen alone does what was predicted
+   by hand; a final result can be traced to its causes.
+2. **Sensible at extremes** (predict first): with no food everyone leaves or dies; with
+   unlimited resources scarcity conflicts nearly vanish; with a 100% tax and no public spending
+   paid work collapses; with certain detection and total loss of gains planned cheating nearly
+   vanishes; with no contact rumours and customs do not spread.
+3. **Believable baseline town** (20 runs): it lasts 40 years without collapsing or freezing in
+   at least 90% of runs; its outputs stay within ranges written down beforehand from real data;
+   it matches patterns not used to tune it; the same situation leads to varied choices.
+4. **Able to detect something:** baseline against baseline, split at random many times, differs
+   in about 5% of comparisons; a known effect, such as 20% less food, is detected in the right
+   direction; the new rule is actually used in a run; the main indicator is not already at its
+   minimum or maximum.
+
+A check by kind of question: identical voters who all agree give the same decision under every
+system; with nobody corrupt, anti-corruption measures only cost; multiplying all prices by ten
+changes nothing real; with enough medicine for all, the sharing rule stops mattering; swapping
+two invented groups mirrors the results; a governor with no power gives the same town as none.
+
+- **Hard-coding audit:** list every line that directly changes the main indicator.
+- **Placebo:** announce a new system that changes nothing.
+- **Exploratory or confirmatory:** confirmatory runs freeze code and settings, state one main
+  indicator, the smallest difference that matters, the run count and the analysis, and use
+  seeds not used for tuning. If a gate fails, fix it and repeat them all.
+
+**Runs needed per version** (80% power, two-sided). One run is one observation, however many
+citizens it has. SD is the variation between runs of the same version, or of the differences
+when paired. A planning guide only; redo it from pilot runs.
+
+| Difference between versions | Independent runs, one test (α = 0.05) | Independent runs, strict (α = 0.005) | Paired runs, one test | Paired runs, strict |
+|---|---|---|---|---|
+| Small (0.2 SD) | 394 | 668 | 199 | 337 |
+| Medium (0.5 SD) | 64 | 109 | 34 | 58 |
+| Large (0.8 SD) | 26 | 44 | 15 | 25 |
+
+## Shared indicators [proposed]
+To compare scenarios. Never combined into one score: any weighting is a political choice.
+
+| Area | Measure | In the model |
+|---|---|---|
+| Needs met | average share of basic needs met, also for the worst-off 10% | partly: days hungry and thirsty |
+| Output | goods and services per person a year | no |
+| Inequality | Gini of income and of wealth | wealth only (`wealth_gini`) |
+| Mobility | parent and adult child wealth rank correlation | no |
+| Power | share of successful decisions driven by the top 5% | no |
+| Freedom | share of wanted harmless acts blocked by rules or threats | no |
+| Participation | share who voted, proposed, protested or served in the year | no |
+| Trust | willingness to cooperate with a random citizen | trust between people, no town figure checked |
+| Conflict | thefts, assaults and forced exits per 100 a year | partly: assaults, thefts |
+| Resilience | months to regain 90% of needs met after a shock | no; could come from the series |
+| Legitimacy | losers who still follow the decision | a different `legitimacy` figure |
+| Invention | new creations used by 5% after two years | partly: discoveries, know-how |
+| Exit | departures minus arrivals | partly: arrivals and departures |
+
 ## Open
 1. Which shared resource comes first: fishery, water, farmland or forest?
 2. May people enter and leave the community?

@@ -76,5 +76,6 @@ not built.
 | [docs/dev-plan.md](docs/dev-plan.md) | What is done and what comes next |
 | [docs/NOTES.md](docs/NOTES.md) | Where things stand |
 | [docs/communities.md](docs/communities.md) | The small communities the basic levels should handle |
+| [docs/experiments/](docs/experiments/README.md) | 62 ideas for experiments, how the model fits them and the order to build |
 | [content-policy-log.md](content-policy-log.md) | Where AI content policy narrowed the model |
 | [research/behaviour-sources.md](research/behaviour-sources.md) | Sources for behaviour numbers |

@@ -43,6 +43,17 @@ Next, before any new feature: the foraging band is hungry on most days (communit
 | Reproduce a published commons model | the pattern appears without being fitted |
 | First real experiment: association rules against government quota against neither | the answer holds across eating rules and seeds |
 
+## Experiment catalogue (proposed)
+The order for the 62 scenarios, and what each waits for, is in
+[experiments/README.md](experiments/README.md). Ideas from its engine notes that are not covered
+elsewhere here:
+- several towns with their own rules, trade and moving between them;
+- world truth, public claims and each person's beliefs kept apart, with where each came from;
+- bounded attention, foresight and reasoning, different from person to person;
+- finding organisations and norms in what citizens do, by a detection rule set beforehand;
+- if language models ever enter runs: neutral names for systems, only local knowledge, no words
+  that hint at outcomes, and checks by rewording, swapping names and rules-only twins.
+
 ## Later
 - **Model:** ownership, markets and outside trade; institutions with money and staff; food
   that spoils; wild and farm animals.
