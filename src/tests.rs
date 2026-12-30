@@ -73,6 +73,8 @@ fn mistakes_show_before_anything_runs() {
         v["domains"]["ecology"]["parameters"].as_object_mut().unwrap().remove("wild");
     })
     .contains("does not grow it"));
+    // Weather, disasters and politics have levels 0 and 1 only.
+    assert!(broken(|v| v["domains"]["politics"] = serde_json::json!({"level": 2, "parameters": {}})).contains("no level 2"));
 }
 
 /// Each of these modules, set strongly, moves what another module does.

@@ -19,7 +19,7 @@ use crate::engine::{Act, Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 use std::collections::VecDeque;
 
-const REPORTED: u64 = 242;
+const REPORTED: u64 = 245;
 const FOUND: u64 = 243;
 
 #[derive(Deserialize)]

@@ -38,7 +38,11 @@ pub fn assemble(settings: &BTreeMap<String, DomainChoice>, climate: Climate, ign
     gathered_food_grows(settings)?;
     let mut simple: Vec<&str> = Vec::new(); // universal modules taken at level 0
     for (name, choice) in settings {
-        if choice.level == 0 && ["weather", "disasters", "politics"].contains(&name.as_str()) {
+        let universal = ["weather", "disasters", "politics"].contains(&name.as_str());
+        if universal && choice.level > 1 {
+            return Err(format!("domain '{name}' has no level {}", choice.level));
+        }
+        if universal && choice.level == 0 {
             list.push(build(name, 0, &choice.parameters)?);
             names.push(name);
             simple.push(name);
