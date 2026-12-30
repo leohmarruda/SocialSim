@@ -6,6 +6,13 @@
 //! brings more than a day's fishing, and after a quota's share is filled they gather for
 //! the rest of the day.
 //!
+//! Optionally ("hunt") a fixed share of the workers hunt while the larder is low and there
+//! is game, unless gathering would bring more. A hunt may bring nothing back, or a lot.
+//!
+//! Optionally ("by_age") how much a day's work brings depends on age, so that children and
+//! elders bring in less. Water carried (see water.rs) takes time from the day, and nobody
+//! works on a day the camp moves (see ecology).
+//!
 //! Future ideas:
 //! - trades with their own skills and tools, chosen by pay and taste;
 //! - teams and boats that need cooperation;
@@ -15,6 +22,21 @@ use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
 const LUCK_STREAM: u64 = 1;
+const HUNTER_STREAM: u64 = 302;
+const HUNT_STREAM: u64 = 303;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Hunt {
+    /// The city's quantity that is hunted.
+    food: String,
+    /// Meals one hunter brings in a day, on average, where there is plenty of game.
+    per_day: f64,
+    /// Chance that a day's hunt brings anything.
+    success: f64,
+    /// Share of the workers who hunt.
+    share: f64,
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -30,6 +52,12 @@ struct Gather {
 pub struct Settings {
     #[serde(default)]
     gather: Option<Gather>,
+    #[serde(default)]
+    hunt: Option<Hunt>,
+    /// Points of [age, share of a full day's work], by rising age; work between two points
+    /// is in proportion, and there is none before the first. Empty: "adult_age" and up work fully.
+    #[serde(default)]
+    by_age: Vec<(f64, f64)>,
     /// The food the town goes after.
     #[serde(default = "fish")]
     food_source: String,
@@ -84,6 +112,11 @@ pub struct Industry {
     banned_until: Id, // set by law
     wild: Id,
     wild_availability: Id, // set by ecology
+    game: Id,
+    game_availability: Id, // set by ecology
+    fetching: Id,          // set by water
+    moving_camp: Id,       // set by ecology
+    hunted: f64,
     gathered: f64,
     caught: f64,
     days: u64,
@@ -91,7 +124,7 @@ pub struct Industry {
 
 impl Industry {
     pub fn new(set: Settings) -> Self {
-        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, productivity: 0, spirit_yield: 0, travel: [0; 2], assoc_quota: 0, holdback: 0, wild: 0, wild_availability: 0, gathered: 0.0, caught: 0.0, days: 0 }
+        Industry { set, fish: 0, wood: 0, food_days: 0, pantry_days: 0, impairment: 0, sick: 0, rule_quota: 0, wood_wanted: 0, availability: 0, share: 0, cheats: 0, banned_until: 0, activity: 0, skill: 0, tool_yield: 0, productivity: 0, spirit_yield: 0, travel: [0; 2], assoc_quota: 0, holdback: 0, wild: 0, wild_availability: 0, game: 0, game_availability: 0, fetching: 0, moving_camp: 0, hunted: 0.0, gathered: 0.0, caught: 0.0, days: 0 }
     }
 }
 
@@ -123,11 +156,21 @@ impl Domain for Industry {
             self.wild = world.id(&g.food)?;
             self.wild_availability = world.reads("wild_availability");
         }
+        if let Some(h) = &self.set.hunt {
+            self.game = world.id(&h.food)?;
+            self.game_availability = world.reads("game_availability");
+        }
+        self.fetching = world.reads("fetching");
+        self.moving_camp = world.reads("moving_camp");
         Ok(())
     }
 
     fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
-        let adults: Vec<usize> = world.living().filter(|&i| world.age(i) >= self.set.adult_age).collect();
+        let by_age = &self.set.by_age;
+        let adults: Vec<usize> = world
+            .living()
+            .filter(|&i| if by_age.is_empty() { world.age(i) >= self.set.adult_age } else { at_age(by_age, world.age(i)) > 0.0 })
+            .collect();
         let open = world.quantities[self.fish].stock >= self.set.closed_below;
         let banned = |i: usize| world.of(self.banned_until, i) > world.day as f64;
         let allowed = adults.iter().filter(|&&i| !banned(i)).count();
@@ -136,11 +179,16 @@ impl Domain for Industry {
         let limit = [decided.or(self.set.daily_quota), ours].into_iter().flatten().reduce(f64::min);
         let share = limit.map_or(f64::INFINITY, |q| q / allowed.max(1) as f64);
         out.set_city(self.share, if share.is_finite() { share } else { 0.0 });
+        if world.city(self.moving_camp) > 0.0 {
+            return;
+        }
         for i in adults {
             if world.of(self.sick, i) > 0.0 || world.known(self.activity, i).is_some_and(|a| a != 1.0) {
                 continue;
             }
-            let work = brought(world, self.skill, self.tool_yield, i) * world.known(self.productivity, 0).unwrap_or(1.0);
+            let grown = if by_age.is_empty() { 1.0 } else { at_age(by_age, world.age(i)) };
+            let free = 1.0 - world.of(self.fetching, i);
+            let work = brought(world, self.skill, self.tool_yield, i) * world.known(self.productivity, 0).unwrap_or(1.0) * grown * free;
             let stored = match self.set.decide_by {
                 DecideBy::Town => world.city(self.food_days),
                 DecideBy::Household => world.of(self.pantry_days, i),
@@ -156,7 +204,17 @@ impl Domain for Industry {
                 g.per_day * world.known(self.wild_availability, 0).unwrap_or(1.0) * able() * work * (1.0 - world.of(self.travel[1], i))
             });
             let fishing = open && hungry && !banned(i) && (gathering <= 0.0 || reach() >= gathering);
-            if fishing {
+            let hunt = self.set.hunt.as_ref().filter(|h| {
+                // Only while a day's hunt brings at least as much, on average, as gathering.
+                let game = world.city(self.game_availability);
+                hungry && rng.draw(HUNTER_STREAM, i, 0) < h.share && game > 0.0 && h.per_day * game * able() * work * (1.0 - world.of(self.travel[1], i)) >= gathering
+            });
+            if let Some(h) = hunt {
+                if rng.draw(HUNT_STREAM, i, world.day) < h.success {
+                    let brought = h.per_day / h.success * world.city(self.game_availability) * able() * work;
+                    out.claim(self.game, i, brought * (1.0 - world.of(self.travel[1], i)));
+                }
+            } else if fishing {
                 let mut spent = 1.0; // share of the day
                 if rng.draw(LUCK_STREAM, i, world.day) < self.set.luck {
                     let reach = reach();
@@ -182,6 +240,9 @@ impl Domain for Industry {
         if self.set.gather.is_some() {
             self.gathered += world.quantities[self.wild].received.iter().sum::<f64>();
         }
+        if self.set.hunt.is_some() {
+            self.hunted += world.quantities[self.game].received.iter().sum::<f64>();
+        }
         self.days += 1;
     }
 
@@ -190,8 +251,28 @@ impl Domain for Industry {
         if self.set.gather.is_some() {
             out.push(("gathered_per_day".into(), self.gathered / self.days.max(1) as f64));
         }
-        (self.caught, self.gathered, self.days) = (0.0, 0.0, 0);
+        if self.set.hunt.is_some() {
+            out.push(("hunted_per_day".into(), self.hunted / self.days.max(1) as f64));
+        }
+        (self.caught, self.gathered, self.hunted, self.days) = (0.0, 0.0, 0.0, 0);
     }
+}
+
+/// The share of a full day's work at an age, read between the given points.
+fn at_age(points: &[(f64, f64)], age: f64) -> f64 {
+    let after = points.partition_point(|p| p.0 <= age);
+    match (after.checked_sub(1).map(|k| points[k]), points.get(after)) {
+        (None, _) => 0.0,
+        (Some((_, share)), None) => share,
+        (Some((a, x)), Some(&(b, y))) => x + (y - x) * (age - a) / (b - a),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn work_at_an_age_lies_between_the_points_around_it() {
+    let points = [(5.0, 0.0), (15.0, 0.5), (25.0, 1.0)];
+    assert_eq!([2.0, 5.0, 10.0, 20.0, 70.0].map(|age| at_age(&points, age)), [0.0, 0.0, 0.25, 0.75, 1.0]);
 }
 
 /// What a person's day brings with their skill and the town's tools, as a share of a

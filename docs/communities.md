@@ -62,22 +62,40 @@ Vegetables weigh much and feed little, so the yield in tonnes must not be read a
 | Need | Foraging | Fishing | Farming | Permaculture |
 |---|---|---|---|---|
 | Wild food, fish | yes | yes | yes | yes |
-| Hunting | no | – | no | – |
+| Hunting | yes | – | yes | – |
 | Gardens, farming | – | – | no | no |
-| Water | no | no | no | no |
-| Storage and spoilage | no | no | no | no |
-| Work by age | no | no | no | no |
-| Moving camp | no | – | – | – |
+| Water | yes | yes | yes | yes |
+| Storage and spoilage | partly | partly | partly | partly |
+| Work by age | yes | yes | yes | yes |
+| Moving camp | yes | – | – | – |
 | Trade and outside supply | – | partly | partly | partly |
 
-## Baseline, 2026-12-30
-`experiments/foraging-band.json`: 30 people, wild food and a small lake, 100 runs of 50 years,
-on the modules as they are. All its land and lake figures are guesses.
+"Yes" means the module can do it; only the foraging band has these switched on.
 
-| Measure | Model | Target |
-|---|---|---|
-| Dying before age 5 | 53% | about 35% |
-| Bands that died out in 50 years | 22 of 100, all by starvation | no published target |
+## Foraging band, 2026-12-30
+`experiments/foraging-band.json`: 30 people, 100 runs of 50 years, seed 1. Land, game, water,
+spoilage and hunting figures are guesses. The share dying before 5 is the mean over runs of
+each run's estimate.
+
+| Setup | Dying before 5 (target about 35%) | Bands that died out | Person-days hungry |
+|---|---|---|---|
+| As first described | 57% | 22 | 11% |
+| Only work by age added | 69% | 47 | 21% |
+| Only hunting added | 44% | 4 | 8% |
+| Only moving between four camps, same land | 49% | 15 | 10% |
+| Only food spoiling 5% a day | 39% | 1 | 4% |
+| Only a limited water source | 58% | 28 | 15% |
+| All of these | 33% | 2 | 23% |
+
+- The child deaths come mostly from hunger. Removing the extra early-life risk lowers them
+  only to 50%, and more bands die out (44), since more mouths share the same food.
+- With all on, the death rate of young children is near the target, but the band shrinks from
+  30 to about 13 on average and is hungry far too often. **This is not yet a sound band.**
+- With children eating first, adults starve and 55 of 100 bands die out (71% of children).
+- Food spoiling lowers hunger here, probably because it holds numbers down before the land is
+  overused. This has not been checked.
+
+The first version of this file recorded 53% for the first setup, computed differently.
 
 ## Sources
 - [GK] [Gurven and Kaplan 2007, Population and Development Review 33(2)](https://gurven.anth.ucsb.edu/sites/secure.lsit.ucsb.edu.anth.d7_gurven/files/sitefiles/papers/GurvenKaplan2007pdr.pdf): Table 2 and the text around it.

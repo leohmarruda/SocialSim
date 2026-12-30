@@ -407,6 +407,10 @@
       "sharing": "proportional",
       "food": true
     },
+    "water": {
+      "initial": 0,
+      "sharing": "proportional"
+    },
     "wood": {
       "initial": 5000,
       "sharing": "proportional"

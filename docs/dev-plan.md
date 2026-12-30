@@ -21,10 +21,10 @@ modern permaculture community. See [communities.md](communities.md).
 | # | Work | Done when |
 |---|---|---|
 | 1 | Reference communities and their figures (first version done) | each has published figures to compare with |
-| 2 | Water | a town can go short of it |
-| 3 | Food spoilage and storage | a lean season can follow a full one |
-| 4 | Work by age | children and elders bring in and eat realistic amounts |
-| 5 | Game hunting, then moving camp | a band can follow its food |
+| 2 | Water (first version done) | a town can go short of it |
+| 3 | Food spoilage and storage (spoilage done; drying and storing not) | a lean season can follow a full one |
+| 4 | Work by age (work done; meals still child or adult) | children and elders bring in and eat realistic amounts |
+| 5 | Game hunting, then moving camp (first version done) | a band can follow its food |
 | 6 | Gardens and farming, herding later | the farming and permaculture communities run |
 | 7 | Droughts and bad years for every food source | one bad year reaches all of them |
 

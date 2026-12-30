@@ -3,7 +3,7 @@
 //!
 //! Future ideas:
 //! - several foods with different nutrition;
-//! - spoilage, drying, salting and storing;
+//! - drying, salting and other ways to slow spoilage;
 //! - sharing rules the town can vote to change.
 
 pub mod level2;
@@ -36,6 +36,9 @@ pub struct Settings {
     adult_age: f64,
     adult_meal: f64,
     child_meal: f64,
+    /// Share of the larder that spoils each day; 0 keeps food for ever.
+    #[serde(default)]
+    spoils_per_day: f64,
 }
 
 pub fn twice() -> f64 {
@@ -74,6 +77,7 @@ impl Domain for Food {
     }
 
     fn propose(&mut self, world: &World, _: &Rng, out: &mut Intents) {
+        self.larder *= 1.0 - self.set.spoils_per_day;
         self.larder += (0..world.people.len()).map(|i| world.food_received(i)).sum::<f64>() + world.city(self.outside);
         let meals: Vec<(usize, f64)> = world.living().map(|i| (i, self.meal(world, i))).collect();
         let need: f64 = meals.iter().map(|m| m.1).sum();

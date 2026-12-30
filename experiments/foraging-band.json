@@ -1,6 +1,6 @@
 {
   "name": "foraging-band",
-  "description": "A band of 30 living from wild food and a little fishing, to compare with docs/communities.md. It does not yet hunt or move camp.",
+  "description": "A band of 30 living by gathering, hunting and a little fishing, moving between four camps, to compare with docs/communities.md.",
   "prompt": "Does a small band survive, and do its children die about as often as foragers' children?",
   "base_city": "cities/foraging-band.json",
   "domains": {
@@ -22,9 +22,22 @@
           "capacity": 5000
         },
         "water": "lake",
+        "camps": {
+          "number": 4,
+          "move_below": 0.5
+        },
+        "game": {
+          "quantity": "game",
+          "hectares": 250,
+          "per_hectare": 2,
+          "rate": 0.01,
+          "season_strength": 0.3,
+          "seed_share": 0.05,
+          "full_below": 0.5
+        },
         "wild": {
           "quantity": "wild_food",
-          "hectares": 1000,
+          "hectares": 250,
           "per_hectare": 6,
           "rate": 0.02,
           "season_strength": 0.8,
@@ -45,7 +58,8 @@
         "sharing": "equal",
         "adult_age": 16,
         "adult_meal": 1,
-        "child_meal": 0.6
+        "child_meal": 0.6,
+        "spoils_per_day": 0.05
       }
     },
     "housing": {
@@ -79,7 +93,24 @@
         "gather": {
           "food": "wild_food",
           "per_day": 1.5
-        }
+        },
+        "hunt": {
+          "food": "game",
+          "per_day": 2.5,
+          "success": 0.3,
+          "share": 0.4
+        },
+        "by_age": [[5, 0], [15, 0.3], [25, 1], [45, 1], [62, 0.2]]
+      }
+    },
+    "water": {
+      "level": 1,
+      "parameters": {
+        "inflow": 150,
+        "holds": 1500,
+        "season_strength": 0.6,
+        "year_noise": 0.3,
+        "fetch_time": 0.05
       }
     },
     "migration": {
@@ -111,7 +142,12 @@
       "fish_caught_per_day",
       "gathered_per_day",
       "fish_left",
-      "wild_left"
+      "wild_left",
+      "hunted_per_day",
+      "game_left",
+      "camp_moves",
+      "days_thirsty",
+      "deaths_thirst"
     ]
   },
   "replications": 100,

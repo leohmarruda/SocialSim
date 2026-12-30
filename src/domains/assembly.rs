@@ -1,8 +1,9 @@
-//! The domains of one town, made from an experiment's choices. Weather, disasters and
-//! politics are in every town, whether or not the experiment names them.
+//! The domains of one town, made from an experiment's choices. Weather, disasters, politics
+//! and water are in every town, whether or not the experiment names them.
 
 use super::disasters::Disasters;
 use super::politics::Politics;
+use super::water::Water;
 use super::weather::{Climate, Weather};
 use super::{build, ecology};
 use crate::engine::Domain;
@@ -20,11 +21,15 @@ pub struct DomainChoice {
 
 /// Food that industry gathers must be grown by ecology, or it runs out and never returns.
 fn gathered_food_grows(settings: &BTreeMap<String, DomainChoice>) -> Result<(), String> {
-    let Some(food) = settings.get("industry").and_then(|c| c.parameters.pointer("/gather/food")).and_then(Value::as_str) else {
-        return Ok(());
-    };
-    let grown = settings.get("ecology").is_some_and(|c| ecology::grows(c.level, &c.parameters, food));
-    if grown { Ok(()) } else { Err(format!("industry gathers '{food}' but ecology does not grow it")) }
+    for (from, verb) in [("/gather/food", "gathers"), ("/hunt/food", "hunts")] {
+        let Some(food) = settings.get("industry").and_then(|c| c.parameters.pointer(from)).and_then(Value::as_str) else {
+            continue;
+        };
+        if !settings.get("ecology").is_some_and(|c| ecology::grows(c.level, &c.parameters, food)) {
+            return Err(format!("industry {verb} '{food}' but ecology does not grow it"));
+        }
+    }
+    Ok(())
 }
 
 /// The domains and their names, in the order they run.
@@ -36,9 +41,13 @@ pub fn assemble(settings: &BTreeMap<String, DomainChoice>, climate: Climate, ign
     let mut response = 0.0;
     let mut politics = Value::Object(Default::default());
     gathered_food_grows(settings)?;
+    let mut water = Value::Object(Default::default());
     let mut simple: Vec<&str> = Vec::new(); // universal modules taken at level 0
     for (name, choice) in settings {
         let universal = ["weather", "disasters", "politics"].contains(&name.as_str());
+        if name == "water" && choice.level != 1 {
+            return Err(format!("domain 'water' has no level {}", choice.level));
+        }
         if universal && choice.level > 1 {
             return Err(format!("domain '{name}' has no level {}", choice.level));
         }
@@ -49,6 +58,8 @@ pub fn assemble(settings: &BTreeMap<String, DomainChoice>, climate: Climate, ign
         } else if name == "disasters" {
             harm = choice.parameters["harm"].as_bool().ok_or("disasters needs \"harm\": true or false")?;
             response = choice.parameters["response_effect"].as_f64().unwrap_or(0.0);
+        } else if name == "water" {
+            water = choice.parameters.clone();
         } else if name == "politics" {
             politics = choice.parameters.clone();
         } else if name == "weather" {
@@ -76,5 +87,8 @@ pub fn assemble(settings: &BTreeMap<String, DomainChoice>, climate: Climate, ign
         list.push(Box::new(Politics::new(politics)));
         names.push("politics");
     }
+    let water = serde_json::from_value(water).map_err(|e| format!("water: {e}"))?;
+    list.push(Box::new(Water::new(water)));
+    names.push("water");
     Ok((list, names.iter().map(|n| n.to_string()).collect()))
 }

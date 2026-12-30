@@ -46,6 +46,7 @@ mod relationships;
 mod values;
 pub mod vocabulary;
 mod violence;
+mod water;
 pub mod weather;
 
 pub use assembly::{assemble, DomainChoice};

@@ -11,7 +11,9 @@ handle small communities, as set out in [communities.md](communities.md).
 - Gathering in the scarcity village cuts hunger under a fishing quota and spares no fish.
   Under a quota it runs down the wild food instead: in the last 20 years that stock fell to
   30% or less in 64 to 80% of runs. Nothing limits gathering.
-- The foraging band baseline has too many early deaths (see communities.md).
+- Water is now a basic need in every city. It is plentiful unless an experiment limits it.
+- The foraging band, with hunting, camps, spoilage, work by age and limited water, loses 33%
+  of children before 5 (target about 35%) but shrinks and is often hungry (communities.md).
 
 To rerun the night experiments: `powershell -ExecutionPolicy Bypass -File run-overnight.ps1`.
 

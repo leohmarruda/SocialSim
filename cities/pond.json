@@ -15,6 +15,10 @@
       "sharing": "proportional",
       "food": true
     },
+    "water": {
+      "initial": 0,
+      "sharing": "proportional"
+    },
     "money": {
       "initial": 1000,
       "sharing": "proportional"

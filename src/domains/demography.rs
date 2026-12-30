@@ -54,6 +54,9 @@ const DATE_PER_DAY: f64 = 0.003;
 const DATING_ENDS_PER_DAY: f64 = 1.0 / 180.0;
 
 const MOST_BONDS: usize = 4;
+/// Past this many days of water missed, each further day may kill. Both figures are guesses.
+pub const MOST_DRY_DAYS: f64 = 3.0;
+pub const THIRST_PER_DAY: f64 = 0.3;
 const SEEK_PER_DAY: f64 = 0.003;
 const SEXUAL_ENDS_PER_DAY: f64 = 1.0 / 365.0;
 #[derive(Deserialize)]
@@ -105,6 +108,7 @@ struct Life {
 pub struct Demography {
     set: Settings,
     hunger: Id,
+    thirst: Id,
     sheltered: Id,
     partner: Id, // published: 1 + the partner's id, or 0
     sex_modelled: Id,
@@ -117,16 +121,16 @@ pub struct Demography {
     formed: Vec<u32>, // the day each group began
     life: Vec<Life>,
     births: u32,
-    deaths: [u32; 3], // by age or illness, lack of shelter, hunger
+    deaths: [u32; 4], // by age or illness, lack of shelter, hunger, thirst
     // For explaining an extinction.
     peak: usize,
-    since_peak: [u32; 3],
+    since_peak: [u32; 4],
     couples: usize, // couples in which the woman can still have a child
 }
 
 impl Demography {
     pub fn new(set: Settings) -> Self {
-        Demography { set, hunger: 0, sheltered: 0, partner: 0, sex_modelled: 0, open: 0, polycule: 0, gender: 0, romantic: 0, sexual: 0, casual: 0, formed: Vec::new(), life: Vec::new(), births: 0, deaths: [0; 3], peak: 0, since_peak: [0; 3], couples: 0 }
+        Demography { set, hunger: 0, thirst: 0, sheltered: 0, partner: 0, sex_modelled: 0, open: 0, polycule: 0, gender: 0, romantic: 0, sexual: 0, casual: 0, formed: Vec::new(), life: Vec::new(), births: 0, deaths: [0; 4], peak: 0, since_peak: [0; 4], couples: 0 }
     }
 }
 
@@ -345,6 +349,7 @@ impl Domain for Demography {
         world.writes_relation(BONDS);
         world.reads_relation(TIES);
         self.hunger = world.reads("hunger");
+        self.thirst = world.reads("thirst");
         self.sheltered = world.reads("sheltered");
         self.partner = world.writes("partner");
         self.sex_modelled = world.reads("sex_modelled");
@@ -413,6 +418,7 @@ impl Domain for Demography {
                 if rested
                     && world.age(w) <= self.set.last_fertile_age
                     && world.of(self.hunger, w) == 0.0
+                    && world.of(self.thirst, w) == 0.0
                     && world.of(self.sheltered, w) > 0.0
                     && rng.draw(CONCEIVE, w, day) < chance
                 {
@@ -426,7 +432,7 @@ impl Domain for Demography {
             .count();
         let alive = world.living().count();
         if alive >= self.peak {
-            (self.peak, self.since_peak) = (alive, [0; 3]);
+            (self.peak, self.since_peak) = (alive, [0; 4]);
         }
         // Death: high at birth, rising again with age, and with hunger and no shelter.
         for i in world.living() {
@@ -436,10 +442,11 @@ impl Domain for Demography {
             let natural = grown_risk + early;
             let housed = if world.of(self.sheltered, i) == 0.0 { natural + 2.0 * grown_risk } else { natural };
             let hunger = if world.of(self.hunger, i) > 20.0 { 0.05 } else { 0.0 };
+            let thirst = if world.of(self.thirst, i) > MOST_DRY_DAYS { THIRST_PER_DAY } else { 0.0 };
             let roll = rng.draw(DEATH, i, day);
-            if roll < housed + hunger {
-                let cause = if roll < natural { 0 } else if roll < housed { 1 } else { 2 };
-                out.die(i, ["age or illness", "no shelter", "hunger"][cause]);
+            if roll < housed + hunger + thirst {
+                let cause = if roll < natural { 0 } else if roll < housed { 1 } else if roll < housed + hunger { 2 } else { 3 };
+                out.die(i, ["age or illness", "no shelter", "hunger", "thirst"][cause]);
                 self.deaths[cause] += 1;
                 self.since_peak[cause] += 1;
             }
@@ -464,7 +471,7 @@ impl Domain for Demography {
         out.push(("extinct".into(), (alive == 0) as u8 as f64));
         out.push(("births".into(), self.births as f64));
         out.push(("deaths".into(), self.deaths.iter().sum::<u32>() as f64));
-        for (name, n) in ["deaths_age", "deaths_exposure", "deaths_hunger"].iter().zip(self.deaths) {
+        for (name, n) in ["deaths_age", "deaths_exposure", "deaths_hunger", "deaths_thirst"].iter().zip(self.deaths) {
             out.push((name.to_string(), n as f64));
         }
         out.push(("fertile_couples".into(), self.couples as f64));
@@ -489,15 +496,17 @@ impl Domain for Demography {
         out.push(("largest_polycule".into(), sizes.values().copied().max().unwrap_or(0) as f64));
         out.push(("polycule_years".into(), sizes.keys().map(age).sum::<f64>() / sizes.len().max(1) as f64));
         out.push(("related_couples".into(), related as f64));
-        (self.births, self.deaths) = (0, [0; 3]);
+        (self.births, self.deaths) = (0, [0; 4]);
     }
 
     fn explain(&self, world: &World) -> Option<&'static str> {
         if world.living().next().is_some() {
             return None;
         }
-        let [age, exposure, hunger] = self.since_peak;
-        Some(if hunger > age + exposure {
+        let [age, exposure, hunger, thirst] = self.since_peak;
+        Some(if thirst > age + exposure + hunger {
+            "died_of_thirst"
+        } else if hunger > age + exposure + thirst {
             "starved"
         } else if world.people.iter().all(|p| p.parents.is_none()) {
             "founders_had_no_children"
@@ -526,6 +535,7 @@ pub mod level0 {
     pub struct Level0 {
         set: Settings,
         hunger: usize,
+        thirst: usize,
         partner: usize,
         born_last: Vec<u32>,
         births: u32,
@@ -534,13 +544,14 @@ pub mod level0 {
 
     impl Level0 {
         pub fn new(set: Settings) -> Self {
-            Level0 { set, hunger: 0, partner: 0, born_last: Vec::new(), births: 0, deaths: 0 }
+            Level0 { set, hunger: 0, thirst: 0, partner: 0, born_last: Vec::new(), births: 0, deaths: 0 }
         }
     }
 
     impl Domain for Level0 {
         fn init(&mut self, world: &mut World) -> Result<(), String> {
             self.hunger = world.reads("hunger");
+            self.thirst = world.reads("thirst");
             self.partner = world.writes("partner");
             world.writes_relation(BONDS);
             Ok(())
@@ -566,7 +577,7 @@ pub mod level0 {
             for w in world.living().filter(|&i| world.people[i].sex == Sex::Female) {
                 let Some(m) = pair[w] else { continue };
                 let rested = self.born_last[w] == 0 || day - self.born_last[w] >= 365;
-                if rested && world.age(w) <= 45.0 && world.of(self.hunger, w) == 0.0 && rng.draw(CONCEIVE, w, day) < self.set.conceive_per_day {
+                if rested && world.age(w) <= 45.0 && world.of(self.hunger, w) == 0.0 && world.of(self.thirst, w) == 0.0 && rng.draw(CONCEIVE, w, day) < self.set.conceive_per_day {
                     let sex = if rng.draw(SEX_OF_CHILD, w, day) < 0.5 { Sex::Female } else { Sex::Male };
                     out.join(sex, 0.0, Some((w, m)));
                     self.born_last[w] = day.max(1);
@@ -577,8 +588,9 @@ pub mod level0 {
                 let natural = (0.003 + 0.00005 * (0.09 * world.age(i)).exp()) / 365.0;
                 let starving = if world.of(self.hunger, i) > 20.0 { 0.05 } else { 0.0 };
                 let roll = rng.draw(DEATH, i, day);
-                if roll < natural + starving {
-                    out.die(i, if roll < natural { "age or illness" } else { "hunger" });
+                let dry = if world.of(self.thirst, i) > super::MOST_DRY_DAYS { super::THIRST_PER_DAY } else { 0.0 };
+                if roll < natural + starving + dry {
+                    out.die(i, if roll < natural { "age or illness" } else if roll < natural + starving { "hunger" } else { "thirst" });
                     self.deaths += 1;
                 }
             }

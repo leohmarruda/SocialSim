@@ -10,10 +10,15 @@
 //! loses some young downstream and receives some adults from upstream. The starting number
 //! of fish follows from the size, replacing the city's figure.
 //!
+//! Also optionally ("game"), animals to hunt, grown in the same way as wild food. And with
+//! "camps" the town has that many patches of land, each with its own wild food and game:
+//! when the food around it runs low it moves to the richest other patch, which takes a day
+//! in which nobody works.
+//!
 //! The shared quantity "fish" is the adults, which can be caught. The young are private.
 //!
 //! Not modelled yet (stubs): soil and its fertility; kinds of plants and trees, seeds and
-//! weeds; crops and farming; farm animals, pets and wild animals; hunting; pollution,
+//! weeds; crops and farming; farm animals and pets; kinds of game; pollution,
 //! drinking water; how weather affects growth.
 //!
 //! Future ideas:
@@ -68,11 +73,42 @@ struct Wild {
     full_below: f64,     // under this share of a full stock, a day's gathering brings less
 }
 
+impl Wild {
+    fn full(&self) -> f64 {
+        self.per_hectare * self.hectares
+    }
+
+    fn grown(&self, stock: f64, day: u32) -> f64 {
+        let full = self.full();
+        if full <= 0.0 {
+            return 0.0;
+        }
+        let season = 1.0 + self.season_strength * (TAU * (day % 365) as f64 / 365.0).sin();
+        self.rate * season.max(0.0) * stock.max(self.seed_share * full) * (1.0 - stock / full).max(0.0)
+    }
+
+    /// The share of a full day's takings that this stock allows.
+    fn available(&self, stock: f64) -> f64 {
+        if self.full() > 0.0 { (stock / (self.full_below * self.full())).min(1.0) } else { 0.0 }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Camps {
+    number: usize,
+    move_below: f64, // move when the wild food here is under this share of a full patch
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
     #[serde(default)]
     wild: Option<Wild>,
+    #[serde(default)]
+    game: Option<Wild>,
+    #[serde(default)]
+    camps: Option<Camps>,
     water: Water,
     hectares: f64,
     start_share: f64, // fish at the start, as a share of what the water holds
@@ -88,13 +124,19 @@ pub struct Level2 {
     availability: Id,
     wild: Id,
     wild_availability: Id,
+    game: Id,
+    game_availability: Id,
+    moving: Id,
+    elsewhere: Vec<[f64; 2]>, // wild food and game at the other camps
+    leaving: bool,            // the move happens today
+    moves: u32,
     young: VecDeque<f64>, // one entry per day of birth, oldest first
     ran_out: bool,        // the fish fell below 1% of capacity at some point
 }
 
 impl Level2 {
     pub fn new(set: Settings) -> Self {
-        Level2 { set, fish: 0, wood: 0, availability: 0, wild: 0, wild_availability: 0, young: VecDeque::new(), ran_out: false }
+        Level2 { set, fish: 0, wood: 0, availability: 0, wild: 0, wild_availability: 0, game: 0, game_availability: 0, moving: 0, elsewhere: Vec::new(), leaving: false, moves: 0, young: VecDeque::new(), ran_out: false }
     }
 }
 
@@ -106,7 +148,18 @@ impl Domain for Level2 {
         if let Some(w) = &self.set.wild {
             self.wild = world.id(&w.quantity)?;
             self.wild_availability = world.writes("wild_availability");
-            world.quantities[self.wild].stock = w.per_hectare * w.hectares;
+            world.quantities[self.wild].stock = w.full();
+        }
+        if let Some(g) = &self.set.game {
+            self.game = world.id(&g.quantity)?;
+            self.game_availability = world.writes("game_availability");
+            world.quantities[self.game].stock = g.full();
+        }
+        if let Some(c) = &self.set.camps {
+            let Some(w) = &self.set.wild else { return Err("camps need wild food to move for".into()) };
+            self.moving = world.writes("moving_camp");
+            let full = [w.full(), self.set.game.as_ref().map_or(0.0, Wild::full)];
+            self.elsewhere = vec![full; c.number.saturating_sub(1)];
         }
         let f = &self.set.fish;
         world.quantities[self.fish].stock = self.set.start_share * f.per_hectare * self.set.hectares;
@@ -144,13 +197,34 @@ impl Domain for Level2 {
         let wood = world.quantities[self.wood].stock;
         out.add(self.wood, self.set.wood.grown(wood));
 
-        if let Some(w) = &self.set.wild {
-            let full = w.per_hectare * w.hectares;
-            let stock = world.quantities[self.wild].stock;
-            let season = 1.0 + w.season_strength * (TAU * (world.day % 365) as f64 / 365.0).sin();
-            let growth = w.rate * season.max(0.0) * stock.max(w.seed_share * full) * (1.0 - stock / full).max(0.0);
-            out.add(self.wild, growth);
-            out.set_city(self.wild_availability, if full > 0.0 { (stock / (w.full_below * full)).min(1.0) } else { 0.0 });
+        let day = world.day;
+        let lands = [(&self.set.wild, self.wild, self.wild_availability), (&self.set.game, self.game, self.game_availability)];
+        for (k, (land, id, availability)) in lands.into_iter().enumerate() {
+            let Some(l) = land else { continue };
+            let stock = world.quantities[id].stock;
+            out.add(id, l.grown(stock, day));
+            out.set_city(availability, l.available(stock));
+            for patch in &mut self.elsewhere {
+                patch[k] += l.grown(patch[k], day);
+            }
+        }
+        if let (Some(c), Some(w)) = (&self.set.camps, &self.set.wild) {
+            let here = world.quantities[self.wild].stock;
+            let best = (0..self.elsewhere.len()).max_by(|&a, &b| self.elsewhere[a][0].total_cmp(&self.elsewhere[b][0]));
+            let better = best.filter(|&b| self.elsewhere[b][0] > here);
+            let leaving = !self.leaving && here < c.move_below * w.full() && better.is_some();
+            // Decided a day ahead, so that nothing is being gathered when the camp moves.
+            if let (true, Some(b)) = (self.leaving, better) {
+                let stocks = [here, self.set.game.as_ref().map_or(0.0, |_| world.quantities[self.game].stock)];
+                out.add(self.wild, self.elsewhere[b][0] - stocks[0]);
+                if self.set.game.is_some() {
+                    out.add(self.game, self.elsewhere[b][1] - stocks[1]);
+                }
+                self.elsewhere[b] = stocks;
+                self.moves += 1;
+            }
+            self.leaving = leaving;
+            out.set_city(self.moving, leaving as u8 as f64);
         }
     }
 
@@ -164,8 +238,16 @@ impl Domain for Level2 {
         out.push(("fish_left".into(), fish));
         out.push(("fish_young".into(), self.young.iter().sum()));
         out.push(("wood_left".into(), wood));
+        let elsewhere = |k: usize| self.elsewhere.iter().map(|p| p[k]).sum::<f64>();
         if self.set.wild.is_some() {
-            out.push(("wild_left".into(), world.quantities[self.wild].stock));
+            out.push(("wild_left".into(), world.quantities[self.wild].stock + elsewhere(0)));
+        }
+        if self.set.game.is_some() {
+            out.push(("game_left".into(), world.quantities[self.game].stock + elsewhere(1)));
+        }
+        if self.set.camps.is_some() {
+            out.push(("camp_moves".into(), self.moves as f64));
+            self.moves = 0;
         }
         let collapsed = fish < 0.01 * self.set.fish.per_hectare * self.set.hectares || self.set.wood.depleted(wood);
         out.push(("collapsed".into(), collapsed as u8 as f64));

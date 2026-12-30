@@ -171,6 +171,11 @@ mod tests {
         let city = json!({"quantities": {"fish": {"food": true}, "wild_food": {"food": true}, "wood": {}}});
         let level2 = json!({"level": 2, "parameters": {"hectares": 10, "fish": {"per_hectare": 100}, "wild": {"quantity": "wild_food", "hectares": 5, "per_hectare": 6}}});
         assert_eq!(food_stocks(&city, &level2), [("fish_left".to_string(), 1000.0), ("wild_left".to_string(), 30.0)]);
+        // Game counts too, and every camp's patch holds as much again.
+        let city = json!({"quantities": {"fish": {"food": true}, "wild_food": {"food": true}, "game": {"food": true}}});
+        let camps = json!({"level": 2, "parameters": {"hectares": 10, "fish": {"per_hectare": 100}, "camps": {"number": 4},
+            "wild": {"quantity": "wild_food", "hectares": 5, "per_hectare": 6}, "game": {"quantity": "game", "hectares": 5, "per_hectare": 2}}});
+        assert_eq!(food_stocks(&city, &camps), [("fish_left".to_string(), 1000.0), ("wild_left".to_string(), 120.0), ("game_left".to_string(), 40.0)]);
         let level1 = json!({"level": 1, "parameters": {"wild_food": {"capacity": 50}, "wood": {"capacity": 9}}});
         assert_eq!(food_stocks(&city, &level1), [("wild_food_left".to_string(), 50.0)]);
     }

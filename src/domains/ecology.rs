@@ -1,10 +1,9 @@
 //! Ecology, level 1: logistic regrowth of any renewable quantity. Fish are always as easy to catch.
 //!
-//! Water (drinking, supply, drought) belongs in ecology. Not modelled yet.
+//! Drinking water is its own module (water.rs).
 //!
-//! Animals, stubs, not implemented. Fish are the only ones today.
-//! - wild game (deer, boar, birds): a second shared stock, hunted and able to be
-//!   overhunted; needs habitat, which geography would give;
+//! Animals, stubs, not implemented. Fish and game (level 2) are the only ones today.
+//! - kinds of game (deer, boar, birds) and their habitat, which geography would give;
 //! - farm animals (cattle, sheep, pigs, chickens): owned, need feed or pasture, give
 //!   meat, milk, eggs, wool or work; need property and farming first;
 //! - working and companion animals (dogs, cats, horses): help with hunting, guarding,
@@ -47,7 +46,7 @@ pub fn grows(level: u8, settings: &Value, food: &str) -> bool {
     match level {
         0 => settings["per_day"].get(food).is_some(),
         1 => settings.get(food).is_some(),
-        _ => settings.pointer("/wild/quantity").and_then(Value::as_str) == Some(food),
+        _ => ["/wild/quantity", "/game/quantity"].iter().any(|at| settings.pointer(at).and_then(Value::as_str) == Some(food)),
     }
 }
 
@@ -58,10 +57,14 @@ pub fn regrowing(level: Option<u64>, settings: &Value) -> Vec<(String, String, f
     match level {
         Some(1) => settings.as_object().into_iter().flatten().map(|(name, g)| (name.clone(), format!("{name}_left"), g["capacity"].as_f64().unwrap_or(0.0))).collect(),
         Some(2) => {
-            let wild = &settings["wild"];
             let mut all = vec![("fish".to_string(), "fish_left".to_string(), times(&settings["hectares"], &settings["fish"]["per_hectare"]))];
-            if let Some(name) = wild["quantity"].as_str() {
-                all.push((name.to_string(), "wild_left".to_string(), times(&wild["hectares"], &wild["per_hectare"])));
+            // With camps, each patch holds as much again, and the series adds them up.
+            let patches = settings["camps"]["number"].as_f64().unwrap_or(1.0).max(1.0);
+            for (land, series) in [("wild", "wild_left"), ("game", "game_left")] {
+                let land = &settings[land];
+                if let Some(name) = land["quantity"].as_str() {
+                    all.push((name.to_string(), series.to_string(), patches * times(&land["hectares"], &land["per_hectare"])));
+                }
             }
             all
         }

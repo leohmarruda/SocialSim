@@ -324,3 +324,41 @@ fn fingerprint() {
     let differ: Vec<&str> = now.lines().filter(|l| !stored.lines().any(|s| s == *l)).collect();
     assert!(differ.is_empty() && now.lines().count() == stored.lines().count(), "{} results differ, first: {:?}", differ.len(), differ.first());
 }
+
+/// The band's water, spoilage, work by age, hunting and camps each change what happens.
+#[test]
+fn each_part_of_the_band_s_life_has_an_effect() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let run = |change: fn(&mut serde_json::Value)| {
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["time"]["years"] = 5.into();
+        change(&mut changed["domains"]);
+        let record = ["days_hungry", "gathered_per_day", "days_thirsty", "deaths_thirst", "population"];
+        changed["indicators"]["record"] = serde_json::json!(record);
+        let changed: Experiment = serde_json::from_value(changed).unwrap();
+        let condition = changed.conditions()[0].clone();
+        let series = changed.run(&city, &condition, 1, false).unwrap().indicators;
+        record.map(|name| series[name].iter().sum::<f64>())
+    };
+    let [hungry, gathered, thirsty, _, _] = run(|_| {});
+    // A source that fills with far too little: people go thirsty and die of it.
+    let dry = run(|d| d["water"]["parameters"]["inflow"] = 5.into());
+    assert!(dry[2] > thirsty && dry[3] > 0.0, "{dry:?}");
+    // A source that never runs out leaves nobody thirsty.
+    let ample = run(|d| d["water"]["parameters"] = serde_json::json!({}));
+    assert_eq!((ample[2], ample[3]), (0.0, 0.0));
+    let rotting = run(|d| d["food"]["parameters"]["spoils_per_day"] = 0.5.into());
+    assert!(rotting[0] > hungry, "{rotting:?} {hungry}");
+    let all_grown = run(|d| {
+        d["industry"]["parameters"].as_object_mut().unwrap().remove("by_age");
+    });
+    assert_ne!(all_grown[1], gathered);
+    let no_hunting = run(|d| {
+        d["industry"]["parameters"].as_object_mut().unwrap().remove("hunt");
+    });
+    assert_ne!(no_hunting[1], gathered);
+    let staying = run(|d| {
+        d["ecology"]["parameters"].as_object_mut().unwrap().remove("camps");
+    });
+    assert_ne!(staying[1], gathered);
+}

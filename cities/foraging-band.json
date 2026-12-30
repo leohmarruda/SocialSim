@@ -132,6 +132,15 @@
       "sharing": "proportional",
       "food": true
     },
+    "game": {
+      "initial": 0,
+      "sharing": "proportional",
+      "food": true
+    },
+    "water": {
+      "initial": 0,
+      "sharing": "proportional"
+    },
     "wood": {
       "initial": 500,
       "sharing": "proportional"
