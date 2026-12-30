@@ -14,7 +14,13 @@
 //! leads to no pregnancy, and becomes a couple only once both are adults.
 //!
 //! Writes "polycule" (the group's number, or 0) for each person, each person's bonds, "partner" (1 + the first romantic partner, or 0) and
-//! "open_to_many". Every rate here is a guess.
+//! "open_to_many". Every rate here is a guess, except the early-life risk of death.
+//!
+//! Young children die more often: an extra risk of "infant_death_rate" a year at birth,
+//! falling by a factor of e every 1/"infant_death_decline" years. It is the juvenile term
+//! of the Siler curve, with the hunter-gatherer average of Gurven and Kaplan 2007, Table 2
+//! (see research/behaviour-sources.md). That figure covers every cause, illness and
+//! violence included, so lower it where other modules add those.
 //!
 //! Future ideas:
 //! - death rates from a life table, with other modules removing their own causes;
@@ -64,6 +70,19 @@ pub struct Settings {
     /// Age from which adolescents may date; 0 leaves it out.
     #[serde(default)]
     dating_from_age: f64,
+    /// Early-life risk of death, a year, at birth; 0 leaves it out.
+    #[serde(default = "infant_rate")]
+    infant_death_rate: f64,
+    #[serde(default = "infant_decline")]
+    infant_death_decline: f64,
+}
+
+fn infant_rate() -> f64 {
+    0.422
+}
+
+fn infant_decline() -> f64 {
+    1.131
 }
 
 fn open_share() -> f64 {
@@ -412,10 +431,13 @@ impl Domain for Demography {
         if alive >= self.peak {
             (self.peak, self.since_peak) = (alive, [0; 3]);
         }
-        // Death: rises with age, and with hunger and no shelter.
+        // Death: high at birth, rising again with age, and with hunger and no shelter.
         for i in world.living() {
-            let natural = (0.003 + 0.00005 * (0.09 * world.age(i)).exp()) / 365.0;
-            let housed = if world.of(self.sheltered, i) == 0.0 { 3.0 * natural } else { natural };
+            let age = world.age(i);
+            let grown_risk = (0.003 + 0.00005 * (0.09 * age).exp()) / 365.0;
+            let early = self.set.infant_death_rate * (-self.set.infant_death_decline * age).exp() / 365.0;
+            let natural = grown_risk + early;
+            let housed = if world.of(self.sheltered, i) == 0.0 { natural + 2.0 * grown_risk } else { natural };
             let hunger = if world.of(self.hunger, i) > 20.0 { 0.05 } else { 0.0 };
             let roll = rng.draw(DEATH, i, day);
             if roll < housed + hunger {

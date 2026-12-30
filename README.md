@@ -29,6 +29,9 @@ the model from 100 to 10,000 citizens. Both keep the machine awake.
 - The **engine** (`src/engine.rs`) advances one day at a time. Modules never call each
   other: they read and write values declared in `src/domains/vocabulary.rs`, each with one
   writer.
+- **Indicators** are kept by the module that knows them; `src/indicators.rs` gathers them and
+  adds the town-wide ones (`under5_deaths`, `under5_mortality`). Inequality of money is
+  `wealth_gini`, reported when the economy module is in use.
 - **Modules** (`src/domains/`) each cover one domain. Leaving a module out, or level 0, is
   the simplest version. Each file says what it does, what it leaves out and what could come
   later.

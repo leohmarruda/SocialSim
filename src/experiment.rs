@@ -1,7 +1,8 @@
 //! The experiment file, and one replication of it.
 
 use crate::domains::{self, disasters::Disasters, politics::Politics, weather::{Climate, Weather}};
-use crate::engine::{self, step, Indicators, Quantity, Rng, Sex, Sharing, World};
+use crate::indicators::Town;
+use crate::engine::{self, step, Quantity, Rng, Sex, Sharing, World};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -322,6 +323,7 @@ impl Experiment {
         let last = self.last_day();
         let mut run = Run { end: End { day: last, reason: "time", notes: Vec::new() }, day: Vec::new(), indicators: BTreeMap::new(), people: Vec::new(), wiring: world.wiring(), cost: Vec::new(), person_days: 0, seconds: 0.0 };
         let began = std::time::Instant::now();
+        let mut town = Town::default();
         while world.day < last {
             step(&mut world, &mut list, &rng);
             let extinct = self.time.stop_when.iter().any(|s| matches!(s, Stop::Extinct))
@@ -330,10 +332,7 @@ impl Experiment {
                 run.end = End { day: world.day, reason: "extinct", notes: Vec::new() };
             }
             if extinct || world.day == last || world.day % self.indicators.every_days == 0 {
-                let mut now = Indicators::new();
-                for d in &mut list {
-                    d.report(&world, &mut now);
-                }
+                let now = town.collect(&world, &mut list);
                 run.day.push(world.day);
                 for wanted in &self.indicators.record {
                     let Some((_, value)) = now.iter().find(|i| i.0 == *wanted) else {

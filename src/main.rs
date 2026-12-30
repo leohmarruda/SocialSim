@@ -2,6 +2,7 @@ mod bench;
 mod domains;
 mod engine;
 mod experiment;
+mod indicators;
 mod output;
 mod report;
 mod tree;
@@ -175,6 +176,24 @@ mod tests {
         let run = changed.run(&city, &changed.conditions()[0], 5, false).unwrap();
         assert_eq!(run.indicators["temperature"], vec![20.0, 20.0]);
         assert_eq!(run.indicators["wind"], vec![0.0, 0.0]);
+    }
+
+    #[test]
+    fn young_children_die_more_often_with_the_early_life_risk() {
+        let (ex, city) = load("experiments/minimal-city.json").unwrap();
+        let mortality = |rate: f64| {
+            let mut changed = serde_json::to_value(&ex).unwrap();
+            changed["domains"]["demography"]["parameters"]["infant_death_rate"] = rate.into();
+            changed["variables"] = serde_json::json!([]);
+            changed["time"]["years"] = 30.into();
+            changed["indicators"]["record"] = serde_json::json!(["under5_mortality"]);
+            let changed: Experiment = serde_json::from_value(changed).unwrap();
+            let condition = changed.conditions()[0].clone();
+            (1..=5).map(|seed| *changed.run(&city, &condition, seed, false).unwrap().indicators["under5_mortality"].last().unwrap()).sum::<f64>() / 5.0
+        };
+        let (without, with) = (mortality(0.0), mortality(0.422));
+        println!("under-5 mortality {without:.3} -> {with:.3}");
+        assert!(with > without + 0.1, "{without} -> {with}");
     }
 
     /// Places and each institution, against the same town without that one change.

@@ -326,6 +326,8 @@
     "every_days": 365,
     "record": [
       "population",
+      "under5_deaths",
+      "under5_mortality",
       "days_hungry",
       "life_satisfaction",
       "illnesses",

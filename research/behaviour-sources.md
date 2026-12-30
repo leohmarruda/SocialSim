@@ -33,5 +33,9 @@ Searched 2026-12-29. **Nothing here has been read in full.** Every figure comes 
 - [Janssen, DeCaro and Lee 2022, JASSS](https://doi.org/10.18564/jasss.4706): agent model of trust and communication in commons experiments, calibrated on data. **Best candidate to reproduce first.**
 - [CoMSES model library](https://arbutus.comses.net/codebases/8a059ef7-7e5e-4d04-8643-075f15c07a29/): small commons models with code (norms, sanctions).
 
+## Early-life deaths (our `infant_death_rate`, `infant_death_decline`)
+- [Gurven and Kaplan 2007, Population and Development Review 33(2)](https://gurven.anth.ucsb.edu/sites/secure.lsit.ucsb.edu.anth.d7_gurven/files/sitefiles/papers/GurvenKaplan2007pdr.pdf), Table 2: Siler model, hazard = a1 exp(-b1 x) + a2 + a3 exp(b3 x). Average hunter-gatherer: a1 0.422, b1 1.131, a2 0.013, a3 1.47e-4, b3 0.086; 57% survive to 15. **Table 2 and the model description read** (2026-12-30); the rest of the paper not.
+- **For the model:** we take a1 and b1 only. The other terms stay our own. The figures cover all causes, so they double count with the health, violence and disaster modules.
+
 ## Not yet searched
 Fish life history (birth and death rates by species), birth and death rates in small pre-industrial communities, hunter-gatherer food sharing.
