@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Run inspector</title>
+<style>
+:root{--page:#f9f9f9;--surface:#fff;--ink:#191919;--muted:#666;--grid:#e7e7e7;--axis:#c2c2c2;--s1:#257de0;--pick:#e8f1fc}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--muted:#9c9c9c;--grid:#303030;--axis:#474747;--s1:#338ced;--pick:#14283f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 64px}
+h1{margin:0 0 4px;font-size:24px}h2{font-size:18px;margin:28px 0 8px}h3{font-size:14px;margin:0 0 6px;font-weight:600}
+p{margin:4px 0}.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:12px 14px}
+.scroll{overflow:auto;max-height:460px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:3px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface);cursor:pointer;font-weight:600}
+td.l,th.l{text-align:left}
+tr.who{cursor:pointer}tr.picked{background:var(--pick)}
+#bar{position:sticky;top:0;background:var(--page);padding:8px 0;z-index:2;display:flex;gap:8px;align-items:center}
+#slider{flex:1}
+button{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--axis);border-radius:6px;padding:2px 10px;cursor:pointer}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--muted);font-size:11px}
+ul{margin:4px 0;padding-left:20px}
+a{color:var(--s1);cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<p id="facts" class="muted"></p>
+<h2>Deaths in the recorded span</h2>
+<div class="card scroll"><table id="deaths"></table></div>
+<div id="bar"><button id="prev" aria-label="previous day">&#8592;</button><input type="range" id="slider" aria-label="day"><button id="next" aria-label="next day">&#8594;</button><strong id="date"></strong></div>
+<div class="card"><p id="town"></p><ul id="events"></ul></div>
+<h2>People</h2>
+<p class="muted">Click a person to follow them. Click a heading to sort.</p>
+<div class="card scroll"><table id="people"></table></div>
+<div id="one"></div>
+</main>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent), $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const fmt = v => v == null ? '' : typeof v !== 'number' ? String(v) : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en') : Number(v.toPrecision(3)).toString();
+const when = d => `year ${Math.floor(d / 365)}, day ${d % 365 + 1}`;
+const days = D.days, people = D.people, first = D.from, end = first + days.length;
+const byId = new Map(people.map(p => [p.id, p]));
+const age = (p, d) => (d - p.born) / 365;
+const link = id => { const a = el('a', '#' + id); a.onclick = () => follow(id); return a; };
+
+$('title').textContent = `${D.experiment}, run ${D.run_id}`;
+document.title = $('title').textContent;
+$('facts').textContent = `Seed ${D.seed}. ${Object.entries(D.variables).map(([k, v]) => k.split('.').pop() + ' = ' + JSON.stringify(v)).join(', ')}. ` +
+  `Recorded: ${when(first)} to ${when(end - 1)}. The run ended in year ${(D.end.day / 365).toFixed(1)} (${[D.end.reason, ...D.end.notes].join(', ')}).`;
+
+// Deaths, grouped by cause and age.
+const dead = people.filter(p => p.died != null && p.died >= first && p.died < end);
+(() => {
+  const groups = [['under 5', 0, 5], ['5 to 15', 5, 15], ['16 to 59', 15, 60], ['60 and over', 60, 1e9]];
+  const causes = [...new Set(dead.map(p => p.cause || 'not recorded'))].sort();
+  const t = $('deaths');
+  if (!dead.length) { t.insertRow().append(el('td', 'Nobody died in this span.', 'l')); return; }
+  const hr = t.insertRow(); ['cause', ...groups.map(g => g[0]), 'all'].forEach((h, k) => hr.append(el('th', h, k ? '' : 'l')));
+  causes.forEach(c => { const tr = t.insertRow(), theirs = dead.filter(p => (p.cause || 'not recorded') === c);
+    tr.append(el('td', c, 'l'));
+    groups.forEach(([, a, b]) => tr.append(el('td', theirs.filter(p => age(p, p.died) >= a && age(p, p.died) < b).length || '')));
+    tr.append(el('td', theirs.length)); });
+})();
+
+// What happened on each day, from the register and the meetings.
+const events = new Map();
+const note = (d, who, parts) => { if (d >= first && d < end) { if (!events.has(d)) events.set(d, []); events.get(d).push({ who, parts }); } };
+people.forEach(p => {
+  if (p.born >= 0 && p.parents) note(p.born - 1, [p.id, ...p.parents], () => [link(p.id), ' born to ', link(p.parents[0]), ' and ', link(p.parents[1])]);
+  if (p.born >= 0 && !p.parents) note(p.born - 1, [p.id], () => [link(p.id), ' arrived, aged ', age(p, p.born).toFixed(0)]);
+  if (p.died != null) note(p.died, [p.id], () => [link(p.id), ` died aged ${age(p, p.died).toFixed(1)}: ${p.cause || 'cause not recorded'}`]);
+  if (p.left != null) note(p.left, [p.id], () => [link(p.id), ' left town']);
+});
+days.forEach((day, k) => day.met.forEach(([a, b, , act]) => {
+  if (act === 'assault') note(first + k, [a, b], () => [link(a), ' assaulted ', link(b)]);
+  if (act === 'sexual_violence') note(first + k, [a, b], () => [link(a), ' committed sexual violence against ', link(b)]);
+}));
+
+let at = 0, picked = null, sortBy = 0, down = false;
+const names = days[0].names;
+const rowOf = (day, id) => day.people.find(r => r[0] === id);
+
+function showDay() {
+  const day = days[at], d = first + at;
+  $('slider').value = at; $('date').textContent = when(d);
+  $('town').textContent = [...Object.entries(day.stocks), ...Object.entries(day.city)].map(([k, v]) => `${k} ${fmt(v)}`).join(' · ');
+  const list = $('events'); list.textContent = '';
+  const today = events.get(d) || [];
+  if (!today.length) list.append(el('li', 'No births, deaths, moves or violence.', 'muted'));
+  today.forEach(e => { const li = el('li'); li.append(...e.parts()); list.append(li); });
+
+  const t = $('people'); t.textContent = '';
+  const head = ['id', 'sex', 'age', ...names, ...day.got_names.map(n => n + ' got')];
+  const rows = day.people.map(r => [r[0], byId.get(r[0]).sex, +age(byId.get(r[0]), d).toFixed(1), ...r[1], ...r[2]]);
+  rows.sort((a, b) => ((a[sortBy] ?? -Infinity) > (b[sortBy] ?? -Infinity) ? 1 : (a[sortBy] ?? -Infinity) < (b[sortBy] ?? -Infinity) ? -1 : 0) * (down ? -1 : 1));
+  const hr = t.insertRow();
+  head.forEach((h, k) => { const th = el('th', h); th.onclick = () => { down = sortBy === k ? !down : true; sortBy = k; showDay(); }; hr.append(th); });
+  rows.forEach(r => { const tr = t.insertRow(); tr.className = 'who' + (r[0] === picked ? ' picked' : '');
+    r.forEach(v => tr.append(el('td', fmt(v)))); tr.onclick = () => follow(r[0]); });
+  if (picked != null) showLinks();
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+const s = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+
+function chart(name, points) {
+  const card = el('div', null, 'card'); card.append(el('h3', name));
+  const W = 300, H = 110, L = 40, R = 6, T = 6, B = 18;
+  const values = points.map(p => p[1]);
+  let lo = Math.min(0, ...values), hi = Math.max(...values); if (hi <= lo) hi = lo + 1;
+  const x = d => L + (W - L - R) * (d - first) / Math.max(1, days.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': name }, card);
+  [0, 1].forEach(f => { const v = lo + f * (hi - lo);
+    s('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: `var(${f ? '--grid' : '--axis'})` }, svg);
+    s('text', { x: L - 4, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = fmt(v); });
+  s('polyline', { points: points.map(p => `${x(p[0])},${y(p[1])}`).join(' '), fill: 'none', stroke: 'var(--s1)', 'stroke-width': 1.5 }, svg);
+  svg.onclick = e => { const box = svg.getBoundingClientRect(), px = (e.clientX - box.left) / box.width * W;
+    at = Math.max(0, Math.min(days.length - 1, Math.round((px - L) / (W - L - R) * (days.length - 1)))); showDay(); };
+  return card;
+}
+
+// Ties and bonds on the last day they were kept, up to the day shown.
+function showLinks() {
+  const box = $('links'); if (!box) return;
+  box.textContent = '';
+  let k = at; while (k >= 0 && !days[k].links) k--;
+  const mine = k >= 0 && days[k].links.filter(l => l[0] === picked);
+  if (!mine || !mine.length) { box.append(el('p', 'No ties or bonds recorded then.', 'muted')); return; }
+  box.append(el('p', 'As of ' + when(first + k), 'muted'));
+  mine.forEach(([, relation, list]) => {
+    const p = el('p'); p.append(`${relation} (${list.length}): `);
+    list.slice().sort((a, b) => b[1] - a[1]).slice(0, 12).forEach(([other, v0, v1], n) => p.append(n ? ', ' : '', link(other), ` ${fmt(v0)}/${fmt(v1)}`));
+    box.append(p);
+  });
+}
+
+function follow(id) {
+  picked = id;
+  const p = byId.get(id), box = $('one'); box.textContent = '';
+  if (!p) return;
+  box.append(el('h2', `Person #${id}`));
+  const card = el('div', null, 'card'); box.append(card);
+  const who = el('p'); who.append(`${p.sex}, born ${p.born < 0 ? 'before the run' : when(p.born)}`,
+    p.died != null ? `, died ${when(p.died)} aged ${age(p, p.died).toFixed(1)} (${p.cause || 'cause not recorded'})` : p.left != null ? `, left ${when(p.left)}` : ', alive at the end of the run');
+  if (p.parents) who.append('; mother ', link(p.parents[0]), ', father ', link(p.parents[1]));
+  const children = people.filter(c => c.parents && c.parents.includes(id));
+  if (children.length) { who.append('; children '); children.forEach((c, n) => who.append(n ? ', ' : '', link(c.id))); }
+  card.append(who);
+  const list = el('ul');
+  [...events.keys()].sort((a, b) => a - b).forEach(d => events.get(d).filter(e => e.who.includes(id)).forEach(e => {
+    const li = el('li'); const go = el('a', when(d)); go.onclick = () => { at = d - first; showDay(); }; li.append(go, ': ', ...e.parts()); list.append(li); }));
+  card.append(list);
+  const ties = el('div'); ties.id = 'links'; card.append(ties);
+  const grid = el('div', null, 'charts'); box.append(grid);
+  const series = new Map();
+  days.forEach((day, k) => { const r = rowOf(day, id); if (!r) return;
+    const add = (n, v) => { if (v == null) return; if (!series.has(n)) series.set(n, []); series.get(n).push([first + k, v]); };
+    day.names.forEach((n, i) => add(n, r[1][i])); day.got_names.forEach((n, i) => add(n + ' got', r[2][i])); });
+  if (!series.size) grid.append(el('p', 'This person is not in the recorded span.', 'muted'));
+  // Only what changed is worth a chart.
+  series.forEach((points, n) => { if (new Set(points.map(q => q[1])).size > 1) grid.append(chart(n, points)); });
+  showDay();
+}
+
+$('slider').min = 0; $('slider').max = days.length - 1;
+$('slider').oninput = e => { at = +e.target.value; showDay(); };
+$('prev').onclick = () => { at = Math.max(0, at - 1); showDay(); };
+$('next').onclick = () => { at = Math.min(days.length - 1, at + 1); showDay(); };
+showDay();
+</script>
+</body>
+</html>

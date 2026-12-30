@@ -130,7 +130,7 @@ impl Domain for Disasters {
             damage = 1.0 - (1.0 - damage) * (1.0 - severity * HOUSES_LOST[k] * spared);
             for i in world.living() {
                 if rng.draw(DEATHS + k as u64, i, day) < severity * DIE[k] * spared * treated {
-                    out.die(i);
+                    out.die(i, "disaster");
                     self.deaths += 1;
                 }
             }
@@ -192,7 +192,7 @@ pub mod level0 {
             self.events += 1;
             for i in world.living() {
                 if rng.draw(KILLS, i, world.day) < self.set.death_per_person_event {
-                    out.die(i);
+                    out.die(i, "disaster");
                     self.deaths += 1;
                 }
             }

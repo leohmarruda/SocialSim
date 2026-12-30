@@ -105,7 +105,7 @@ impl Domain for Violence {
                 self.victims[victim] = true;
                 self.reported += (rng.draw(REPORT + 100 * k as u64, i, day) < self.set.reported_share) as u32;
                 if !sexual && rng.draw(FATAL, i, day) < self.set.fatal_share {
-                    out.die(victim);
+                    out.die(victim, "violence");
                     self.deaths += 1;
                 }
             }

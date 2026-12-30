@@ -25,6 +25,10 @@ experiments will take, from a small sample of their runs.
 `cargo run --release -- judge results/<name>/<time>` marks every run as passing or failing the
 sustainability test in the spec, and writes `sustainability.json` there.
 
+`cargo run --release -- trace results/<name>/<time>/runs/<run>.json [from_year to_year] [ids]`
+reruns that run with recording on and writes a page to inspect it, day by day and person by
+person. Without years it records the last one.
+
 On Windows, `run-overnight.ps1` runs the large night experiments and `run-bench.ps1` times
 the model from 100 to 10,000 citizens. Both keep the machine awake.
 

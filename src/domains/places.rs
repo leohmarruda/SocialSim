@@ -240,7 +240,7 @@ impl Domain for Places {
                         for i in world.living().filter(|&i| self.home[i] == n) {
                             self.caught += 1;
                             if rng.draw(CAUGHT, i, day) < self.set.death_in_burning_house * strength {
-                                out.die(i);
+                                out.die(i, "house fire");
                             }
                         }
                     }

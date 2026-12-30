@@ -6,6 +6,7 @@ mod indicators;
 mod output;
 mod report;
 mod sustain;
+mod trace;
 mod tree;
 
 use experiment::{City, Experiment};
@@ -61,6 +62,23 @@ fn main() {
         if let Err(e) = timed {
             eprintln!("{e}");
             std::process::exit(1);
+        }
+        return;
+    }
+    // "trace <run file> [from_year to_year] [ids]" reruns a run and writes a page to inspect it.
+    if paths.first().is_some_and(|p| p == "trace") {
+        let done = paths.get(1).ok_or_else(|| "give a run file".to_string()).and_then(|run| {
+            let number = |k: usize| paths[k].parse::<f64>().map_err(|_| format!("'{}' is not a year", paths[k]));
+            let years = if paths.len() > 3 { Some((number(2)?, number(3)?)) } else { None };
+            let people = paths.get(4).map_or(Ok(Vec::new()), |ids| ids.split(',').map(|i| i.parse::<usize>().map_err(|_| format!("'{i}' is not an id"))).collect())?;
+            trace::write(run, years, &people)
+        });
+        match done {
+            Ok(page) => println!("written to {}", page.display()),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
         }
         return;
     }
@@ -226,6 +244,26 @@ mod tests {
         let (without, with) = (mortality(0.0), mortality(0.422));
         println!("under-5 mortality {without:.3} -> {with:.3}");
         assert!(with > without + 0.1, "{without} -> {with}");
+    }
+
+    #[test]
+    fn recording_does_not_change_a_run_and_every_death_has_a_cause() {
+        let (ex, city) = load("experiments/whole.json").unwrap();
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["time"]["years"] = 2.into();
+        let ex: Experiment = serde_json::from_value(changed).unwrap();
+        let condition = ex.conditions()[0].clone();
+        let plain = ex.run(&city, &condition, 3, false).unwrap();
+        let mut days = 0;
+        let watched = ex.run_watched(&city, &condition, 3, false, &mut |world| {
+            assert!(!world.snapshot(&[], true).people.is_empty());
+            days += 1;
+        });
+        let watched = watched.unwrap();
+        assert_eq!(serde_json::to_string(&plain).unwrap(), serde_json::to_string(&watched).unwrap());
+        assert_eq!(days, 730);
+        assert!(plain.people.iter().all(|p| p.died.is_some() == p.cause.is_some()));
+        assert!(plain.people.iter().any(|p| p.died.is_some()), "nobody died, so nothing was checked");
     }
 
     /// Places and each institution, against the same town without that one change.

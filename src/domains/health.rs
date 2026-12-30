@@ -90,7 +90,7 @@ impl Domain for Health {
                 // The chance of dying, spread over the days of the illness.
                 let today = self.set.fatality * frail * hungry * cared / self.set.days_ill as f64;
                 if rng.draw(DIE, i, day) < today {
-                    out.die(i);
+                    out.die(i, "illness");
                     self.deaths += 1;
                 }
                 let left = world.of(self.sick, i) - 1.0;
@@ -150,7 +150,7 @@ pub mod level0 {
         fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
             for i in world.living() {
                 if rng.draw(ILL, i, world.day) < self.set.death_per_person_year / 365.0 {
-                    out.die(i);
+                    out.die(i, "illness");
                     self.deaths += 1;
                 }
             }

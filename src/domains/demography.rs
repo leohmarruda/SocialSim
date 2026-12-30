@@ -442,7 +442,7 @@ impl Domain for Demography {
             let roll = rng.draw(DEATH, i, day);
             if roll < housed + hunger {
                 let cause = if roll < natural { 0 } else if roll < housed { 1 } else { 2 };
-                out.die(i);
+                out.die(i, ["age or illness", "no shelter", "hunger"][cause]);
                 self.deaths[cause] += 1;
                 self.since_peak[cause] += 1;
             }
@@ -580,8 +580,9 @@ pub mod level0 {
             for i in world.living() {
                 let natural = (0.003 + 0.00005 * (0.09 * world.age(i)).exp()) / 365.0;
                 let starving = if world.of(self.hunger, i) > 20.0 { 0.05 } else { 0.0 };
-                if rng.draw(DEATH, i, day) < natural + starving {
-                    out.die(i);
+                let roll = rng.draw(DEATH, i, day);
+                if roll < natural + starving {
+                    out.die(i, if roll < natural { "age or illness" } else { "hunger" });
                     self.deaths += 1;
                 }
             }

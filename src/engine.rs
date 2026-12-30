@@ -28,6 +28,8 @@ pub struct Person {
     pub alive: bool,
     /// The day they died or moved away, and whether it was a move.
     pub gone: Option<(u32, bool)>,
+    /// What a domain said took them.
+    pub cause: Option<&'static str>,
 }
 
 /// One person in the family tree of a run.
@@ -41,6 +43,24 @@ pub struct Member {
     pub born: i64,
     pub died: Option<u32>,
     pub left: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cause: Option<&'static str>,
+}
+
+/// One day as it stood, for inspecting a run. The engine only names what was declared.
+#[derive(Serialize)]
+pub struct Snapshot {
+    pub stocks: std::collections::BTreeMap<String, f64>,
+    pub city: std::collections::BTreeMap<&'static str, f64>,
+    pub names: Vec<&'static str>,
+    pub got_names: Vec<String>,
+    /// Id, the values named in `names`, and what was received of those in `got_names`.
+    pub people: Vec<(usize, Vec<Option<f64>>, Vec<f64>)>,
+    /// Who met: the two, whether it went well, and what they did.
+    pub met: Vec<(usize, usize, bool, &'static str)>,
+    /// Person, relation and what they hold about others; only on some days.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub links: Option<Vec<(usize, &'static str, Vec<(usize, f64, f64)>)>>,
 }
 
 pub type Id = usize;
@@ -287,9 +307,45 @@ impl World {
     pub fn register(&self) -> Vec<Member> {
         let member = |(id, p): (usize, &Person)| {
             let day = |moved: bool| p.gone.filter(|g| g.1 == moved).map(|g| g.0);
-            Member { id, sex: p.sex, parents: p.parents, born: p.born, died: day(false), left: day(true) }
+            Member { id, sex: p.sex, parents: p.parents, born: p.born, died: day(false), left: day(true), cause: p.cause }
         };
         self.people.iter().enumerate().map(member).collect()
+    }
+
+    /// What can be seen of the living (or of `only` those) today.
+    pub fn snapshot(&self, only: &[usize], with_links: bool) -> Snapshot {
+        // Three figures are enough to read, and keep the page small.
+        let short = |x: f64| if x == 0.0 || !x.is_finite() { 0.0 } else { format!("{x:.3e}").parse().unwrap_or(x) };
+        let shown: Vec<usize> = self.living().filter(|&i| only.is_empty() || only.contains(&i)).collect();
+        let used = |v: &&Value| v.wired.writer.is_some();
+        let person: Vec<&Value> = self.values.iter().filter(used).filter(|v| v.spec.scope == Scope::Person).collect();
+        let at = |v: &Value, i: usize| v.data.get(i).copied().filter(|x| !x.is_nan()).map(short);
+        let seen = |i: usize| only.is_empty() || only.contains(&i);
+        Snapshot {
+            stocks: self.quantities.iter().map(|q| (q.name.clone(), short(q.stock))).collect(),
+            city: self.values.iter().filter(used).filter(|v| v.spec.scope == Scope::City).filter_map(|v| Some((v.spec.name, at(v, 0)?))).collect(),
+            names: person.iter().map(|v| v.spec.name).collect(),
+            got_names: self.quantities.iter().map(|q| q.name.clone()).collect(),
+            people: shown.iter().map(|&i| (i, person.iter().map(|v| at(v, i)).collect(), self.quantities.iter().map(|q| short(q.received[i])).collect())).collect(),
+            met: self
+                .contacts
+                .iter()
+                .filter(|c| seen(c.a) || seen(c.b))
+                .map(|c| {
+                    let act = match c.act {
+                        Act::Meet => "meet",
+                        Act::Sex => "sex",
+                        Act::Assault => "assault",
+                        Act::SexualViolence => "sexual_violence",
+                    };
+                    (c.a, c.b, c.good, act)
+                })
+                .collect(),
+            links: with_links.then(|| {
+                let of = |i: usize| self.relations.iter().filter(move |r| !r.of[i].is_empty()).map(move |r| (i, r.spec.name, r.of[i].iter().map(|l| (l.other, short(l.values[0]), short(l.values[1]))).collect()));
+                shown.iter().flat_map(|&i| of(i)).collect()
+            }),
+        }
     }
 
     pub fn living(&self) -> impl Iterator<Item = usize> + '_ {
@@ -299,7 +355,7 @@ impl World {
     /// Adds a person of the given age in years.
     pub fn add_person(&mut self, sex: Sex, age: f64, parents: Option<(usize, usize)>) {
         let born = self.day as i64 - (age * 365.0) as i64;
-        self.people.push(Person { sex, born, parents, alive: true, gone: None });
+        self.people.push(Person { sex, born, parents, alive: true, gone: None, cause: None });
         for r in &mut self.relations {
             r.of.push(Vec::new());
         }
@@ -319,7 +375,7 @@ pub struct Intents {
     additions: Vec<(Id, f64)>,
     writes: Vec<(Id, usize, f64)>,
     joining: Vec<(Sex, f64, Option<(usize, usize)>)>,
-    gone: Vec<(usize, bool)>, // and whether they moved away
+    gone: Vec<(usize, bool, &'static str)>, // whether they moved away, and why they are gone
     contacts: Vec<Contact>,
     links: Vec<(Id, usize, Vec<Link>)>,
 }
@@ -357,12 +413,12 @@ impl Intents {
     pub fn set_links(&mut self, relation: Id, person: usize, links: Vec<Link>) {
         self.links.push((relation, person, links));
     }
-    pub fn die(&mut self, person: usize) {
-        self.gone.push((person, false));
+    pub fn die(&mut self, person: usize, cause: &'static str) {
+        self.gone.push((person, false, cause));
     }
     /// Moves away. Like a death, the person takes no further part.
     pub fn leave(&mut self, person: usize) {
-        self.gone.push((person, true));
+        self.gone.push((person, true, ""));
     }
 }
 
@@ -476,10 +532,10 @@ pub fn step(world: &mut World, domains: &mut [Box<dyn Domain>], rng: &Rng) {
     // Someone who both died and moved on the same day is counted as dead.
     let mut gone = intents.gone;
     gone.sort();
-    for (person, moved) in gone {
+    for (person, moved, cause) in gone {
         let p = &mut world.people[person];
         if p.alive {
-            (p.alive, p.gone) = (false, Some((day, moved)));
+            (p.alive, p.gone, p.cause) = (false, Some((day, moved)), (!moved).then_some(cause));
         }
     }
     world.day += 1;

@@ -250,6 +250,11 @@ impl Experiment {
     }
 
     pub fn run(&self, city: &City, condition: &Condition, seed: u64, reverse: bool) -> Result<Run, String> {
+        self.run_watched(city, condition, seed, reverse, &mut |_| {})
+    }
+
+    /// The same run, showing the world to `watch` after each day. It can only look.
+    pub fn run_watched(&self, city: &City, condition: &Condition, seed: u64, reverse: bool, watch: &mut dyn FnMut(&World)) -> Result<Run, String> {
         let quantities = city
             .quantities
             .iter()
@@ -326,6 +331,7 @@ impl Experiment {
         let mut town = Town::default();
         while world.day < last {
             step(&mut world, &mut list, &rng);
+            watch(&world);
             let extinct = self.time.stop_when.iter().any(|s| matches!(s, Stop::Extinct))
                 && world.living().next().is_none();
             if extinct {

@@ -231,7 +231,7 @@ function familyOrder(people) {
 }
 
 const about = p => `#${p.id} ${p.sex}, born year ${years(p.born)}` +
-  (p.died != null ? `, died year ${years(p.died)} aged ${years(p.died - p.born)}` : p.left != null ? `, left year ${years(p.left)}` : ', alive at the end') +
+  (p.died != null ? `, died year ${years(p.died)} aged ${years(p.died - p.born)}${p.cause ? ' of ' + p.cause : ''}` : p.left != null ? `, left year ${years(p.left)}` : ', alive at the end') +
   (p.parents ? `; mother #${p.parents[0]}, father #${p.parents[1]}` : '; founder or newcomer');
 
 function familyTree(people, end) {

@@ -37,7 +37,7 @@ viewer that only reads files; the engine draws nothing.
 | Stage | Shows | Needs | Useful for |
 |---|---|---|---|
 | 1. Run report (done: `report.html`) | warnings, plausibility flags, conditions table, series over time, why towns died, one run with its series and family tree | only the result files | prima facie plausibility |
-| 2. Inspector | one day or one person: age, ties, hunger, what they did, events such as births, deaths, fires and cases | a recording switch that reruns a chosen seed and writes a trace | finding why something happened |
+| 2. Inspector (first version done: `trace`) | one day or one person: age, ties, hunger, what they did, events such as births, deaths, fires and cases | a recording switch that reruns a chosen seed and writes a trace | finding why something happened |
 | 3. Map replay | houses, people, fires and places over time | stage 2, `geography` level 2, and positions in the trace | spatial checks |
 
 - A run is repeatable, so nothing detailed has to be stored until someone asks: rerun the
@@ -46,7 +46,8 @@ viewer that only reads files; the engine draws nothing.
 - Recording must not change results; a test compares a run with and without it.
 - Proposed form: a single HTML page that opens local files, with no server.
 
-Stage 1 fits beside step 2 above; stages 2 and 3 when a result needs explaining.
+Stage 1 fits beside step 2 above; stages 2 and 3 when a result needs explaining. Stage 2 does
+not yet show fires or court cases.
 
 ## Performance optimization (planned)
 Where it stands: replications already run one per core. A single run uses one core. At
