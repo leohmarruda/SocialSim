@@ -20,7 +20,7 @@ About 30 people, moving camp, living from gathering, hunting and fishing.
 | Food brought in by age, women | Ache and Hiwi 600–2,500 kcal/day as adults; Hadza about 3,600 | [K], Fig. 2, read off a chart |
 | Time on getting food | Hadza about 6–7 hours a day | [E], Fig. 2, read off a chart |
 | Band size | about 30 | **Our assumption**, not checked against a source |
-| Camp moves a year | not found | |
+| Camp moves a year | median 5.5, mean 7.4, range 0 to 58 (312 societies); Hadza 6.5 to 7; Ache before settlement 75 to 100 | [S], text and Table 3; [GKr] |
 
 ## 2. Fishing village
 About 100 people in one place, living mostly from a lake or river (`cities/village.json`).
@@ -262,7 +262,7 @@ magnitude at any group size; r² about 0.23), but the model is still far at the 
 Enlarging the land alone would not work: yields per hectare would need to fall with it, and
 the camp now moves only for wild food.
 
-**Camp moves a year:** no source could be read.
+**Camp moves a year** (read later the same day): see the table for the foraging band.
 
 ## Moving camp for game, 2026-12-31
 The camp now also moves when game runs low ("for_game"), but then only to a camp where
@@ -306,6 +306,8 @@ The better they are at fishing, the less they get from the lake.
 - The four camps share one lake, so moving camp never rests it.
 
 ## Sources
+- [S] [Smith et al. 2010, Current Anthropology 51](https://www.gurven.anth.ucsb.edu/sites/secure.lsit.ucsb.edu.anth.d7_gurven/files/sitefiles/papers/smithetal2010HGs.pdf): the section on production systems and Table 3; figures as compiled by Marlowe 2005.
+- [GKr] [Greaves and Kramer, chapter 4, ANU Press](https://press-files.anu.edu.au/downloads/press/n4128/pdf/ch04.pdf): Hadza, 6.5 moves a year on average, range 4 to 20 (citing Marlowe 2010).
 - [H] [Hamilton et al. 2007, PNAS 104](https://doi.org/10.1073/pnas.0611197104): Table 1 and the results; data from Binford 2001.
 - [GK] [Gurven and Kaplan 2007, Population and Development Review 33(2)](https://gurven.anth.ucsb.edu/sites/secure.lsit.ucsb.edu.anth.d7_gurven/files/sitefiles/papers/GurvenKaplan2007pdr.pdf): Table 2 and the text around it.
 - [K] [Kaplan, Hill, Lancaster and Hurtado 2000, Evolutionary Anthropology 9](https://www.unm.edu/~hkaplan/KaplanHillLancasterHurtado_2000_LHEvolution.pdf): Fig. 2 and the text on Fig. 3.

@@ -135,3 +135,96 @@ Years 2-5, the fixed band.
 work goes on water and moving, on game land that is probably too small. No single error
 explains it. **Next:** find sources for water-fetching time, moves a year and yields per area;
 then H4, whether a growing band eats up any gain.
+
+### H4: pass mark, written before the run (2026-12-31)
+The growing band (births and arrivals as set), 100 runs of 50 years, compared over years 41-50.
+**H4 holds** if each gain that fed the fixed band (no water cost; gathering yield doubled; wild
+and game land doubled) gives at least 10% more people, and hunger stays above 5%.
+
+### H4: holds for land, fails for yield (2026-12-31)
+The growing band, years 41-50. "Plentiful water" is ten times the source's inflow.
+
+| Change | People | Hungry | People, plentiful water | Hungry, plentiful water |
+|---|---|---|---|---|
+| None | 38.5 | 59% | 39.0 | 59% |
+| No water cost | 37.2 | 45% | | |
+| Gathering yield doubled | 37.5 | 8% | 38.0 | 9% |
+| Wild and game land doubled | 35.4 | 38% | **75.0** | **64%** |
+
+- **As marked, H4 fails:** no gain gave 10% more people.
+- **With doubled land the cause was water.** Deaths from thirst appeared in 98 of 100 runs (5
+  before). A band of more than about 40 outgrows the source in the dry season of a dry year.
+  With plentiful water the band nearly doubles and is as hungry as before: **land turns into
+  people**, so more land alone cannot end hunger.
+- **A better yield does not turn into people.** Numbers rise at first (44.5 in years 11-20,
+  against 39.5) and then fall back, with less wild food left standing. Likely the land is drawn
+  down; not tested (H5).
+- The source's inflow (150) is a guess, and it is a second limit on numbers, unnoticed until now.
+
+**Next:** H5, stocks over the years, with the gathering gain. Then H7, land size, which must
+vary water with it.
+
+### H5: pass mark, written before the run (2026-12-31)
+The growing band, 100 runs of 50 years, as set and with the gathering yield doubled, both with
+plentiful water. **H5 holds** if wild food, game or fish in years 41-50 is under half of full
+and at least 10% below years 2-5. Also recorded, as another explanation of gains that fade: the
+share of people under 16.
+
+### H5: stocks fall early, then hold (2026-12-31)
+Share of full, plentiful water. All in the growing band.
+
+| Years | As set: wild / game / fish | Gathering doubled: wild / game / fish |
+|---|---|---|
+| 1 | 78 / 37 / 9% | 56 / 100 / 18% |
+| 2-5 | 68 / 36 / 9% | 46 / 91 / 16% |
+| 11-20 | 59 / 32 / 9% | 36 / 51 / 12% |
+| 41-50 | 58 / 31 / 9% | 45 / 64 / 14% |
+
+- **No stock keeps running down over 50 years.** Most of the fall is in the first years.
+- The mark did not say whether "10% below" meant points or a share. In points, H5 fails for
+  every stock. As a share, game (as set, 36 -> 31%) and fish (gathering doubled, 16 -> 14%) just
+  pass. Either way the fall is small.
+- Fish end at 9% of full as set and never recover, as the fishing rule implies.
+- **The gathering gain fades** (45.3 people in years 11-20, 38.0 in 41-50). Two things coincide,
+  not yet separated:
+  - **camp moves rise from 11 to 72 a year**, each losing a day's work: up to a fifth of all
+    days;
+  - under-16s rise from 41% to 48% of the band, so more eaters for each worker.
+- So the camp rule is suspect: it moves whenever a patch is under half and another is better,
+  however little better.
+
+**Camp moves, read after this run** ([communities.md](communities.md)): median 5.5 a year,
+mean 7.4, range 0 to 58 over 312 societies, the Hadza 6.5 to 7, the Ache before settlement 75
+to 100. The model's 14 to 20 as set is above the average but usual enough; 54 to 72 with
+doubled gathering is like the Ache only. An earlier note here that no real band would move so
+often was wrong.
+
+**Next:** test the gathering gain with moves limited, to separate the two causes. Then H7.
+
+### H5a: pass mark, written before the run (2026-12-31)
+As H5, with and without a cap on camp moves (a move is decided only every 52nd day, so at most
+7 a year). **The moving is why the gathering gain fades** if, with the cap, people in years
+41-50 are less than 8% below years 11-20 (16% without) and at least 10% above the capped band
+with gathering as set.
+
+### H5a: fails; moving is not why the gain disappears (2026-12-31)
+People, with plentiful water. The cap held moves to 6.5-7 a year.
+
+| Band | Years 11-20 | Years 41-50 | Hungry, 41-50 | Hunger deaths per 1,000 a year, from year 11 |
+|---|---|---|---|---|
+| As set | 39.5 | 39.0 | 59% | 27 |
+| As set, moves capped | 38.6 | 38.6 | 60% | 26 |
+| Gathering doubled | 45.3 | 38.0 | 9% | 39 |
+| Gathering doubled, moves capped | 34.5 | 34.3 | 10% | 35 |
+
+- With the cap the band no longer rises and falls, but it is **smaller than as set** (34.3 against
+  38.6), so the second mark is not met. Frequent moving is what lets the gain show at first.
+- **The better-gathering band is hungry on far fewer days and yet starves more.** It has more
+  births and more children, who are more of its dead (59% against 51%).
+- So "days hungry" does not tell how dangerous the hunger is. A death needs hunger to build up,
+  which it does only over unbroken days. A likely cause, **not checked**: with hunting ended, the
+  band depends on seasonal wild food and has long lean stretches instead of many small gaps.
+- The camp rule matters little as set: the cap changes nothing there.
+
+**Next:** record how long unbroken hungry stretches last, by season (this also answers the
+open question under V2).
