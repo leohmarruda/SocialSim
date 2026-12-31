@@ -551,3 +551,21 @@ fn the_band_s_food_adds_up() {
         before = held;
     }
 }
+
+/// Long hunger is recorded: a band with nothing to gather goes past the starving line.
+#[test]
+fn unbroken_hunger_is_recorded() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let mut changed = serde_json::to_value(&ex).unwrap();
+    changed["time"]["years"] = 1.into();
+    changed["domains"]["industry"]["parameters"]["gather"]["per_day"] = 0.0.into();
+    changed["domains"]["industry"]["parameters"]["fish_per_day"] = 0.0.into();
+    changed["domains"]["industry"]["parameters"].as_object_mut().unwrap().remove("hunt");
+    let record = ["hungry_stretch", "longest_stretch", "starving_q1", "starving_q2", "starving_q3", "starving_q4"];
+    changed["indicators"]["record"] = serde_json::json!(record);
+    let changed: Experiment = serde_json::from_value(changed).unwrap();
+    let series = changed.run(&city, &changed.conditions()[0].clone(), 1, false).unwrap().indicators;
+    let [mean, longest, q1, q2, q3, q4] = record.map(|name| series[name][0]);
+    let starving = q1 + q2 + q3 + q4;
+    assert!(starving > 0.0 && mean >= 1.0 && longest >= mean && longest <= 365.0, "{starving} {mean} {longest}");
+}

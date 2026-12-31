@@ -104,6 +104,14 @@ pub struct Level2 {
     in_store: f64,
     needed: f64,
     under_half: u64,
+    // Hunger through the year, by quarter.
+    run: Vec<u32>, // days in a row each person has gone without a full meal
+    quarter_days: [u64; 4],
+    quarter_hungry: [u64; 4],
+    quarter_danger: [u64; 4],
+    runs: u64,
+    run_days: u64,
+    longest: u32,
 }
 
 const STEAL: u64 = 310;
@@ -112,11 +120,21 @@ const NOTICED: u64 = 312;
 
 impl Level2 {
     pub fn new(set: Settings) -> Self {
-        Level2 { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0, shared: 0.0, stolen: 0.0, thefts: 0, preserved: 0, wood: 0, smoked_foods: Vec::new(), dried_foods: Vec::new(), smoked: 0.0, dried: 0.0, held: 0.0, taken_in: 0.0, eaten: 0.0, spoiled: 0.0, in_store: 0.0, needed: 0.0, under_half: 0 }
+        Level2 { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0, shared: 0.0, stolen: 0.0, thefts: 0, preserved: 0, wood: 0, smoked_foods: Vec::new(), dried_foods: Vec::new(), smoked: 0.0, dried: 0.0, held: 0.0, taken_in: 0.0, eaten: 0.0, spoiled: 0.0, in_store: 0.0, needed: 0.0, under_half: 0, run: Vec::new(), quarter_days: [0; 4], quarter_hungry: [0; 4], quarter_danger: [0; 4], runs: 0, run_days: 0, longest: 0 }
     }
 
     fn meal(&self, world: &World, person: usize) -> f64 {
         if world.age(person) < self.set.adult_age { self.set.child_meal } else { self.set.adult_meal }
+    }
+
+    /// Counts an unbroken hungry stretch that has just ended, by a full meal or by death.
+    fn end_run(&mut self, person: usize) {
+        let days = std::mem::take(&mut self.run[person]);
+        if days > 0 {
+            self.runs += 1;
+            self.run_days += days as u64;
+            self.longest = self.longest.max(days);
+        }
     }
 
     /// Smokes and dries what nobody needs today. The pool's part is split by need.
@@ -179,9 +197,18 @@ impl Domain for Level2 {
     }
 
     fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
+        self.run.resize(world.people.len(), 0);
+        let mut alive = vec![false; world.people.len()];
+        for i in world.living() {
+            alive[i] = true;
+        }
+        for i in (0..world.people.len()).filter(|&i| !alive[i]) {
+            self.end_run(i);
+        }
         let home = |i: usize| world.of(self.household, i) as usize;
         // Over everyone, since someone who has just died may still have brought food in.
         let top = (0..world.people.len()).map(home).max().unwrap_or(0).max(world.groups(self.store).saturating_sub(1));
+        let quarter = (world.day % 365) as usize * 4 / 365;
         let mut members: Vec<Vec<usize>> = vec![Vec::new(); top + 1];
         for i in world.living() {
             members[home(i)].push(i);
@@ -301,7 +328,16 @@ impl Domain for Level2 {
                 let meals: Vec<(usize, f64)> = members[h].iter().map(|&i| (i, self.meal(world, i))).collect();
                 for (i, got) in serve(world, sharing, weight, young, &meals, &mut larder[h]) {
                     let fed = got >= 1.0;
-                    out.set_person(self.hunger, i, if fed { 0.0 } else { world.of(self.hunger, i) + (1.0 - got) });
+                    let missed = if fed { 0.0 } else { world.of(self.hunger, i) + (1.0 - got) };
+                    out.set_person(self.hunger, i, missed);
+                    self.quarter_days[quarter] += 1;
+                    self.quarter_hungry[quarter] += !fed as u64;
+                    self.quarter_danger[quarter] += (missed > 20.0) as u64;
+                    if fed {
+                        self.end_run(i);
+                    } else {
+                        self.run[i] += 1;
+                    }
                     out.set_person(self.pantry_days, i, (larder[h] + stored[h]) / need[h]);
                     self.hungry += !fed as u64;
                     self.person_days += 1;
@@ -334,6 +370,14 @@ impl Domain for Level2 {
         out.push(("food_in_store".into(), self.in_store));
         out.push(("meals_needed".into(), self.needed));
         out.push(("days_under_half".into(), self.under_half as f64 / self.person_days.max(1) as f64));
+        for q in 0..4 {
+            let days = self.quarter_days[q].max(1) as f64;
+            out.push((format!("hungry_q{}", q + 1), self.quarter_hungry[q] as f64 / days));
+            out.push((format!("starving_q{}", q + 1), self.quarter_danger[q] as f64 / days));
+        }
+        out.push(("hungry_stretch".into(), self.run_days as f64 / self.runs.max(1) as f64));
+        out.push(("longest_stretch".into(), self.longest as f64));
+        (self.quarter_days, self.quarter_hungry, self.quarter_danger, self.runs, self.run_days, self.longest) = ([0; 4], [0; 4], [0; 4], 0, 0, 0);
         (self.taken_in, self.eaten, self.spoiled, self.needed, self.under_half) = (0.0, 0.0, 0.0, 0.0, 0);
         if self.set.preserve.is_some() {
             out.push(("food_smoked".into(), self.smoked));

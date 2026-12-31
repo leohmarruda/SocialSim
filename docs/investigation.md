@@ -228,3 +228,33 @@ People, with plentiful water. The cap held moves to 6.5-7 a year.
 
 **Next:** record how long unbroken hungry stretches last, by season (this also answers the
 open question under V2).
+
+### H6: prediction, written before the run (2026-12-31)
+Why does the better-gathering band starve more? A person risks death once the meals missed
+since their last full meal pass 20. **The guess holds** if, with gathering doubled, unbroken
+hungry stretches are longer than as set, and at least two thirds of the person-days past that
+line fall in the second half of the year, when wild food grows slowly.
+
+### H6: the guess fails (2026-12-31)
+From year 11, plentiful water. Quarters of the model year; wild food grows fast in the first two
+and slowly in the last two. "Past the line" is the share of person-days with more than 20
+meals missed since the last full one.
+
+| Band | Days hungry, quarters 1-4 | Past the line, quarters 1-4 | Mean stretch | Longest in a year |
+|---|---|---|---|---|
+| As set | 67 / 55 / 58 / 64% | 0.39 / 0.03 / 0.02 / 0.18% | 8.6 days | 59 |
+| As set, moves capped | 70 / 58 / 57 / 64% | 0.41 / 0.05 / 0.02 / 0.09% | 11.7 | 58 |
+| Gathering doubled | 22 / 1 / 2 / 21% | 0.85 / 0.00 / 0.00 / 0.12% | 1.9 | 22 |
+| Gathering doubled, capped | 22 / 2 / 2 / 14% | 0.77 / 0.00 / 0.00 / 0.07% | 4.5 | 17 |
+
+- **Stretches are shorter, not longer**, with gathering doubled.
+- **The danger is in quarter 1**, not the second half. It follows the slow-growing half, so wild
+  food is probably at its lowest then; stocks by quarter are not recorded to show it.
+- Still, the better-gathering band has about half as much time again past the line as the band as
+  set, nearly all in quarter 1. This fits its higher hunger deaths.
+- A stretch of about three weeks that passes 20 missed meals means next to nothing to eat. A
+  band that is 22% hungry should not have that unless **food fails to reach some households**.
+  That is the next thing to test.
+
+**Next:** hunger by household in quarter 1: who gets nothing, and whether there is food elsewhere
+in the band at the same time.

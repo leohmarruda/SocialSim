@@ -73,7 +73,7 @@ experiments/fishing-rules.json 17 cbb6d432293971c2
 experiments/fishing-rules.json 18 11b40f7438823367
 experiments/fishing-rules.json 19 f0f40e896ec121ad
 experiments/fishing-rules.json 20 00741fd3cfb46351
-experiments/foraging-band.json 0 958f3c3aa1e314c9
+experiments/foraging-band.json 0 f111a383f55ea932
 experiments/households.json 0 f7b84a234e1ed71f
 experiments/households.json 1 59957a1d61561182
 experiments/households.json 2 bdfe6f7f7d6933d4

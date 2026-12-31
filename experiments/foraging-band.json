@@ -203,6 +203,16 @@
       "food_in_store",
       "meals_needed",
       "days_under_half",
+      "hungry_q1",
+      "hungry_q2",
+      "hungry_q3",
+      "hungry_q4",
+      "starving_q1",
+      "starving_q2",
+      "starving_q3",
+      "starving_q4",
+      "hungry_stretch",
+      "longest_stretch",
       "dating_share"
     ]
   },
