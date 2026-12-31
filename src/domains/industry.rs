@@ -3,7 +3,7 @@
 //!
 //! Optionally ("gather") they can also gather wild food. While the larder is low they
 //! gather instead of fishing when the fishing is closed to them or a day's gathering
-//! brings more than a day's fishing, and after a quota's share is filled they gather for
+//! brings more than a day's fishing brings on average (its catch times its chance), and after a quota's share is filled they gather for
 //! the rest of the day.
 //!
 //! Optionally ("hunt") a fixed share of the workers hunt while the larder is low and there
@@ -222,7 +222,7 @@ impl Domain for Industry {
             let gathering = self.set.gather.as_ref().map_or(0.0, |g| {
                 g.per_day * world.known(self.wild_availability, 0).unwrap_or(1.0) * able() * work * (1.0 - world.of(self.travel[1], i))
             });
-            let fishing = open && hungry && !banned(i) && (gathering <= 0.0 || reach() >= gathering);
+            let fishing = open && hungry && !banned(i) && (gathering <= 0.0 || self.set.luck * reach() >= gathering);
             let hunt = self.set.hunt.as_ref().filter(|h| {
                 // Only while a day's hunt brings at least as much, on average, as gathering.
                 let game = world.city(self.game_availability);

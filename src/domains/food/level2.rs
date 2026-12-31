@@ -8,8 +8,14 @@
 //! most to spare, never the food of that household's meal today. A theft that is noticed
 //! ("noticed_chance") is a bad meeting between the two.
 //!
-//! Reads "household". Writes per household "food", for each person "hunger" and
-//! "pantry_days", and for the city "food_days".
+//! Food can also be kept longer ("preserve"): what a household holds beyond "fresh_days",
+//! and what nobody took from the pool, is smoked (burning wood) or dried, in the same mix as
+//! the day's intake, and spoils more slowly. It is eaten when the fresh food runs short.
+//! What a household keeps beyond "give_above_days" also goes to those who have run out.
+//! The work of smoking and drying is not counted.
+//!
+//! Reads "household". Writes per household "food" and, when preserving, "preserved", for
+//! each person "hunger" and "pantry_days", and for the city "food_days".
 //!
 //! Future ideas:
 //! - giving that depends on ties and past favours;
@@ -19,6 +25,32 @@
 use crate::domains::food::{serve, Sharing};
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Smoke {
+    foods: Vec<String>,
+    wood_per_meal: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Dry {
+    foods: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Preserve {
+    /// Days of fresh food a household holds back.
+    fresh_days: f64,
+    /// Share of the preserved food lost each day.
+    spoils_per_day: f64,
+    #[serde(default)]
+    smoke: Option<Smoke>,
+    #[serde(default)]
+    dry: Option<Dry>,
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -39,6 +71,8 @@ pub struct Settings {
     steal_chance: f64,
     #[serde(default)]
     noticed_chance: f64,
+    #[serde(default)]
+    preserve: Option<Preserve>,
 }
 
 pub struct Level2 {
@@ -56,6 +90,20 @@ pub struct Level2 {
     shared: f64,
     stolen: f64,
     thefts: u32,
+    preserved: Id,
+    wood: Id,
+    smoked_foods: Vec<Id>,
+    dried_foods: Vec<Id>,
+    smoked: f64,
+    dried: f64,
+    held: f64,
+    // The food account since the last report, and what there is now.
+    taken_in: f64,
+    eaten: f64,
+    spoiled: f64,
+    in_store: f64,
+    needed: f64,
+    under_half: u64,
 }
 
 const STEAL: u64 = 310;
@@ -64,11 +112,44 @@ const NOTICED: u64 = 312;
 
 impl Level2 {
     pub fn new(set: Settings) -> Self {
-        Level2 { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0, shared: 0.0, stolen: 0.0, thefts: 0 }
+        Level2 { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0, shared: 0.0, stolen: 0.0, thefts: 0, preserved: 0, wood: 0, smoked_foods: Vec::new(), dried_foods: Vec::new(), smoked: 0.0, dried: 0.0, held: 0.0, taken_in: 0.0, eaten: 0.0, spoiled: 0.0, in_store: 0.0, needed: 0.0, under_half: 0 }
     }
 
     fn meal(&self, world: &World, person: usize) -> f64 {
         if world.age(person) < self.set.adult_age { self.set.child_meal } else { self.set.adult_meal }
+    }
+
+    /// Smokes and dries what nobody needs today. The pool's part is split by need.
+    fn preserve(&mut self, world: &World, out: &mut Intents, need: &[f64], larder: &mut [f64], stored: &mut [f64]) {
+        let Some(p) = &self.set.preserve else { return };
+        let brought = |foods: &[Id]| foods.iter().map(|&f| world.quantities[f].received.iter().sum::<f64>()).sum::<f64>();
+        let all: f64 = (0..world.people.len()).map(|i| world.food_received(i)).sum();
+        let excess: Vec<f64> = (0..larder.len()).map(|h| if h > 0 && need[h] > 0.0 { (larder[h] - p.fresh_days * need[h]).max(0.0) } else { 0.0 }).collect();
+        let surplus = excess.iter().sum::<f64>() + self.loose;
+        if all > 0.0 && surplus > 0.0 {
+            let dried = brought(&self.dried_foods) / all;
+            let mut smoked = brought(&self.smoked_foods) / all;
+            if let Some(s) = p.smoke.as_ref().filter(|s| s.wood_per_meal > 0.0) {
+                // No more than there is wood for.
+                smoked = smoked.min(world.quantities[self.wood].stock / s.wood_per_meal / surplus);
+                out.add(self.wood, -smoked * surplus * s.wood_per_meal);
+            }
+            let kept = smoked + dried;
+            let everyone: f64 = need.iter().skip(1).sum();
+            for h in 1..larder.len() {
+                larder[h] -= excess[h] * kept;
+                stored[h] += excess[h] * kept;
+                if everyone > 0.0 {
+                    stored[h] += self.loose * kept * need[h] / everyone;
+                }
+            }
+            if everyone > 0.0 {
+                self.loose *= 1.0 - kept;
+            }
+            self.smoked += smoked * surplus;
+            self.dried += dried * surplus;
+        }
+        self.held = stored.iter().sum();
     }
 }
 
@@ -83,6 +164,17 @@ impl Domain for Level2 {
         self.store = world.writes("food");
         self.food_days = world.writes("food_days");
         self.outside = world.reads("food_from_outside");
+        if let Some(p) = &self.set.preserve {
+            self.preserved = world.writes("preserved");
+            let ids = |foods: &[String]| foods.iter().map(|f| world.id(f)).collect::<Result<Vec<_>, _>>();
+            if let Some(s) = &p.smoke {
+                self.smoked_foods = ids(&s.foods)?;
+                self.wood = world.id("wood")?;
+            }
+            if let Some(d) = &p.dry {
+                self.dried_foods = ids(&d.foods)?;
+            }
+        }
         Ok(())
     }
 
@@ -95,14 +187,26 @@ impl Domain for Level2 {
             members[home(i)].push(i);
         }
         let kept = 1.0 - self.set.spoils_per_day;
+        self.spoiled += (self.loose + (0..=top).map(|h| world.group(self.store, h)).sum::<f64>()) * self.set.spoils_per_day;
         self.loose *= kept;
         let mut larder: Vec<f64> = (0..=top).map(|h| world.group(self.store, h) * kept).collect();
         let mut to_share = 0.0;
         for i in 0..world.people.len() {
             let got = world.food_received(i);
             if got > 0.0 {
+                self.taken_in += got;
                 larder[home(i)] += got * (1.0 - self.set.shared_share);
                 to_share += got * self.set.shared_share;
+            }
+        }
+        let mut stored: Vec<f64> = vec![0.0; top + 1];
+        if let Some(p) = &self.set.preserve {
+            for h in 1..=top {
+                stored[h] = world.group(self.preserved, h) * (1.0 - p.spoils_per_day);
+                self.spoiled += world.group(self.preserved, h) * p.spoils_per_day;
+                if members[h].is_empty() {
+                    self.loose += std::mem::take(&mut stored[h]);
+                }
             }
         }
         // An empty household's food, and anything outside a household, is pooled.
@@ -114,6 +218,7 @@ impl Domain for Level2 {
         }
         let need: Vec<f64> = members.iter().map(|m| m.iter().map(|&i| self.meal(world, i)).sum()).collect();
         self.loose += world.city(self.outside);
+        self.taken_in += world.city(self.outside);
         // What is shared goes to every household by what it needs.
         let everyone: f64 = need.iter().skip(1).sum();
         if everyone > 0.0 {
@@ -123,6 +228,12 @@ impl Domain for Level2 {
             self.shared += to_share;
         } else {
             self.loose += to_share;
+        }
+        // A household eats its preserved food before it counts as having run out.
+        for h in 1..=top {
+            let taken = (need[h] - larder[h]).clamp(0.0, stored[h]);
+            larder[h] += taken;
+            stored[h] -= taken;
         }
         // The pool goes first to households that have run out, then gifts follow.
         if let Some(keep) = self.set.give_above_days {
@@ -141,6 +252,19 @@ impl Domain for Level2 {
                 let gift = short.min(self.loose);
                 larder[h] += gift;
                 self.loose -= gift;
+            }
+        }
+        // Preserved food beyond what a household keeps also goes to those who have run out.
+        if let Some(keep) = self.set.give_above_days {
+            for h in 1..=top {
+                for v in 1..=top {
+                    let gift = (need[h] - larder[h]).min(stored[v] - keep * need[v]);
+                    if v != h && !members[h].is_empty() && gift > 0.0 {
+                        stored[v] -= gift;
+                        larder[h] += gift;
+                        self.given += gift;
+                    }
+                }
             }
         }
 
@@ -168,6 +292,8 @@ impl Domain for Level2 {
             }
         }
 
+        self.preserve(world, out, &need, &mut larder, &mut stored);
+
         let (mut total, mut all_need) = (self.loose, 0.0);
         for h in 0..=top {
             if h > 0 && !members[h].is_empty() {
@@ -176,15 +302,23 @@ impl Domain for Level2 {
                 for (i, got) in serve(world, sharing, weight, young, &meals, &mut larder[h]) {
                     let fed = got >= 1.0;
                     out.set_person(self.hunger, i, if fed { 0.0 } else { world.of(self.hunger, i) + (1.0 - got) });
-                    out.set_person(self.pantry_days, i, larder[h] / need[h]);
+                    out.set_person(self.pantry_days, i, (larder[h] + stored[h]) / need[h]);
                     self.hungry += !fed as u64;
                     self.person_days += 1;
+                    let meal = self.meal(world, i);
+                    self.needed += meal;
+                    self.eaten += got * meal;
+                    self.under_half += (got < 0.5) as u64;
                 }
             }
             out.set_group(self.store, h, larder[h]);
-            total += larder[h];
+            if self.set.preserve.is_some() {
+                out.set_group(self.preserved, h, stored[h]);
+            }
+            total += larder[h] + stored[h];
             all_need += need[h];
         }
+        self.in_store = total;
         out.set_city(self.food_days, if all_need > 0.0 { total / all_need } else { 0.0 });
     }
 
@@ -194,6 +328,19 @@ impl Domain for Level2 {
         out.push(("food_shared".into(), self.shared));
         out.push(("food_stolen".into(), self.stolen));
         out.push(("thefts".into(), self.thefts as f64));
+        out.push(("food_in".into(), self.taken_in));
+        out.push(("food_eaten".into(), self.eaten));
+        out.push(("food_spoiled".into(), self.spoiled));
+        out.push(("food_in_store".into(), self.in_store));
+        out.push(("meals_needed".into(), self.needed));
+        out.push(("days_under_half".into(), self.under_half as f64 / self.person_days.max(1) as f64));
+        (self.taken_in, self.eaten, self.spoiled, self.needed, self.under_half) = (0.0, 0.0, 0.0, 0.0, 0);
+        if self.set.preserve.is_some() {
+            out.push(("food_smoked".into(), self.smoked));
+            out.push(("food_dried".into(), self.dried));
+            out.push(("preserved_left".into(), self.held));
+            (self.smoked, self.dried) = (0.0, 0.0);
+        }
         (self.hungry, self.person_days, self.given, self.shared, self.stolen, self.thefts) = (0, 0, 0.0, 0.0, 0.0, 0);
     }
 }

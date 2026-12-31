@@ -24,7 +24,8 @@
         "water": "lake",
         "camps": {
           "number": 4,
-          "move_below": 0.5
+          "move_below": 0.5,
+          "for_game": true
         },
         "game": {
           "quantity": "game",
@@ -63,7 +64,13 @@
         "give_above_days": 3,
         "shared_share": 0.5,
         "steal_chance": 0.1,
-        "noticed_chance": 0.5
+        "noticed_chance": 0.5,
+        "preserve": {
+          "fresh_days": 1,
+          "spoils_per_day": 0.005,
+          "smoke": {"foods": ["fish", "game"], "wood_per_meal": 0.05},
+          "dry": {"foods": ["wild_food"]}
+        }
       }
     },
     "household": {
@@ -187,6 +194,15 @@
       "food_shared",
       "food_stolen",
       "thefts",
+      "food_smoked",
+      "food_dried",
+      "preserved_left",
+      "food_in",
+      "food_eaten",
+      "food_spoiled",
+      "food_in_store",
+      "meals_needed",
+      "days_under_half",
       "dating_share"
     ]
   },

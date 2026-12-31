@@ -25,14 +25,16 @@ modern permaculture community. See [communities.md](communities.md).
 |---|---|---|
 | 1 | Reference communities and their figures (first version done) | each has published figures to compare with |
 | 2 | Water (first version done) | a town can go short of it |
-| 3 | Food spoilage and storage (spoilage done; drying and storing not) | a lean season can follow a full one |
+| 3 | Food spoilage and storage (spoilage, drying, smoking and storing first version done) | a lean season can follow a full one |
 | 4 | Work by age (work done; meals still child or adult) | children and elders bring in and eat realistic amounts |
 | 5 | Game hunting, then moving camp (first version done) | a band can follow its food |
 | 6 | Gardens and farming, herding later | the farming and permaculture communities run |
 | 7 | Droughts and bad years for every food source | one bad year reaches all of them |
 
 Next, before any new feature: the foraging band is hungry on most days (communities.md).
-1. Find which food stock runs out, and compare land and game with what real foragers had.
+1. Find which food stock runs out (done: the fish, communities.md), and compare land and game
+   with what real foragers had (read 2026-12-31: food brought in is in the real range, land is far
+   smaller than real; neither changed in the model).
 2. Meet the criteria proposed in communities.md.
 
 ## Still open from before
@@ -193,6 +195,17 @@ The report should show a timeline of what each run discovered, adopted and lost.
 
 **Caution:** conclusions depend on the library, and a model will tend to propose what worked
 historically. Vary strengths or compare separately generated libraries.
+
+## Breaking and repair (noted 2026-12-31, not designed)
+Any object or system can break. It may then be repairable at a cost, or be lost for good.
+
+- Objects: houses, tools, boats, stores of food, water works.
+- Systems: institutions, rules and their enforcement, trade, know-how, a fish or game stock.
+- To settle for each: what makes it break, what repair costs (work, materials, money, time),
+  who pays, and when it can no longer be recovered.
+- In part already there: houses decay, are mended or leave debris; a town's tools are kept only while enough
+  people can make and mend them (technology); know-how can be lost
+  (designed, under Innovation). Not checked across the other modules.
 
 ## Rules
 - A mechanism stays only if it meets "Less is more" in the spec, and needs a test showing

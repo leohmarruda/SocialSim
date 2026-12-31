@@ -65,7 +65,7 @@ Vegetables weigh much and feed little, so the yield in tonnes must not be read a
 | Hunting | yes | – | yes | – |
 | Gardens, farming | – | – | no | no |
 | Water | yes | yes | yes | yes |
-| Storage and spoilage | partly | partly | partly | partly |
+| Storage and spoilage | yes | partly | partly | partly |
 | Work by age | yes | yes | yes | yes |
 | Moving camp | yes | – | – | – |
 | Burial and mourning | yes | yes | yes | yes |
@@ -189,7 +189,124 @@ The curve now comes from [K], Fig. 3 (research/behaviour-sources.md). 100 runs o
   runs, renewal in 42%, eating in none, and the food stocks in none, so the land is also run
   down. Theft is about 50 times the limit.
 
+## Which stock runs out, and drying and smoking, 2026-12-31
+100 runs of 50 years. Average by year, as the band was before preserving.
+
+- **The fish run out.** They fall in year 1 from half of what the lake holds to about 370 of
+  5,000 and stay there; the catch drops from 10.9 meals a day in year 1 to about 2.9.
+- Wild food stays at about two thirds of full across the four camps, so gathering is held
+  back by the work there is, not the land. Game falls to about 40%.
+- The camp moves only when wild food is low, never for game. With four times the wild land it
+  moves less, and hunting falls from 4.0 to 1.2 meals a day.
+- The land and game have still not been compared with what real foragers had: no source read.
+
+One change at a time (share of person-days hungry over 50 years; 62% as it was):
+
+| Change | Hungry |
+|---|---|
+| No spoilage | 58% |
+| Every worker hunts | 60% |
+| Wild land four times larger | 65% |
+| Game land four times larger | 38% |
+| Lake four times larger (the band shrinks to 20) | 27% |
+| Gathering 2.5 a day in place of 1.5 | 16% |
+| No mending (but the band shrinks to 13) | 11% |
+
+**Drying and smoking** (now switched on): fish and game are smoked, which burns wood, and
+gathered food is dried. Preserved food spoils 0.5% a day instead of 5%. These figures, the wood
+per meal (0.05) and the one day of food kept fresh are guesses; the work is not counted.
+
+| Setup | Hungry, years 1-5, without -> with | Hungry, 50 years, without -> with |
+|---|---|---|
+| As set | 58% -> 52% | 62% -> 57% |
+| Gathering 2.5 | 5% -> 3% | 16% -> 11% |
+| Gathering 2.5 and four times the game land | 0% -> 7% | 7% -> 9% |
+
+- It helps a hungry band a little and does not make it sound.
+- Where food is plentiful it can do slight harm, above all in the first years. Why is not known.
+  One likely cause: the band stops getting food when its average store looks full.
+- A first version that never handed preserved food to others did more harm (13% in the last row).
+
+## Food brought in and land used, read 2026-12-31
+
+**Food one adult brings in a day, kcal** ([K], Table 2; men and women, then their plain mean):
+
+| Society | Men | Women | Mean |
+|---|---|---|---|
+| Anbarra | 2,742 | 1,174 | 1,958 |
+| Hiwi | 3,489 | 916 | 2,202 |
+| Onge | 4,000 | 1,021 | 2,511 |
+| Gwi | 2,412 | 3,200 | 2,806 |
+| Arnhem | 4,578 | 2,012 | 3,295 |
+| Ache | 5,590 | 1,055 | 3,323 |
+| !Kung | 3,221 | 3,864 | 3,543 |
+| Nukak | 4,556 | 2,988 | 3,772 |
+| Hadza | 8,089 | 4,397 | 6,243 |
+
+- [E], across 14 foraging societies: men 3,879, women 2,243; 4.5 hours a day on getting food
+  (range 2.6 to 7.0).
+- [K] says the Hadza figures may be unrealistically high.
+- Food eaten per person a day: 2,355 kcal assumed for the !Kung ([K], notes to Table 2).
+
+**The model.** Over 100 runs its adults bring in about 1.1 to 1.3 meals a day (approximate:
+the share of adults was estimated from the run files). If a meal is about 2,500 kcal (our
+assumption), that is about 2,800 to 3,200 kcal: inside the real range, a little under the
+middle. So the yields are **not clearly too low**, and raising gathering to stop the hunger
+is not supported by these figures. It would be supported only for a band like the Hadza.
+
+**Land.** [H] gives home range area against group size for 339 societies: ln(area in km²) =
+4.44 + 0.70 ln(people) for all, and 4.61 + 0.64 ln(people) for those living mostly by
+gathering. For 30 people both give about **900 km²**. The model's band has 10 km² of wild
+food and 10 km² of game (four camps of 250 ha). The scatter in [H] is large (two orders of
+magnitude at any group size; r² about 0.23), but the model is still far at the small end.
+Enlarging the land alone would not work: yields per hectare would need to fall with it, and
+the camp now moves only for wild food.
+
+**Camp moves a year:** no source could be read.
+
+## Moving camp for game, 2026-12-31
+The camp now also moves when game runs low ("for_game"), but then only to a camp where
+neither wild food nor game is under half. 100 runs of 50 years.
+
+| Share of person-days hungry, 50 years | Without | With |
+|---|---|---|
+| As set | 57% | 62% |
+| Gathering 2.5 | 11% | 13% |
+
+- As set, with it on: moves a year 10 -> 17, people at the end 31 -> 37, dying before 5
+  44% -> 41%, game left 868 -> 666. No band died out. Why hunger rises while the band grows
+  is not checked; more mouths on the same food is one likely reason.
+- A first rule, moving to whichever camp had more of the two together, was far worse: 99
+  moves a year, gathering down from 17 to 7 meals a day, 71% hungry.
+- How often real foragers move has not been read, so 17 a year is not checked.
+- It does not cure the hunger.
+
+## Why the band overfishes the lake, 2026-12-31
+A hungry adult fishes whenever a day's catch (4 meals times the share of fish still there,
+full from 1,000 fish) is at least a day's gathering (1.5). Fishing therefore stays worth it
+until the stock is near 1.5 / 4 x 1,000 = 375. Nothing in the band holds anyone back.
+
+| Catch per fisher per day at a full lake | Predicted stock | Stock in years 10-50 | Catch per day |
+|---|---|---|---|
+| 2 | 750 | 755 | 4.3 |
+| 4 (as set) | 375 | 361 | 2.9 |
+| 8 | 188 | 172 | 1.4 |
+
+The better they are at fishing, the less they get from the lake.
+
+- By our arithmetic the lake can give at most about 5 meals a day, at about 1,000-1,500 fish.
+  The band needs roughly 30, so even a well-kept lake covers about a sixth.
+- Closing the fishing under 1,200 fish: stock 1,201, catch 4.8, hunger over 50 years 62% -> 42%.
+- A town quota of 4.5 a day left the stock at 3,300 and the catch at 2.9, with 67% hungry:
+  split among all adults, much of it goes unused.
+- The comparison ignored that only 80% of fishing days bring anything ("luck"). **Fixed**:
+  stock 361 -> 449, catch 2.9 -> 3.4, hunger 62% -> 60%. The table above is from before.
+- No custom of leaving a depleted lake alone is added: a basic simulation should not carry
+  customs particular to one community (decided 2026-12-31).
+- The four camps share one lake, so moving camp never rests it.
+
 ## Sources
+- [H] [Hamilton et al. 2007, PNAS 104](https://doi.org/10.1073/pnas.0611197104): Table 1 and the results; data from Binford 2001.
 - [GK] [Gurven and Kaplan 2007, Population and Development Review 33(2)](https://gurven.anth.ucsb.edu/sites/secure.lsit.ucsb.edu.anth.d7_gurven/files/sitefiles/papers/GurvenKaplan2007pdr.pdf): Table 2 and the text around it.
 - [K] [Kaplan, Hill, Lancaster and Hurtado 2000, Evolutionary Anthropology 9](https://www.unm.edu/~hkaplan/KaplanHillLancasterHurtado_2000_LHEvolution.pdf): Fig. 2 and the text on Fig. 3.
 - [E] [Kraft et al. 2021, Science 374](https://doi.org/10.1126/science.abf0130): Fig. 2 and the text beside it.

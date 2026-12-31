@@ -98,6 +98,10 @@ impl Wild {
 struct Camps {
     number: usize,
     move_below: f64, // move when the wild food here is under this share of a full patch
+    /// Also move when only the game here is under that share, but then only to a camp
+    /// where neither is, so that the band does not wander between poor camps.
+    #[serde(default)]
+    for_game: bool,
 }
 
 #[derive(Deserialize)]
@@ -211,8 +215,15 @@ impl Domain for Level2 {
         if let (Some(c), Some(w)) = (&self.set.camps, &self.set.wild) {
             let here = world.quantities[self.wild].stock;
             let best = (0..self.elsewhere.len()).max_by(|&a, &b| self.elsewhere[a][0].total_cmp(&self.elsewhere[b][0]));
-            let better = best.filter(|&b| self.elsewhere[b][0] > here);
-            let leaving = !self.leaving && here < c.move_below * w.full() && better.is_some();
+            let mut better = best.filter(|&b| self.elsewhere[b][0] > here);
+            let low = here < c.move_below * w.full();
+            if let Some(g) = self.set.game.as_ref().filter(|g| c.for_game && !low && world.quantities[self.game].stock < c.move_below * g.full()) {
+                let enough = |p: &[f64; 2]| p[0] >= c.move_below * w.full() && p[1] >= c.move_below * g.full();
+                better = (0..self.elsewhere.len()).filter(|&p| enough(&self.elsewhere[p])).max_by(|&a, &b| self.elsewhere[a][1].total_cmp(&self.elsewhere[b][1]));
+            } else if !low && !self.leaving {
+                better = None;
+            }
+            let leaving = !self.leaving && better.is_some();
             // Decided a day ahead, so that nothing is being gathered when the camp moves.
             if let (true, Some(b)) = (self.leaving, better) {
                 let stocks = [here, self.set.game.as_ref().map_or(0.0, |_| world.quantities[self.game].stock)];

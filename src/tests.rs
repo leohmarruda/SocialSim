@@ -374,6 +374,8 @@ fn each_part_of_the_band_s_life_has_an_effect() {
         d["ecology"]["parameters"].as_object_mut().unwrap().remove("camps");
     });
     assert_ne!(staying[1], gathered);
+    let for_wild_food_only = run(|d| d["ecology"]["parameters"]["camps"]["for_game"] = false.into());
+    assert_ne!(for_wild_food_only[1], gathered);
 }
 
 /// Every town buries and mourns its dead; where that takes work, less else gets done.
@@ -507,4 +509,45 @@ fn several_partners_need_demography_level_2() {
     assert_eq!(run(1, None).unwrap(), 0.0);
     assert!(run(2, Some(0.8)).unwrap() > 0.0);
     assert!(run(1, Some(0.8)).err().unwrap().contains("level 2"));
+}
+
+/// What nobody needs today is smoked or dried, keeps longer and is eaten later.
+#[test]
+fn surplus_food_is_smoked_and_dried() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let run = |spoils: f64| {
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["time"]["years"] = 5.into();
+        // Plenty to gather, so that there is something over.
+        changed["domains"]["industry"]["parameters"]["gather"]["per_day"] = 3.0.into();
+        changed["domains"]["food"]["parameters"]["preserve"]["spoils_per_day"] = spoils.into();
+        let record = ["food_smoked", "food_dried", "preserved_left"];
+        changed["indicators"]["record"] = serde_json::json!(record);
+        let changed: Experiment = serde_json::from_value(changed).unwrap();
+        let condition = changed.conditions()[0].clone();
+        let series = changed.run(&city, &condition, 1, false).unwrap().indicators;
+        record.map(|name| series[name].iter().sum::<f64>())
+    };
+    let [smoked, dried, kept] = run(0.005);
+    assert!(smoked > 0.0 && dried > 0.0 && kept > 0.0, "{smoked} {dried} {kept}");
+    assert!(run(1.0)[2] < kept);
+}
+
+/// No food appears or vanishes: what comes in is eaten, spoils or is still there.
+#[test]
+fn the_band_s_food_adds_up() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let mut changed = serde_json::to_value(&ex).unwrap();
+    changed["time"]["years"] = 5.into();
+    let record = ["food_in", "food_eaten", "food_spoiled", "food_in_store", "meals_needed"];
+    changed["indicators"]["record"] = serde_json::json!(record);
+    let changed: Experiment = serde_json::from_value(changed).unwrap();
+    let series = changed.run(&city, &changed.conditions()[0].clone(), 1, false).unwrap().indicators;
+    let mut before = 0.0;
+    for k in 0..series["food_in"].len() {
+        let [came, eaten, spoiled, held, needed] = record.map(|name| series[name][k]);
+        assert!((before + came - eaten - spoiled - held).abs() < 1e-6, "year {k}: {before} + {came} != {eaten} + {spoiled} + {held}");
+        assert!(came > 0.0 && eaten <= needed + 1e-6, "year {k}");
+        before = held;
+    }
 }

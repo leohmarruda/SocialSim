@@ -58,6 +58,7 @@ pub const VALUES: &[Shared] = &[
     amount("productivity", City, "times the starting yield"),
     amount("pantry_days", Person, "days"),
     amount("food", Group, "meals"),
+    amount("preserved", Group, "meals"),
     amount("hunger", Person, "days of food missed"),
     part("sheltered"),
     amount("thirst", Person, "days of water missed"),

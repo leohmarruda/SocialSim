@@ -1,0 +1,98 @@
+## SCREEN
+children_first: conditions=29 runs=14500 baseline extinct 277/500 = 55.4%  why={'not_replaced': 1, 'starved': 276}
+  law.penalty: base=graduated none->52.6%  fixed->95.0%
+  law.detection: base=0.2 0.05->96.0%  0.5->57.6%
+  law.ban_days: base=7 3->19.0%  30->87.6%
+  law.forget_days: base=365 90->40.8%  1000->80.2%
+  law.temptation: base=0.2 0->19.0%  0.4->77.4%
+  law.hunger_push: base=0.3 0->18.0%  0.6->76.8%
+  law.contagion: base=0.5 0->26.2%  1->70.4%
+  law.deterrence: base=0.3 0->73.4%  0.6->34.8%
+  ecology.fish.birth_rate: base=0.025 0.02->53.4%  0.035->54.0%
+  ecology.fish.death_rate: base=0.002 0.0015->55.4%  0.003->54.4%
+  ecology.fish.full_catch_above: base=20 10->52.8%  30->55.0%
+  ecology.hectares: base=200 150->55.8%  300->52.8%
+  industry.luck: base=0.8 0.7->66.2%  0.9->34.4%
+  migration.arrivals_per_year: base=0.2 0.1->37.4%  0.5->70.4%
+adults_first: conditions=29 runs=14500 baseline extinct 1/500 = 0.2%  why={'not_replaced': 1}
+  law.penalty: base=graduated none->2.2%  fixed->1.4%
+  law.detection: base=0.2 0.05->1.2%  0.5->0.2%
+  law.ban_days: base=7 3->0.2%  30->2.0%
+  law.forget_days: base=365 90->0.4%  1000->0.2%
+  law.temptation: base=0.2 0->0.2%  0.4->0.2%
+  law.hunger_push: base=0.3 0->0.2%  0.6->0.2%
+  law.contagion: base=0.5 0->0.4%  1->0.4%
+  law.deterrence: base=0.3 0->0.2%  0.6->0.2%
+  ecology.fish.birth_rate: base=0.025 0.02->0.4%  0.035->0.2%
+  ecology.fish.death_rate: base=0.002 0.0015->0.2%  0.003->0.2%
+  ecology.fish.full_catch_above: base=20 10->0.8%  30->0.2%
+  ecology.hectares: base=200 150->1.0%  300->0.2%
+  industry.luck: base=0.8 0.7->0.2%  0.9->0.2%
+  migration.arrivals_per_year: base=0.2 0.1->0.6%  0.5->0.0%
+equal: conditions=29 runs=14500 baseline extinct 35/500 = 7.0%  why={'not_replaced': 1, 'starved': 34}
+  law.penalty: base=graduated none->49.8%  fixed->15.8%
+  law.detection: base=0.2 0.05->10.2%  0.5->7.4%
+  law.ban_days: base=7 3->1.2%  30->55.0%
+  law.forget_days: base=365 90->1.0%  1000->23.0%
+  law.temptation: base=0.2 0->4.4%  0.4->6.0%
+  law.hunger_push: base=0.3 0->0.4%  0.6->7.0%
+  law.contagion: base=0.5 0->3.8%  1->7.6%
+  law.deterrence: base=0.3 0->6.0%  0.6->2.4%
+  ecology.fish.birth_rate: base=0.025 0.02->7.4%  0.035->6.8%
+  ecology.fish.death_rate: base=0.002 0.0015->7.2%  0.003->7.6%
+  ecology.fish.full_catch_above: base=20 10->6.8%  30->6.8%
+  ecology.hectares: base=200 150->8.2%  300->6.8%
+  industry.luck: base=0.8 0.7->5.2%  0.9->6.2%
+  migration.arrivals_per_year: base=0.2 0.1->3.4%  0.5->9.4%
+total screen runs 43500
+## MIGRATION
+runs 18000
+children_first   % extinct by 100y; rows=arrivals, cols=departures 0/0.1/0.3
+  arr 0 46.0  98.4  100.0  causes@dep0: {'founders_had_no_children': 2, 'not_replaced': 226, 'starved': 2}
+  arr 0.1 0.4  41.8  98.8  causes@dep0: {'not_replaced': 1, 'starved': 1}
+  arr 0.2 0.2  18.8  85.8  causes@dep0: {'not_replaced': 1}
+  arr 0.5 0.0  4.6  34.2  causes@dep0: {}
+adults_first   % extinct by 100y; rows=arrivals, cols=departures 0/0.1/0.3
+  arr 0 46.4  98.4  100.0  causes@dep0: {'founders_had_no_children': 2, 'not_replaced': 230}
+  arr 0.1 0.4  41.4  99.0  causes@dep0: {'not_replaced': 2}
+  arr 0.2 0.2  19.4  86.0  causes@dep0: {'not_replaced': 1}
+  arr 0.5 0.0  4.6  35.6  causes@dep0: {}
+equal   % extinct by 100y; rows=arrivals, cols=departures 0/0.1/0.3
+  arr 0 46.2  98.4  100.0  causes@dep0: {'founders_had_no_children': 2, 'not_replaced': 226, 'starved': 3}
+  arr 0.1 0.2  42.2  99.0  causes@dep0: {'not_replaced': 1}
+  arr 0.2 0.2  18.8  87.4  causes@dep0: {'not_replaced': 1}
+  arr 0.5 0.0  4.6  37.8  causes@dep0: {}
+## GRID
+runs 36000
+water=lake ha=200 penalty=none: % extinct, cols quota None/10/15/20/30
+   children_first   98.7   51.0   93.7   98.7   98.7
+   adults_first      7.0    2.3    5.0    5.7    6.0
+   equal            72.0   47.7   57.7   65.7   71.0
+water=lake ha=200 penalty=graduated: % extinct, cols quota None/10/15/20/30
+   children_first   98.7   57.7   53.3   97.3   99.0
+   adults_first      7.0    0.3    3.7    8.0    7.0
+   equal            72.0    4.7    7.7   41.3   69.3
+water=lake ha=400 penalty=none: % extinct, cols quota None/10/15/20/30
+   children_first   94.0    0.3    5.0   26.7   87.3
+   adults_first      3.3    0.3    0.3    0.7    3.3
+   equal            42.0    0.7    7.0   24.3   36.0
+water=lake ha=400 penalty=graduated: % extinct, cols quota None/10/15/20/30
+   children_first   94.0   54.7   42.0    1.3   24.0
+   adults_first      3.3    0.3    0.3    0.3    1.7
+   equal            42.0    5.0    1.7    0.3    2.3
+water=river ha=200 penalty=none: % extinct, cols quota None/10/15/20/30
+   children_first   99.0   63.3   99.3   98.7   98.3
+   adults_first      0.7    0.3    0.7    0.7    0.7
+   equal            57.0   30.7   48.0   53.7   56.7
+water=river ha=200 penalty=graduated: % extinct, cols quota None/10/15/20/30
+   children_first   99.0   53.0   94.3   99.7   98.7
+   adults_first      0.7    0.3    0.7    0.7    0.7
+   equal            57.0    5.0   19.0   49.7   57.3
+water=river ha=400 penalty=none: % extinct, cols quota None/10/15/20/30
+   children_first   97.3    0.3    6.0   45.3   96.0
+   adults_first      0.3    0.3    0.3    0.3    0.3
+   equal            34.0    1.3    7.0   12.0   30.0
+water=river ha=400 penalty=graduated: % extinct, cols quota None/10/15/20/30
+   children_first   97.3   55.3   45.7    5.7   90.3
+   adults_first      0.3    0.3    0.3    0.3    0.3
+   equal            34.0    4.7    1.7    1.0   10.0
