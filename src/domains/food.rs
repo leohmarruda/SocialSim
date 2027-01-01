@@ -83,7 +83,7 @@ impl Domain for Food {
         let need: f64 = meals.iter().map(|m| m.1).sum();
         let (sharing, weight, young) = (self.set.sharing, self.set.child_weight, self.set.adult_age);
         for (i, got) in serve(world, sharing, weight, young, &meals, &mut self.larder) {
-            let fed = got >= 1.0;
+            let fed = full(got, 1.0);
             out.set_person(self.hunger, i, if fed { 0.0 } else { world.of(self.hunger, i) + (1.0 - got) });
             self.hungry += !fed as u64;
             self.person_days += 1;
@@ -95,6 +95,12 @@ impl Domain for Food {
         out.push(("days_hungry".into(), self.hungry as f64 / self.person_days.max(1) as f64));
         (self.hungry, self.person_days) = (0, 0);
     }
+}
+
+/// Whether there is enough for a meal. Shares are sums of fractions, so a hair short of a
+/// full meal is a full meal.
+pub fn full(food: f64, meal: f64) -> bool {
+    food >= meal - 1e-9
 }
 
 /// Divides a larder among those at the table, given each one's meal. Returns the share of
@@ -140,7 +146,7 @@ pub fn serve(
                 Sharing::Equal => fraction,
                 Sharing::ChildrenPriority if child(i) => children,
                 Sharing::ChildrenPriority => adults,
-                _ if *larder >= meal => 1.0,
+                _ if full(*larder, meal) => 1.0,
                 _ => 0.0,
             };
             *larder = (*larder - got * meal).max(0.0);
@@ -153,6 +159,7 @@ pub fn serve(
 /// and whoever has more than three days' food gives part of the rest to those they have
 /// ties with who are short. One input: that part.
 pub mod level0 {
+    use crate::domains::food::full;
     use crate::domains::vocabulary::{BONDS, TIES};
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
 
@@ -249,7 +256,7 @@ pub mod level0 {
             let (mut stored, mut wanted) = (0.0, 0.0);
             for i in world.living() {
                 let got = fraction[feeder[i]];
-                let fed = got >= 1.0;
+                let fed = full(got, 1.0);
                 out.set_person(self.hunger, i, if fed { 0.0 } else { world.of(self.hunger, i) + (1.0 - got) });
                 self.hungry += !fed as u64;
                 self.person_days += 1;
@@ -274,4 +281,12 @@ pub mod level0 {
             (self.hungry, self.person_days, self.given) = (0, 0, 0.0);
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn rounding_does_not_count_as_a_missed_meal() {
+    // Three meals of a tenth add up to a hair more than 0.3.
+    assert!(full(0.3 / (0.1 + 0.1 + 0.1), 1.0));
+    assert!(!full(0.999, 1.0));
 }

@@ -22,7 +22,7 @@
 //! - gardens and private stores;
 //! - households that hoard in bad times.
 
-use crate::domains::food::{serve, Sharing};
+use crate::domains::food::{full, serve, Sharing};
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -327,7 +327,7 @@ impl Domain for Level2 {
                 let (sharing, weight, young) = (self.set.sharing, self.set.child_weight, self.set.adult_age);
                 let meals: Vec<(usize, f64)> = members[h].iter().map(|&i| (i, self.meal(world, i))).collect();
                 for (i, got) in serve(world, sharing, weight, young, &meals, &mut larder[h]) {
-                    let fed = got >= 1.0;
+                    let fed = full(got, 1.0);
                     let missed = if fed { 0.0 } else { world.of(self.hunger, i) + (1.0 - got) };
                     out.set_person(self.hunger, i, missed);
                     self.quarter_days[quarter] += 1;

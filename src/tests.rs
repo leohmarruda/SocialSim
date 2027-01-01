@@ -353,15 +353,22 @@ fn each_part_of_the_band_s_life_has_an_effect() {
         let series = changed.run(&city, &condition, 1, false).unwrap().indicators;
         record.map(|name| series[name].iter().sum::<f64>())
     };
-    let [hungry, gathered, thirsty, _, _] = run(|_| {});
+    let [_, gathered, thirsty, _, _] = run(|_| {});
     // A source that fills with far too little: people go thirsty and die of it.
     let dry = run(|d| d["water"]["parameters"]["inflow"] = 5.into());
     assert!(dry[2] > thirsty && dry[3] > 0.0, "{dry:?}");
     // A source that never runs out leaves nobody thirsty.
     let ample = run(|d| d["water"]["parameters"] = serde_json::json!({}));
     assert_eq!((ample[2], ample[3]), (0.0, 0.0));
-    let rotting = run(|d| d["food"]["parameters"]["spoils_per_day"] = 0.5.into());
-    assert!(rotting[0] > hungry, "{rotting:?} {hungry}");
+    // Without preserving, since a surplus is otherwise smoked or dried before it can rot.
+    let fresh = run(|d| {
+        d["food"]["parameters"].as_object_mut().unwrap().remove("preserve");
+    });
+    let rotting = run(|d| {
+        d["food"]["parameters"].as_object_mut().unwrap().remove("preserve");
+        d["food"]["parameters"]["spoils_per_day"] = 0.5.into();
+    });
+    assert!(rotting[0] > fresh[0], "{rotting:?} {fresh:?}");
     let all_grown = run(|d| {
         d["industry"]["parameters"].as_object_mut().unwrap().remove("by_age");
     });

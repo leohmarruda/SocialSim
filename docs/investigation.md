@@ -258,3 +258,67 @@ meals missed since the last full one.
 
 **Next:** hunger by household in quarter 1: who gets nothing, and whether there is food elsewhere
 in the band at the same time.
+
+### H6a: predictions, written before the run (2026-12-31)
+Quarter 1, from year 11. **Food fails to reach some households** if people past the line eat
+under a quarter of a meal a day while others in the band have food to spare. A second guess, from
+reading the code: some "hungry" days may be full meals lost to rounding in the sharing sums.
+
+### H6a: not shown (2026-12-31)
+Quarter 1, from year 11, plentiful water, from a temporary build.
+
+| | As set | Gathering doubled |
+|---|---|---|
+| Person-days hungry | 68% | 24% |
+| Past the line | 0.38% | 0.74% |
+| Meal eaten on those days, mean | 0.62 | 0.48 |
+| Those days with under a quarter meal | 12% | 33% |
+| Household size, past the line (adults) | 3.3 (1.8) | 4.2 (1.9) |
+| Band's food in store after meals, all quarter-1 days | 0.3 days | 4.1 days |
+| Hungry days that are only rounding | 1.5% | 2.6% |
+
+- **The first prediction fails as written:** past the line people eat about half a meal, not under
+  a quarter.
+- With gathering doubled the band does hold food in quarter 1, but this was averaged over all
+  days, **not only the days someone was past the line**. So it does not show that food was there
+  while they went short.
+- **Households keeping three days of food before giving is not the cause.** Keeping one day left
+  hunger deaths no lower (gathering doubled: 39 -> 42 per 1,000 a year; as set: 27 -> 24).
+- **Rounding is a real fault, though small:** a meal of 0.999999999 counts as missed, so the
+  meals missed are not reset. Not yet fixed.
+
+**Next:** fix the rounding; then record the food in other households on the very days someone
+is past the line.
+
+### H6b: prediction, written before the run (2026-12-31)
+After the rounding fix. **Food fails to reach the starving** if, on at least half of the
+person-days past the line (quarter 1, from year 11), other households hold after meals at least
+as much food as that person's household was short that day.
+
+### Rounding fixed (2026-12-31)
+A share a hair under 1 now counts as a full meal, also under the "children first" and "adults
+first" rules, where it could have left a person with nothing.
+- 27 stored results changed, in 9 experiments, the village ones included. Earlier reports and the
+  tables above were made before the fix; how much their figures move is not measured.
+- It also showed that **in the band, fresh food never rots**: households keep one day fresh,
+  which is today's meal, and preserve the rest. A test of spoilage had passed only through
+  rounding noise, and now checks spoilage without preserving.
+
+### H6b: fails (2026-12-31)
+Quarter 1, from year 11, plentiful water, after the fix, from a temporary build.
+
+| On person-days past the line | As set | Gathering doubled |
+|---|---|---|
+| Others hold at least what the household is short | 37% | 18% |
+| Mean shortfall of the household, meals | 1.03 | 1.70 |
+| Mean food others hold after meals (all of it preserved) | 1.60 | 0.57 |
+| Share of the band fed in full that day | 12% | 9% |
+
+- **The starving days are mostly days when the whole band is short.** About nine people in ten
+  get less than a full meal.
+- Food does sit with others on a part of those days (37% as set), held as preserved stores under
+  the three-day rule. Keeping one day instead changed hunger deaths little (H6a).
+- So the danger is a **lean season the band cannot bridge**: too little is put by before it.
+
+**Next:** why stores are not built up in the good quarters. People stop getting food once the
+average store looks full (10 days wanted), and the work of preserving is not counted.
