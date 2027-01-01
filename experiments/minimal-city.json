@@ -92,7 +92,7 @@
       "houses",
       "fish_left",
       "wood_left",
-      "days_hungry"
+      "days_hungry", "food_eaten", "meals_needed", "days_under_half"
     ]
   },
   "replications": 100,

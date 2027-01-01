@@ -151,7 +151,7 @@
       "departures",
       "illness_deaths",
       "disaster_deaths",
-      "days_hungry",
+      "days_hungry", "food_eaten", "meals_needed", "days_under_half",
       "food_given",
       "houses",
       "bans",

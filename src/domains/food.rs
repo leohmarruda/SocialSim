@@ -53,11 +53,12 @@ pub struct Food {
     larder: f64,
     hungry: u64,
     person_days: u64,
+    account: Account,
 }
 
 impl Food {
     pub fn new(set: Settings) -> Self {
-        Food { set, hunger: 0, food_days: 0, outside: 0, larder: 0.0, hungry: 0, person_days: 0 }
+        Food { set, hunger: 0, food_days: 0, outside: 0, larder: 0.0, hungry: 0, person_days: 0, account: Account::default() }
     }
 
     fn meal(&self, world: &World, person: usize) -> f64 {
@@ -83,6 +84,8 @@ impl Domain for Food {
         let need: f64 = meals.iter().map(|m| m.1).sum();
         let (sharing, weight, young) = (self.set.sharing, self.set.child_weight, self.set.adult_age);
         for (i, got) in serve(world, sharing, weight, young, &meals, &mut self.larder) {
+            let meal = self.meal(world, i);
+            self.account.add(got, meal);
             let fed = full(got, 1.0);
             out.set_person(self.hunger, i, if fed { 0.0 } else { world.of(self.hunger, i) + (1.0 - got) });
             self.hungry += !fed as u64;
@@ -93,7 +96,33 @@ impl Domain for Food {
 
     fn report(&mut self, _: &World, out: &mut Indicators) {
         out.push(("days_hungry".into(), self.hungry as f64 / self.person_days.max(1) as f64));
+        self.account.report(self.person_days, out);
         (self.hungry, self.person_days) = (0, 0);
+    }
+}
+
+/// What was eaten against what was needed, and the person-days with less than half a meal,
+/// since the last record. The sustainability test reads these.
+#[derive(Default)]
+struct Account {
+    eaten: f64,
+    needed: f64,
+    under_half: u64,
+}
+
+impl Account {
+    /// One person's day: the share of a meal they got, and the size of their meal.
+    fn add(&mut self, got: f64, meal: f64) {
+        self.eaten += got * meal;
+        self.needed += meal;
+        self.under_half += (got < 0.5) as u64;
+    }
+
+    fn report(&mut self, person_days: u64, out: &mut Indicators) {
+        out.push(("food_eaten".into(), self.eaten));
+        out.push(("meals_needed".into(), self.needed));
+        out.push(("days_under_half".into(), self.under_half as f64 / person_days.max(1) as f64));
+        *self = Account::default();
     }
 }
 
@@ -159,7 +188,7 @@ pub fn serve(
 /// and whoever has more than three days' food gives part of the rest to those they have
 /// ties with who are short. One input: that part.
 pub mod level0 {
-    use crate::domains::food::full;
+    use crate::domains::food::{full, Account};
     use crate::domains::vocabulary::{BONDS, TIES};
     use crate::engine::{Domain, Indicators, Intents, Rng, World};
 
@@ -179,11 +208,12 @@ pub mod level0 {
         given: f64,
         hungry: u64,
         person_days: u64,
+        account: Account,
     }
 
     impl Level0 {
         pub fn new(set: Settings) -> Self {
-            Level0 { set, hunger: 0, pantry_days: 0, food_days: 0, outside: 0, store: Vec::new(), given: 0.0, hungry: 0, person_days: 0 }
+            Level0 { set, hunger: 0, pantry_days: 0, food_days: 0, outside: 0, store: Vec::new(), given: 0.0, hungry: 0, person_days: 0, account: Account::default() }
         }
     }
 
@@ -256,6 +286,7 @@ pub mod level0 {
             let (mut stored, mut wanted) = (0.0, 0.0);
             for i in world.living() {
                 let got = fraction[feeder[i]];
+                self.account.add(got, meal(i));
                 let fed = full(got, 1.0);
                 out.set_person(self.hunger, i, if fed { 0.0 } else { world.of(self.hunger, i) + (1.0 - got) });
                 self.hungry += !fed as u64;
@@ -278,6 +309,7 @@ pub mod level0 {
         fn report(&mut self, _: &World, out: &mut Indicators) {
             out.push(("days_hungry".into(), self.hungry as f64 / self.person_days.max(1) as f64));
             out.push(("food_given".into(), self.given));
+            self.account.report(self.person_days, out);
             (self.hungry, self.person_days, self.given) = (0, 0, 0.0);
         }
     }

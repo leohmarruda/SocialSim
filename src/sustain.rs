@@ -4,7 +4,8 @@
 //! - people survive: never extinct, and the mean population over the last 10 years is at
 //!   least 80% of the starting one;
 //! - people renew themselves: births are at least 90% of deaths over the last 20 years;
-//! - people eat: the share of person-days hungry is below 5% in every year;
+//! - people eat: in every year at least 90% of the meals needed are eaten, and under 5% of
+//!   person-days have less than half a meal;
 //! - the food lasts: for every food stock that regrows (fish, wild food), in the last 20
 //!   years it never falls to 30% of what the untouched lake or land holds, and is not
 //!   falling: the mean of the last 10 years is at least 75% of the mean of the 10 before.
@@ -12,8 +13,8 @@
 //! A condition is sustainable if at least 90% of its runs pass. An extinct run is judged on
 //! the years it had; it fails the first two in any case.
 //!
-//! The run must record yearly: population, births, deaths, days_hungry and, for each such
-//! food stock, the stock left.
+//! The run must record yearly: population, births, deaths, food_eaten, meals_needed,
+//! days_under_half and, for each such food stock, the stock left.
 
 use crate::domains::ecology;
 use crate::files::read_json;
@@ -24,7 +25,8 @@ use std::path::Path;
 const YEAR: u64 = 365;
 const PEOPLE_KEPT: f64 = 0.8;
 const BIRTHS_PER_DEATH: f64 = 0.9;
-const HUNGRY_MOST: f64 = 0.05;
+const EATEN_LEAST: f64 = 0.9;
+const UNDER_HALF_MOST: f64 = 0.05;
 const STOCK_LEAST: f64 = 0.3;
 const NOT_FALLING: f64 = 0.75;
 const RUNS_PASSING: f64 = 0.9;
@@ -37,7 +39,9 @@ struct Series<'a> {
     population: Vec<f64>,
     births: Vec<f64>,
     deaths: Vec<f64>,
-    hungry: Vec<f64>,
+    eaten: Vec<f64>,
+    needed: Vec<f64>,
+    under_half: Vec<f64>,
     /// Each food stock that regrows: its yearly figures and what it holds untouched.
     stocks: Vec<(Vec<f64>, f64)>,
 }
@@ -63,7 +67,9 @@ fn judge(s: &Series, founders: f64, extinct: bool) -> [bool; 4] {
     let mean = |x: Vec<f64>| x.iter().sum::<f64>() / x.len().max(1) as f64;
     let survive = !extinct && mean(span(&s.population, 10, 0)) >= PEOPLE_KEPT * founders;
     let renew = !extinct && span(&s.births, 20, 0).iter().sum::<f64>() >= BIRTHS_PER_DEATH * span(&s.deaths, 20, 0).iter().sum::<f64>();
-    let eat = s.hungry.iter().all(|&h| h < HUNGRY_MOST);
+    // A year with nobody to feed has nothing to fall short of.
+    let fed = s.eaten.iter().zip(&s.needed).all(|(&e, &n)| e >= EATEN_LEAST * n);
+    let eat = fed && s.under_half.iter().all(|&h| h < UNDER_HALF_MOST);
     let resource = s.stocks.iter().all(|(stock, full)| {
         let before = span(stock, 20, 10);
         span(stock, 20, 0).iter().all(|&x| x > STOCK_LEAST * full)
@@ -116,7 +122,7 @@ pub fn assess(folder: &str) -> Result<String, String> {
                 return Err("the test needs ecology level 1 or 2 with a food stock that regrows".into());
             }
             let stocks = stocks.into_iter().map(|(name, full)| Ok((series(&name)?, full))).collect::<Result<_, String>>()?;
-            let s = Series { day: &day, population: series("population")?, births: series("births")?, deaths: series("deaths")?, hungry: series("days_hungry")?, stocks };
+            let s = Series { day: &day, population: series("population")?, births: series("births")?, deaths: series("deaths")?, eaten: series("food_eaten")?, needed: series("meals_needed")?, under_half: series("days_under_half")?, stocks };
             let [survive, renew, eat, resource] = judge(&s, founders, run["end"]["reason"] == "extinct");
             let run_id = run["run_id"].as_str().unwrap_or_default().to_string();
             verdicts.push(Verdict { run_id, pass: survive && renew && eat && resource, survive, renew, eat, resource });
@@ -137,7 +143,7 @@ pub fn assess(folder: &str) -> Result<String, String> {
         all.push(json!({"id": id, "variables": condition["variables"], "sustainable": sustainable, "share_passing": shares[0], "runs": verdicts}));
     }
     let out = folder.join("sustainability.json");
-    let report = json!({"people_kept": PEOPLE_KEPT, "births_per_death": BIRTHS_PER_DEATH, "hungry_most": HUNGRY_MOST, "stock_least": STOCK_LEAST, "not_falling": NOT_FALLING, "runs_passing": RUNS_PASSING, "conditions": all});
+    let report = json!({"people_kept": PEOPLE_KEPT, "births_per_death": BIRTHS_PER_DEATH, "eaten_least": EATEN_LEAST, "under_half_most": UNDER_HALF_MOST, "stock_least": STOCK_LEAST, "not_falling": NOT_FALLING, "runs_passing": RUNS_PASSING, "conditions": all});
     std::fs::write(&out, report.to_string()).map_err(|e| format!("{}: {e}", out.display()))?;
     Ok(table)
 }
@@ -149,15 +155,19 @@ mod tests {
     #[test]
     fn each_condition_of_the_test_can_fail_on_its_own() {
         let day: Vec<u64> = (1..=30).map(|y| y * YEAR).collect();
-        let steady = || Series { day: &day, population: vec![100.0; 30], births: vec![2.0; 30], deaths: vec![2.0; 30], hungry: vec![0.01; 30], stocks: vec![(vec![500.0; 30], 1000.0)] };
+        let steady = || Series { day: &day, population: vec![100.0; 30], births: vec![2.0; 30], deaths: vec![2.0; 30], eaten: vec![95.0; 30], needed: vec![100.0; 30], under_half: vec![0.01; 30], stocks: vec![(vec![500.0; 30], 1000.0)] };
         let run = |s: Series, extinct: bool| judge(&s, 100.0, extinct);
         assert_eq!(run(steady(), false), [true; 4]);
         assert_eq!(run(steady(), true), [false, false, true, true]);
         assert_eq!(run(Series { population: vec![79.0; 30], ..steady() }, false), [false, true, true, true]);
         assert_eq!(run(Series { deaths: vec![3.0; 30], ..steady() }, false), [true, false, true, true]);
-        let mut hungry = steady();
-        hungry.hungry[0] = 0.06; // any one year
-        assert_eq!(run(hungry, false), [true, true, false, true]);
+        // Either part of "people eat" fails it, in any one year.
+        let mut short = steady();
+        short.eaten[0] = 89.0;
+        assert_eq!(run(short, false), [true, true, false, true]);
+        let mut far_behind = steady();
+        far_behind.under_half[0] = 0.06;
+        assert_eq!(run(far_behind, false), [true, true, false, true]);
         assert_eq!(run(Series { stocks: vec![(vec![300.0; 30], 1000.0)], ..steady() }, false), [true, true, true, false]);
         let falling: Vec<f64> = (0..30).map(|y| if y < 20 { 900.0 } else { 600.0 }).collect();
         assert_eq!(run(Series { stocks: vec![(falling, 1000.0)], ..steady() }, false), [true, true, true, false]);

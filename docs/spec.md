@@ -34,31 +34,24 @@ A run passes if all four hold. Thresholds are starting guesses, accepted by the 
 |---|---|---|
 | People survive | population, last 10 years against the start | at least 80%, never extinct |
 | People renew themselves | births against deaths, last 20 years | at least 90% |
-| People eat | share of person-days hungry, any one year | below 5% |
+| People eat | in any one year, meals eaten against meals needed, and person-days with less than half a meal | at least 90%, and below 5% |
 | The food lasts | each regrowing food stock (fish, wild food) against what the untouched lake or land holds, and its trend over the last 20 years | above 30%; last 10 years at least 75% of the 10 before |
 
 The last condition first judged the fish alone. **[proposed]** On 2026-12-30 it was widened to every regrowing food stock, with the same thresholds.
 
 A condition counts as sustainable if at least 90% of seeds pass; the share is always shown.
 
-### A new measure for "people eat" **[proposed]**, drafted 2026-12-31, not in use
-The measure above counts a day a little short the same as a day with nothing. In the foraging
-band most hungry days are the first kind. Proposed: a run passes "people eat" if **both** hold
-in every year.
+### Why "people eat" changed (accepted by the author on 2027-01-01)
+It was "the share of person-days hungry is below 5% in any one year", which counts a day a
+little short the same as a day with nothing. In the foraging band most hungry days are the
+first kind.
 
-| Part | Measure | Threshold (a guess) |
-|---|---|---|
-| Enough food | meals eaten as a share of meals needed | at least 90% |
-| Nobody far behind often | person-days with less than half a meal | below 5% |
-
-- **This was drafted after seeing the results**, like the loosening above. It should be
-  accepted or changed before the next run it is used to judge.
-- The foraging band as set would **still fail** it: it eats 85% of what it needs and 7% of
-  person-days are under half a meal (100 runs of 50 years). No run passes either part in all
-  years. It fails "the food lasts" and "people eat" today in every run.
-- To use it, every level of the food module must record meals needed, meals eaten and days
-  under half a meal. Only level 2 does now.
-- Not covered: how long a shortfall lasts, and who goes without (children, one household).
+- **The new measure was drafted after seeing results**, like the loosening above.
+- The foraging band as set still fails it: it eats 85% of what it needs and 7% of person-days
+  are under half a meal (100 runs of 50 years).
+- Both thresholds are guesses. Not covered: how long a shortfall lasts, and who goes without.
+- Reports dated before 2027-01-01 that judge "people eat" used the old measure. Results made
+  before then do not record the new figures and must be run again to be judged.
 
 **Monitored, not pass or fail:** health (`sick_share`, `illnesses`, `illness_deaths`), debt
 (nothing borrows yet, so it stays at zero; until then `unable_to_pay_share`), trust,

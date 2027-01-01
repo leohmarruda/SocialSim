@@ -157,7 +157,7 @@
       "fish_caught_per_day",
       "gathered_per_day",
       "wild_left",
-      "days_hungry",
+      "days_hungry", "food_eaten", "meals_needed", "days_under_half",
       "rule_breaking",
       "births",
       "deaths",
