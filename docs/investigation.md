@@ -443,3 +443,14 @@ From year 11, plentiful water, 100 runs of 50 years. No band died out in any row
 - The published risks cover every cause, so the band's thirst and childbirth deaths are counted
   twice; both are small.
 - Only the foraging band uses these settings. Other experiments behave as before.
+
+### H10: do the H9 results depend on the two guesses? Marks written before the run (2027-01-01)
+H9 varied each guess once. H10 crosses them: `hunger_illness` 0, 0.5, 1, 3 and `starve_after`
+30, 60, 90, each with 100 runs of 50 years, otherwise as in H9 (`reports/h10_guesses.py`).
+
+- **Prediction:** in all 12 cells 50 to 64% survive to 15, 30 to 40% die before 5 (42% at most
+  where the effect is strongest) and fewer than 10 of 100 bands die out. Hunger's share of
+  deaths falls as either setting rises and is under 10% only in part of the grid.
+- **The survival results stand** if all 12 cells meet the three H9 marks for survival, death
+  before 5 and bands dying out. Any cell that misses one is reported as a dependence on a guess.
+- Nothing is tuned to the result: the adopted settings stay whatever the grid shows.
