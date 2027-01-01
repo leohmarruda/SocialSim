@@ -64,3 +64,14 @@ are **read off its curves**, so approximate. kcal a day, women / men.
 
 ## Not yet searched
 Fish life history (birth and death rates by species), birth and death rates in small pre-industrial communities, hunter-gatherer food sharing.
+
+
+## Walking and foraging distance (read 2027-01-01, for the movement cost of H7)
+- [Wood et al. 2021, Nature Human Behaviour 5](https://doi.org/10.1038/s41562-020-01002-7), Hadza GPS, 2,078 person-days: adult women walked 7.6 km a day, men 12.9 km (men 14.3 km at age 25). This is **all** walking over an average 11.49 recorded hours, in camp too. **Only the figures found by searching the text were read** (Discussion). PDF: `research/papers/wood-2021-hadza-gps.pdf`.
+- [K] (Kaplan et al. 2000), text: Ache men walk about 15 km a day.
+- Day-trip radius, **secondhand, primary not read**: Binford (1982) suggested 10 km; a review cites Kelly (2013) for an effective radius of about 5 to 7 km.
+- Walking speed of foragers: **no figure found** (one search; the paper likely to hold it was behind a browser check). Any speed in the model is an assumption.
+
+**What the yields already include.** The yields rest on food brought in per person per day ([K] Fig. 2 and Table 2, Kraft Fig. 2). Those are whole days, so **walking is already inside them**, at the distances those people walked (about 8 to 15 km a day for the Hadza and Ache). [K] also says its Hiwi return rates count walking to and from the patch. So a walking cost must not be subtracted on top. It should change the yield only as the walk differs from the walk in the source:
+yield = source yield x (working hours - walk here) / (working hours - walk in the source).
+At the model's present land this would raise yields, because its ground is far smaller than what those people covered. That is a reason to fix the land and the walk together, from the same societies.
