@@ -557,3 +557,40 @@ changes nothing, so no cell gains from walking. Speed, hours and shape are assum
   per hectare are assumptions; none was varied.
 - The foraging band experiment is unchanged: `walk` is off unless an experiment sets it.
 
+### H11: would real foragers pass "people eat"? Marks written before searching (2027-01-01)
+The band eats about 85% of what it needs and has about 7% of person-days under half a meal.
+
+- **Real foragers go short about as much, so the threshold is too strict for them, if** sources
+  that were read show, for at least two societies, either intake under 90% of need taken over a
+  whole year, or less than half the usual food on 5% or more of days.
+- **They go clearly less short, so something is missing in the model, if** sources show for at
+  least two societies that a year's intake meets 90% of need and that days under half the usual
+  food are fewer than 5%, and none read shows otherwise.
+- **Otherwise it is undecided,** and said so. A lean season, weight lost and regained, or a
+  hunter coming home with nothing do not by themselves meet either mark: food is shared and
+  stored in the body.
+
+### H11: undecided; the pattern differs more than the amount (2027-01-01)
+**Neither mark is met.** Nothing read gives, for any foraging society, a year's intake as a share
+of need, or how many days fall under half the usual food.
+
+What was read (passages found by searching the text, not the whole works):
+- **!Kung:** "lose up to 6% of their body weight by the end of the dry season" (Speth 1990,
+  citing Wilmsen 1978 and 1982, who weighed over 80 adults seven times in a year; Wilmsen not
+  read). Speth also reports Howell (1986) calling them chronically undernourished.
+- **!Kung:** "People are extremely thin ... and they say that they are often hungry" (Howell,
+  chapter 1).
+- **Hadza:** lean, body fat at the low end of the healthy range; intake not measured
+  (Pontzer et al. 2012).
+- **In general:** extreme seasonal shortages of plant food characterise some foraging societies
+  (Gurven and Hill 2009).
+- Not obtained: Berbesque et al. 2014 on famine, Hurtado and Hill 1990 on the Hiwi.
+
+**Inference, not from a source:** 6% of a 48 kg body is about 3 kg, some 22,000 kcal, which
+over four months is a shortfall of roughly 8% in the lean season, made up later. The band eats
+85% of its need over whole years and is short in every season (H6). A body cannot run such a
+deficit for decades. So either the model's "need" is set too high, or what is missing is a body
+that stores and spends energy. **[proposed]**, not built: each person has reserves, filled and
+drawn down by what they eat, with low reserves stopping conception (Speth cites studies of
+moderate weight loss lowering ovulation). Today only a shortfall since the last full meal does.
+

@@ -146,7 +146,7 @@ Over 100 runs of 50 years, with every food source and need switched on:
 
 | Measure | Required | From |
 |---|---|---|
-| The four sustainability conditions | 90% of runs pass | [spec.md](spec.md); hunger below 5% in any year |
+| The four sustainability conditions | 90% of runs pass | [spec.md](spec.md); "people eat" as accepted on 2027-01-01 |
 | Dying before age 5 | 30 to 40% | [GK], about 35% |
 | Thefts | under 0.1 per person a year | a guess at "rare"; no source |
 
