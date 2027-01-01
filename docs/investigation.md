@@ -482,3 +482,78 @@ Plentiful water, from year 11, 100 runs of 50 years per cell (`results/h10.txt`)
   as either rises. It is under 10% in 6 of the 12 cells, including the adopted one.
 - The band is still hungry on 57 to 67% of days in every cell.
 - The adopted settings are unchanged.
+
+### H7: design worked through, not run (2027-01-01)
+The yields already include the walking of the societies they come from (behaviour-sources.md),
+so a walking cost can only charge the difference from that walk:
+yield = source yield x (hours - walk) / (hours - source walk).
+
+Arithmetic, not a model run. Assumed: a 6.5 hour day on food, 4.5 km/h (no source), a source
+round trip of 10 km (between the Hadza women's and men's daily walking), four camps with
+round grounds that do not overlap, food spread evenly.
+
+| Total land | Round trip | Yield against the source's |
+|---|---|---|
+| 10 km² (as labelled now) | 1.2 km | 146% |
+| 450 km² | 8 km | 110% |
+| 900 km² (published for 30 people) | 11 km | 93% |
+| 1800 km² | 16 km | 69% |
+
+- **At the published land size the cost is close to what the yields already contain.** The
+  model uses the yields as they are, so for walking it already behaves like a band on real-sized
+  ground. Its "10 km²" only sets the size of the stocks, together with a guessed food per
+  hectare; ten times the land with a tenth of the food per hectare is the same model.
+- **With total food held fixed, more land can only make the band worse off**, by the table.
+  Running it would repeat the arithmetic. With food per hectare held fixed, more land is more
+  food, which H4 tested.
+- A day lost to a camp move also fits: camps 900 km² apart by four are about 15 km from each
+  other, about a day's walk.
+- **Where walking could matter:** if the ground near camp empties first, the walk grows as the
+  band eats it down, and a large band pays more than a small one. The model has no such thing:
+  a stock is equally easy to reach until it is low. **[proposed]**, not built.
+
+### H7b: the walk grows as the ground empties. Marks written before the run (2027-01-01)
+Built as an ecology setting, `walk`. Ground empties from the camp outward, so with a share s of
+a patch's stock left the food starts at R x sqrt(1 - s), R being the patch's radius. A round
+trip longer than the source's 10 km comes out of a 6.5 hour day at 4.5 km/h; a shorter one
+changes nothing, so no cell gains from walking. Speed, hours and shape are assumptions.
+100 runs of 50 years a cell, people counted as the mean of years 11 to 50
+(`reports/h7_walking.py`). "Total land" is the gathering ground of four camps; game has as much.
+
+| Cell | Walk | Total land | Food |
+|---|---|---|---|
+| A (as now) | off | any | as now |
+| B, C | off | any | half, double |
+| D, E, F | on | 450, 900, 1800 km² | as now |
+| G, H | on | 450, 1800 km² | half, double (the same per hectare as E) |
+
+- **Walking limits band size if** doubling land and food together, from E to H, adds less than
+  half as many people (as a share) as doubling food without walking, from A to C.
+- **Predictions:** D is within 3% of A; E has under 10% fewer people than A; F has at least 10%
+  fewer; days hungry fall in no cell with walking, against the cell without it and the same food.
+- The yields, and the food per hectare behind the totals, are not tuned to any result.
+
+### H7b: walking matters on large land, but misses the main mark (2027-01-01)
+100 runs of 50 years a cell (`results/h7.txt`). No band died out.
+
+| Cell | Walk | Total land | Food | People | Days hungry | Under half a meal | Gathered a day | Round trip, km |
+|---|---|---|---|---|---|---|---|---|
+| A | off | any | as now | 41.7 | 62% | 7.6% | 21.6 | - |
+| B | off | any | half | 24.8 | 57% | 9.9% | 12.1 | - |
+| C | off | any | double | 49.2 | 53% | 5.5% | 22.4 | - |
+| D | on | 450 km² | as now | 42.0 | 63% | 7.7% | 21.6 | 6.5 |
+| E | on | 900 km² | as now | 40.8 | 65% | 8.1% | 20.3 | 8.8 |
+| F | on | 1800 km² | as now | 36.6 | 71% | 14.9% | 15.5 | 10.1 |
+| G | on | 450 km² | half | 24.8 | 58% | 10.1% | 11.9 | 7.0 |
+| H | on | 1800 km² | double | 44.8 | 62% | 14.9% | 15.8 | 6.9 |
+
+- **Main mark, not met:** from E to H (twice the land and food, walking) the band grows 9.8%;
+  from A to C (twice the food, no walking) 18.0%. The mark was under half, 9.0%.
+- **Predictions, all held:** D is within 1% of A; E has 2% fewer people than A; F has 12%
+  fewer; hunger fell in no cell through walking.
+- So walking takes roughly half of what more land would give, and on 1800 km² doubles the
+  person-days under half a meal. At the published 900 km² it changes little.
+- The trip is the average for gathering. Speed, day length, the circular ground and the food
+  per hectare are assumptions; none was varied.
+- The foraging band experiment is unchanged: `walk` is off unless an experiment sets it.
+

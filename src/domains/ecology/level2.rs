@@ -15,6 +15,11 @@
 //! when the food around it runs low it moves to the richest other patch, which takes a day
 //! in which nobody works.
 //!
+//! With "walk" gathering and hunting ground empties from the camp outward: the less of a
+//! patch's stock is left, the farther its edge is, and a walk longer than the one already in
+//! the yields comes out of the day on food. Each patch is a circle of its own size, with the
+//! camp in the middle. Fishing is not affected.
+//!
 //! The shared quantity "fish" is the adults, which can be caught. The young are private.
 //!
 //! Not modelled yet (stubs): soil and its fertility; kinds of plants and trees, seeds and
@@ -95,6 +100,28 @@ impl Wild {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Walk {
+    speed_km_h: f64,
+    day_hours: f64, // hours a day spent getting food, walking included
+    /// The round trip of the people whose food brought in the yields come from. Walking up
+    /// to this far is therefore already counted.
+    source_round_trip_km: f64,
+}
+
+impl Walk {
+    /// The share of the source's takings left after walking to the food, and the round trip.
+    fn to(&self, land: &Wild, stock: f64) -> (f64, f64) {
+        let radius = (land.hectares / 100.0 / std::f64::consts::PI).sqrt(); // km
+        let emptied = (1.0 - stock / land.full()).clamp(0.0, 1.0);
+        let round_trip = 2.0 * radius * emptied.sqrt();
+        let hours = |km: f64| self.day_hours - km / self.speed_km_h;
+        let share = hours(round_trip.max(self.source_round_trip_km)) / hours(self.source_round_trip_km);
+        (share.max(0.0), round_trip)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Camps {
     number: usize,
     move_below: f64, // move when the wild food here is under this share of a full patch
@@ -113,6 +140,8 @@ pub struct Settings {
     game: Option<Wild>,
     #[serde(default)]
     camps: Option<Camps>,
+    #[serde(default)]
+    walk: Option<Walk>,
     water: Water,
     hectares: f64,
     start_share: f64, // fish at the start, as a share of what the water holds
@@ -136,11 +165,13 @@ pub struct Level2 {
     moves: u32,
     young: VecDeque<f64>, // one entry per day of birth, oldest first
     ran_out: bool,        // the fish fell below 1% of capacity at some point
+    walked: f64,          // km of round trip to wild food, summed over the days since the last record
+    walk_days: u32,
 }
 
 impl Level2 {
     pub fn new(set: Settings) -> Self {
-        Level2 { set, fish: 0, wood: 0, availability: 0, wild: 0, wild_availability: 0, game: 0, game_availability: 0, moving: 0, elsewhere: Vec::new(), leaving: false, moves: 0, young: VecDeque::new(), ran_out: false }
+        Level2 { set, fish: 0, wood: 0, availability: 0, wild: 0, wild_availability: 0, game: 0, game_availability: 0, moving: 0, elsewhere: Vec::new(), leaving: false, moves: 0, young: VecDeque::new(), ran_out: false, walked: 0.0, walk_days: 0 }
     }
 }
 
@@ -164,6 +195,12 @@ impl Domain for Level2 {
             self.moving = world.writes("moving_camp");
             let full = [w.full(), self.set.game.as_ref().map_or(0.0, Wild::full)];
             self.elsewhere = vec![full; c.number.saturating_sub(1)];
+        }
+        if let Some(w) = &self.set.walk {
+            let counted = w.speed_km_h > 0.0 && w.source_round_trip_km >= 0.0 && w.source_round_trip_km < w.speed_km_h * w.day_hours;
+            if !counted || self.set.wild.as_ref().is_none_or(|l| l.full() <= 0.0) {
+                return Err("walk needs wild food land, and a source round trip shorter than the day allows".into());
+            }
         }
         let f = &self.set.fish;
         world.quantities[self.fish].stock = self.set.start_share * f.per_hectare * self.set.hectares;
@@ -207,7 +244,16 @@ impl Domain for Level2 {
             let Some(l) = land else { continue };
             let stock = world.quantities[id].stock;
             out.add(id, l.grown(stock, day));
-            out.set_city(availability, l.available(stock));
+            let mut share = l.available(stock);
+            if let Some(w) = self.set.walk.as_ref().filter(|_| l.full() > 0.0) {
+                let (left, round_trip) = w.to(l, stock);
+                share *= left;
+                if k == 0 {
+                    self.walked += round_trip;
+                    self.walk_days += 1;
+                }
+            }
+            out.set_city(availability, share);
             for patch in &mut self.elsewhere {
                 patch[k] += l.grown(patch[k], day);
             }
@@ -259,6 +305,10 @@ impl Domain for Level2 {
         if self.set.camps.is_some() {
             out.push(("camp_moves".into(), self.moves as f64));
             self.moves = 0;
+        }
+        if self.set.walk.is_some() {
+            out.push(("walk_km".into(), self.walked / self.walk_days.max(1) as f64));
+            (self.walked, self.walk_days) = (0.0, 0);
         }
         let collapsed = fish < 0.01 * self.set.fish.per_hectare * self.set.hectares || self.set.wood.depleted(wood);
         out.push(("collapsed".into(), collapsed as u8 as f64));

@@ -385,6 +385,35 @@ fn each_part_of_the_band_s_life_has_an_effect() {
     assert_ne!(for_wild_food_only[1], gathered);
 }
 
+/// A walk to the food costs only where the emptied ground makes it longer than the walk
+/// already in the yields.
+#[test]
+fn walking_farther_than_the_source_costs_food() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let run = |hectares: f64, walk: bool| {
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["time"]["years"] = 5.into();
+        let ecology = &mut changed["domains"]["ecology"]["parameters"];
+        // The same food on whatever land.
+        for (land, per_hectare) in [("wild", 6.0), ("game", 2.0)] {
+            ecology[land]["hectares"] = hectares.into();
+            ecology[land]["per_hectare"] = (per_hectare * 250.0 / hectares).into();
+        }
+        if walk {
+            ecology["walk"] = serde_json::json!({"speed_km_h": 4.5, "day_hours": 6.5, "source_round_trip_km": 10});
+        }
+        let record = ["gathered_per_day", "days_hungry"];
+        changed["indicators"]["record"] = serde_json::json!(record);
+        let changed: Experiment = serde_json::from_value(changed).unwrap();
+        let condition = changed.conditions()[0].clone();
+        let series = changed.run(&city, &condition, 1, false).unwrap().indicators;
+        record.map(|name| series[name].iter().sum::<f64>())
+    };
+    // On 2.5 km2 a camp no walk comes near 10 km.
+    assert_eq!(run(250.0, true), run(250.0, false));
+    assert!(run(90_000.0, true)[0] < run(90_000.0, false)[0]);
+}
+
 /// Every town buries and mourns its dead; where that takes work, less else gets done.
 #[test]
 fn the_dead_are_buried_and_mourned() {
