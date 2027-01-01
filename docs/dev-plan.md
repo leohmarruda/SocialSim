@@ -203,9 +203,30 @@ Any object or system can break. It may then be repairable at a cost, or be lost 
 - Systems: institutions, rules and their enforcement, trade, know-how, a fish or game stock.
 - To settle for each: what makes it break, what repair costs (work, materials, money, time),
   who pays, and when it can no longer be recovered.
-- In part already there: houses decay, are mended or leave debris; a town's tools are kept only while enough
-  people can make and mend them (technology); know-how can be lost
-  (designed, under Innovation). Not checked across the other modules.
+
+### What the modules do today (checked 2026-12-31, from their notes and settings, not line by line)
+| Thing | Breaks by | Repaired | Lost for good |
+|---|---|---|---|
+| Houses | decay without wood; disasters; fire | rebuilt from wood; debris cleared first | no |
+| Public buildings | fall without wood for upkeep | built again; no repair | no |
+| Stored food | spoils | no | each portion, yes |
+| Tools | too few people able to keep them | remade when there are keepers again | no |
+| Skill | dies with its holder | relearnt by practice | only what level 1 leaves untaught |
+| Water source | runs dry | refills | no |
+| Forest, fish, game | overuse | regrows | not checked for a stock at zero |
+| Trust, ties, legitimacy | fade or fall | recover | no |
+| Institutions, voted rules | do not break (rules can be repealed) | n/a | no |
+
+Energy works, boats, wells and pipes are not modelled, so they cannot break yet.
+
+### First step, if wanted **[proposed]**
+No general "breakable thing" in the engine. Add it where an experiment would ask a question:
+- **One object:** public buildings take damage (neglect, disasters), are repaired for less
+  wood and work than building anew, and past a level of damage must be rebuilt.
+- **One system:** an institution stops working when too few members attend, can be revived
+  within some years, and after that must be founded again (founding is not built either).
+- Lost for good needs a reason in the world: the last holder of a craft dies, a species is
+  gone from the land. Neither needs a new mechanism beyond a check that it stays at zero.
 
 ## Rules
 - A mechanism stays only if it meets "Less is more" in the spec, and needs a test showing
