@@ -1,5 +1,14 @@
 # Why is the foraging band hungry?
 
+## Closed 2027-01-01: usable, not validated
+- The food accounting adds up. With published risks of death the band survives.
+- It is hungry mostly because it grows until food runs short (H4). A limit on births from body
+  reserves brings it close to fed (H12), with bodies that stay thinner than real ones would.
+- It fails the every-year sustainability test, with or without reserves.
+- What would settle the rest is data we do not have: [research-request.md](research-request.md).
+- **Use the band** to compare settings with each other. **Do not** quote its hunger or its
+  hunger deaths as what foragers experience. `walk` and `reserves` are off unless set.
+
 A planned investigation, started 2026-12-31. Earlier changes, tried one after another, are in
 [communities.md](communities.md): none cured the hunger.
 

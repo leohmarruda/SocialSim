@@ -8,6 +8,7 @@ Sources were read on 2026-12-30, each only as far as stated. Values "read off a 
 approximate.
 
 ## 1. Foraging band
+**Status 2027-01-01: usable, not validated** (see [investigation.md](investigation.md)).
 About 30 people, moving camp, living from gathering, hunting and fishing.
 
 | Measure | Target | Source |

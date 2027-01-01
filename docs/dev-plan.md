@@ -56,6 +56,12 @@ elsewhere here:
 - if language models ever enter runs: neutral names for systems, only local knowledge, no words
   that hint at outcomes, and checks by rewording, swapping names and rules-only twins.
 
+**Idea (author, 2027-01-01): the told one.** One person is told they are in a simulation, as in
+The Matrix. Watch what they do and whether the belief spreads. Needs a person who can weigh an
+unheard-of claim: with rules alone the answer would be whatever we wrote, so it belongs with
+minds that reason (see "Thought, memory, communication and decisions"). Compare with the same
+town and seed where nobody is told, and with another strange claim in place of this one.
+
 ## Later
 - **Model:** ownership, markets and outside trade; institutions with money and staff; food
   that spoils; wild and farm animals.

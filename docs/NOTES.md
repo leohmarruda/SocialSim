@@ -4,7 +4,7 @@ The plan is in [dev-plan.md](dev-plan.md). The current goal: the basic module le
 handle small communities, as set out in [communities.md](communities.md).
 
 [assumptions.md](assumptions.md) lists the decisions that rest on unconfirmed assumptions, and the
-open research topics.
+open research topics; [research-request.md](research-request.md) asks for the missing data.
 
 ## Latest results
 - [reports/overnight_2027-01-01.md](../reports/overnight_2027-01-01.md): the night
