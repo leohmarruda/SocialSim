@@ -647,3 +647,9 @@ is 9 days of meals down, about the 6% of body weight worked out above.
   than the seasonal 6% of body weight the !Kung lose and regain. Hunger is also still spread
   over the whole year (36 to 44% between quarters). The pattern H11 pointed at is not reproduced.
 - The settings are not changed after seeing this. `reserves` is off unless an experiment sets it.
+
+**Added later the same day (H11):** Hurtado and Hill 1990 was read ([research/hiwi-1990.md](../research/hiwi-1990.md)).
+H11 stays undecided, since it gives no need figure. But the Hiwi complained of hunger all year,
+so the band's year-round hunger is less clearly wrong than the note above made it. What stands
+out is the body: Hiwi weight varies 3 to 5% through the year, while the model's reserves sit
+far down and stay there.

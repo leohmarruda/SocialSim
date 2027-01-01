@@ -14,5 +14,10 @@ from the address its publisher or author serves it at; see the source lists in
 | speth-1990-resource-stress.pdf | Speth 1990, J. Anthropological Archaeology 9: seasonal shortage among foragers |
 | howell-life-histories-ch1.pdf | Howell, Life Histories of the Dobe !Kung, chapter 1 (publisher's open sample) |
 | gurven-hill-2009-why-hunt.pdf | Gurven and Hill 2009, Current Anthropology 50: why men hunt |
+| pimentel-1998-energy-agriculture.pdf | Pimentel 1998: energy and work in farming systems |
+| vanheemst-labour-requirements.pdf | van Heemst et al.: work per hectare by operation |
+| fao-save-and-grow-cassava-ch1.pdf | FAO, Save and Grow: Cassava, chapter 1 |
+| kumar-kalita-2017-postharvest-grain.pdf | Kumar and Kalita 2017: grain losses after harvest |
+| hurtado-hill-1990-hiwi-seasonality.pdf | Hurtado and Hill 1990, J. Anthropological Research 46: Hiwi diet, work, weight, fertility |
 | smith-2010-wealth-hunter-gatherers.pdf | Smith et al. 2010, Current Anthropology 51: forager averages |
 | gurven-kaplan-2007-longevity.pdf | Gurven and Kaplan 2007, Population and Development Review 33: survival and causes of death |
