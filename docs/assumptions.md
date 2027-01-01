@@ -27,6 +27,8 @@ see [research/behaviour-sources.md](../research/behaviour-sources.md).
 | How short of food do real foragers go over a year? | !Kung lose up to 6% in the dry season, secondhand; Hiwi vary 3 to 5% and complain of hunger all year (no need figure) | Wilmsen 1978 and 1982; Berbesque et al. 2014 (famine); a figure for what foragers need | the "people eat" thresholds are used to judge a model change |
 | How much wild food does land give per hectare, and how fast does it regrow? | nothing | ecological yield studies | land size or walking decides a result |
 | How fast do foragers walk, and how far is a day trip? | daily distances (Wood 2021); radius secondhand | Kelly 2013; Binford 2001 | `walk` is used in a conclusion |
+| How fast is stored grain lost in a household granary? | 3% to 50% over 5 to 10 months, by insects, variety and container | a month-by-month study of traditional granaries | farming is built |
+| How much does a hand-grown harvest vary between years, and how often does it fail? | wheat plots in Missouri only | a long record from the same hand-worked fields | farming is built |
 | Why do lake and river towns differ in many cells? | the overnight grid | an experiment that switches the river's parts off one at a time | water type is part of a conclusion |
 | Why do bodies stay thin all year with reserves on? | H12 | runs that look at who is low, and when | reserves are used in a conclusion |
 | Why does "renew" fail more often with reserves on? | H12 | births and deaths by year | the same |

@@ -19,5 +19,8 @@ from the address its publisher or author serves it at; see the source lists in
 | fao-save-and-grow-cassava-ch1.pdf | FAO, Save and Grow: Cassava, chapter 1 |
 | kumar-kalita-2017-postharvest-grain.pdf | Kumar and Kalita 2017: grain losses after harvest |
 | hurtado-hill-1990-hiwi-seasonality.pdf | Hurtado and Hill 1990, J. Anthropological Research 46: Hiwi diet, work, weight, fertility |
+| abass-iita-tanzania-maize-storage.pdf | Abass et al., IITA: maize storage trial on farms in Tanzania |
+| nottingham-milpa-calendar-2022.pdf | University of Nottingham: Maya milpa calendar |
+| arxiv-1505.05121-trypillia-agriculture.pdf | arXiv 1505.05121: early farming yields, with the Sanborn wheat plots |
 | smith-2010-wealth-hunter-gatherers.pdf | Smith et al. 2010, Current Anthropology 51: forager averages |
 | gurven-kaplan-2007-longevity.pdf | Gurven and Kaplan 2007, Population and Development Review 33: survival and causes of death |
