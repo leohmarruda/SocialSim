@@ -322,3 +322,35 @@ Quarter 1, from year 11, plentiful water, after the fix, from a temporary build.
 
 **Next:** why stores are not built up in the good quarters. People stop getting food once the
 average store looks full (10 days wanted), and the work of preserving is not counted.
+
+### H6c: prediction, written before the run (2026-12-31)
+Why are stores not built up? **As set**, there is nothing to build from: food brought in does not
+exceed the need in any quarter. **With gathering doubled**, people stop because the store has
+reached the 10 days wanted on most days of quarters 2 and 3. Wanting 60 days then gives a larger
+store in quarter 1 and fewer hunger deaths.
+
+### H6c: partly holds, and more store does not help (2026-12-31)
+From year 11, plentiful water. Store recorded every fifth day by a temporary build.
+
+| Band, days of food wanted | Food in, of need, quarters 1-4 | Store in days, quarters 1-4 | Hunger deaths per 1,000 a year |
+|---|---|---|---|
+| As set, 10 | 85 / 88 / 88 / 82% | 0.4 / 0.6 / 0.6 / 0.4 | 27.4 |
+| As set, 60 | 85 / 89 / 89 / 82% | 0.4 / 0.6 / 0.5 / 0.4 | 26.6 |
+| Gathering doubled, 10 | 95 / 107 / 102 / 92% | 4.4 / 8.2 / 8.6 / 5.7 | 39.7 |
+| Gathering doubled, 60 | 98 / 128 / 111 / 93% | 15.7 / 25.2 / 30.3 / 22.3 | 39.5 |
+
+- **As set, holds:** food never exceeds the need in any quarter, so nothing can be put by.
+- **Gathering doubled, fails as written:** the store had reached 10 days on only about a quarter
+  of days in quarters 2 and 3. Wanting 60 days does build far larger stores.
+- **The larger stores save no one:** hunger deaths stay the same.
+
+**A likely reason, from arithmetic more than from any one mechanism.** The band stays near 40
+people in all these runs. A population that does not grow has about as many deaths as births
+and arrivals. Births need a well-fed mother, so more food at some seasons means more births, and
+the land then cannot feed them all. Hunger deaths would then be set by **how many are born**, and
+not mainly by how food is stored or shared. This fits the better-gathering band, which has both
+more births and more hunger deaths. **Not yet tested.**
+
+**Next:** compare births per woman with published foragers (mean 5.4, median 5.5 over 47
+societies, [S] in [communities.md](communities.md)), and vary the chance of conceiving to see
+whether hunger deaths follow it.
