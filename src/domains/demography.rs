@@ -113,6 +113,10 @@ pub struct Settings {
     /// by 1 + this, and less in proportion before. 0 leaves it out.
     #[serde(default)]
     hunger_illness: f64,
+    /// With food's "reserves": the share of full a woman's reserves need for her to
+    /// conceive. It takes the place of having eaten a full meal since she last went short.
+    #[serde(default)]
+    conceive_reserve: Option<f64>,
     /// Hunger itself kills once more than this many meals have been missed.
     #[serde(default = "starve_after")]
     starve_after: f64,
@@ -191,6 +195,7 @@ pub struct Demography {
     set: Settings,
     full: bool, // level 2
     hunger: Id,
+    reserve: Id,
     thirst: Id,
     unburied: Id,
     sheltered: Id,
@@ -228,7 +233,7 @@ impl Demography {
     }
 
     fn with(set: Settings, full: bool) -> Self {
-        Demography { set, full, hunger: 0, thirst: 0, unburied: 0, sheltered: 0, partner: 0, sex_modelled: 0, open: 0, polycule: 0, gender: 0, romantic: 0, sexual: 0, casual: 0, formed: Vec::new(), life: Vec::new(), births: 0, deaths: [0; 5], childbirth: 0, miscarriages: 0, peak: 0, since_peak: [0; 5], couples: 0 }
+        Demography { set, full, reserve: 0, hunger: 0, thirst: 0, unburied: 0, sheltered: 0, partner: 0, sex_modelled: 0, open: 0, polycule: 0, gender: 0, romantic: 0, sexual: 0, casual: 0, formed: Vec::new(), life: Vec::new(), births: 0, deaths: [0; 5], childbirth: 0, miscarriages: 0, peak: 0, since_peak: [0; 5], couples: 0 }
     }
 }
 
@@ -452,6 +457,9 @@ impl Domain for Demography {
         world.writes_relation(BONDS);
         world.reads_relation(TIES);
         self.hunger = world.reads("hunger");
+        if self.set.conceive_reserve.is_some() {
+            self.reserve = world.reads("reserve");
+        }
         self.thirst = world.reads("thirst");
         self.unburied = world.reads("unburied");
         self.sheltered = world.reads("sheltered");
@@ -537,7 +545,10 @@ impl Domain for Demography {
             if let Some(m) = father {
                 if rested
                     && world.age(w) <= self.set.last_fertile_age
-                    && world.of(self.hunger, w) == 0.0
+                    && match self.set.conceive_reserve.and_then(|least| world.known(self.reserve, w).map(|r| r >= least)) {
+                        Some(enough) => enough,
+                        None => world.of(self.hunger, w) == 0.0,
+                    }
                     && world.of(self.thirst, w) == 0.0
                     && world.of(self.sheltered, w) > 0.0
                     && rng.draw(CONCEIVE, w, day) < chance

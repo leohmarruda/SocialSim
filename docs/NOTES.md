@@ -3,6 +3,9 @@
 The plan is in [dev-plan.md](dev-plan.md). The current goal: the basic module levels should
 handle small communities, as set out in [communities.md](communities.md).
 
+[assumptions.md](assumptions.md) lists the decisions that rest on unconfirmed assumptions, and the
+open research topics.
+
 ## Latest results
 - [reports/overnight_2027-01-01.md](../reports/overnight_2027-01-01.md): the night
   experiments, rerun after the meal rounding fix. No conclusion changed.

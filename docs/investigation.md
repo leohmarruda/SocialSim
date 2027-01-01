@@ -594,3 +594,47 @@ that stores and spends energy. **[proposed]**, not built: each person has reserv
 drawn down by what they eat, with low reserves stopping conception (Speth cites studies of
 moderate weight loss lowering ovulation). Today only a shortfall since the last full meal does.
 
+### H12: do body reserves close the gap? Marks written before the run (2027-01-01)
+Built: `food.reserves` (days of meals a full body holds; extra eaten a day to refill, from what
+the household still holds) and `demography.conceive_reserve`. With it a woman conceives only
+with reserves at that share of full or more, **in place of** "not short since her last full
+meal". Death and illness from hunger are as before.
+
+**Settings, all guesses, fixed now:** 30 days; 0.2 of a meal extra; conceiving needs 0.7, which
+is 9 days of meals down, about the 6% of body weight worked out above.
+
+100 runs of 50 years, plentiful water, years 11 to 50 (`reports/h12_reserves.py`).
+- **Reserves close the gap if** with them the band eats at least 90% of what it needs, under 5%
+  of person-days are under half a meal, fewer than 10 of 100 bands die out, 50 to 64% survive
+  to 15 and 30 to 40% die before 5.
+- **Predictions:** 10 to 30% fewer people than without; more of the need eaten; fewer hungry
+  days; under half a meal falls but I do not know whether below 5%.
+- **Robustness**, one setting at a time, reported and not used to choose: 15 and 60 days;
+  conceiving at 0.5 and 0.9; 0.1 and 0.4 extra.
+
+
+### H12: reserves meet the marks, narrowly, and leave two gaps (2027-01-01)
+100 runs of 50 years, years 11 to 50 (`results/h12.txt`). No band died out in any cell.
+
+| Cell | People | Eaten of need | Under half a meal | Days hungry | Die before 5 | Survive to 15 | Mean reserve |
+|---|---|---|---|---|---|---|---|
+| without | 41.7 | 83.3% | 7.6% | 62% | 37% | 54% | - |
+| **as set** (30 days, 0.7, 0.2) | 31.0 | 94.5% | 4.6% | 41% | 32% | 62% | 37% |
+| 15 days | 31.3 | 94.3% | 4.7% | 42% | 32% | 63% | 36% |
+| 60 days | 31.0 | 94.7% | 4.7% | 41% | 33% | 60% | 39% |
+| conceive at 0.5 | 31.4 | 94.2% | 4.8% | 43% | 33% | 62% | 34% |
+| conceive at 0.9 | 30.3 | 95.2% | 4.3% | 38% | 34% | 62% | 41% |
+| extra 0.1 | 30.4 | 95.0% | 4.0% | 34% | 32% | 63% | 38% |
+| extra 0.4 | 31.4 | 94.0% | **5.2%** | 47% | 32% | 62% | 36% |
+
+- **Marks, as set: all met.** 94.5% of need eaten, 4.6% of person-days under half a meal, no
+  band dies out, 62% survive to 15, 32% die before 5. The margin on "under half" is small, and
+  one robustness cell misses it. The prediction of 10 to 30% fewer people held (26%).
+- **How it works:** the band is smaller, because reserves hold births down through lean spells.
+- **The stricter test still fails in every run.** The marks are means over years. The accepted
+  measure asks for every year, and no run passes "people eat". "Renew" falls from 66% of runs
+  to 24%: births are under 90% of deaths more often. Why is not looked into.
+- **Bodies stay thin:** the mean reserve is 37% of full, about 19 days of meals down, far more
+  than the seasonal 6% of body weight the !Kung lose and regain. Hunger is also still spread
+  over the whole year (36 to 44% between quarters). The pattern H11 pointed at is not reproduced.
+- The settings are not changed after seeing this. `reserves` is off unless an experiment sets it.

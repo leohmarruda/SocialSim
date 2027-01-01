@@ -53,6 +53,14 @@ struct Preserve {
     dry: Option<Dry>,
 }
 
+/// What the body holds, counted in days of the person's own meals.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Reserves {
+    days: f64,          // what a full body holds
+    extra_per_day: f64, // share of a meal that can be eaten on top, to fill it again
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
@@ -78,6 +86,10 @@ pub struct Settings {
     noticed_chance: f64,
     #[serde(default)]
     preserve: Option<Preserve>,
+    /// Bodies that store and spend food. Publishes "reserve", the share of full, which
+    /// demography can ask for before a woman conceives.
+    #[serde(default)]
+    reserves: Option<Reserves>,
 }
 
 pub struct Level2 {
@@ -117,6 +129,9 @@ pub struct Level2 {
     runs: u64,
     run_days: u64,
     longest: u32,
+    reserve: Id,
+    spent: Vec<f64>, // days of meals each body is short of full
+    reserve_sum: f64, // shares of full, summed over person-days since the last report
 }
 
 const STEAL: u64 = 310;
@@ -125,7 +140,7 @@ const NOTICED: u64 = 312;
 
 impl Level2 {
     pub fn new(set: Settings) -> Self {
-        Level2 { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0, shared: 0.0, stolen: 0.0, thefts: 0, preserved: 0, wood: 0, smoked_foods: Vec::new(), dried_foods: Vec::new(), smoked: 0.0, dried: 0.0, held: 0.0, taken_in: 0.0, eaten: 0.0, spoiled: 0.0, in_store: 0.0, needed: 0.0, under_half: 0, run: Vec::new(), quarter_days: [0; 4], quarter_hungry: [0; 4], quarter_danger: [0; 4], runs: 0, run_days: 0, longest: 0 }
+        Level2 { set, hunger: 0, household: 0, store: 0, pantry_days: 0, food_days: 0, outside: 0, loose: 0.0, hungry: 0, person_days: 0, given: 0.0, shared: 0.0, stolen: 0.0, thefts: 0, preserved: 0, wood: 0, smoked_foods: Vec::new(), dried_foods: Vec::new(), smoked: 0.0, dried: 0.0, held: 0.0, taken_in: 0.0, eaten: 0.0, spoiled: 0.0, in_store: 0.0, needed: 0.0, under_half: 0, run: Vec::new(), quarter_days: [0; 4], quarter_hungry: [0; 4], quarter_danger: [0; 4], runs: 0, run_days: 0, longest: 0, reserve: 0, spent: Vec::new(), reserve_sum: 0.0 }
     }
 
     fn meal(&self, world: &World, person: usize) -> f64 {
@@ -191,6 +206,12 @@ impl Domain for Level2 {
         self.store = world.writes("food");
         self.food_days = world.writes("food_days");
         self.outside = world.reads("food_from_outside");
+        if let Some(r) = &self.set.reserves {
+            if r.days <= 0.0 || r.extra_per_day < 0.0 {
+                return Err("food: reserves need days above 0 and extra_per_day of 0 or more".into());
+            }
+            self.reserve = world.writes("reserve");
+        }
         if let Some(p) = &self.set.preserve {
             self.preserved = world.writes("preserved");
             let ids = |foods: &[String]| foods.iter().map(|f| world.id(f)).collect::<Result<Vec<_>, _>>();
@@ -207,6 +228,7 @@ impl Domain for Level2 {
 
     fn propose(&mut self, world: &World, rng: &Rng, out: &mut Intents) {
         self.run.resize(world.people.len(), 0);
+        self.spent.resize(world.people.len(), 0.0); // the newly born and arrived are full
         let mut alive = vec![false; world.people.len()];
         for i in world.living() {
             alive[i] = true;
@@ -354,6 +376,23 @@ impl Domain for Level2 {
                     self.needed += meal;
                     self.eaten += got * meal;
                     self.under_half += (got < 0.5) as u64;
+                    if let Some(r) = &self.set.reserves {
+                        // A short day comes out of the body; a full one may add to it, from
+                        // what the household still holds.
+                        self.spent[i] = (self.spent[i] + (1.0 - got).max(0.0)).min(r.days);
+                        if fed && meal > 0.0 {
+                            let wanted = self.spent[i].min(r.extra_per_day) * meal;
+                            let fresh = wanted.min(larder[h]);
+                            let kept = (wanted - fresh).min(stored[h]);
+                            larder[h] -= fresh;
+                            stored[h] -= kept;
+                            self.spent[i] -= (fresh + kept) / meal;
+                            self.eaten += fresh + kept;
+                        }
+                        let share = 1.0 - self.spent[i] / r.days;
+                        out.set_person(self.reserve, i, share);
+                        self.reserve_sum += share;
+                    }
                 }
             }
             out.set_group(self.store, h, larder[h]);
@@ -388,6 +427,10 @@ impl Domain for Level2 {
         out.push(("longest_stretch".into(), self.longest as f64));
         (self.quarter_days, self.quarter_hungry, self.quarter_danger, self.runs, self.run_days, self.longest) = ([0; 4], [0; 4], [0; 4], 0, 0, 0);
         (self.taken_in, self.eaten, self.spoiled, self.needed, self.under_half) = (0.0, 0.0, 0.0, 0.0, 0);
+        if self.set.reserves.is_some() {
+            out.push(("reserve".into(), self.reserve_sum / self.person_days.max(1) as f64));
+            self.reserve_sum = 0.0;
+        }
         if self.set.preserve.is_some() {
             out.push(("food_smoked".into(), self.smoked));
             out.push(("food_dried".into(), self.dried));

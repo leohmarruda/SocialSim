@@ -414,6 +414,34 @@ fn walking_farther_than_the_source_costs_food() {
     assert!(run(90_000.0, true)[0] < run(90_000.0, false)[0]);
 }
 
+/// Bodies take in spare food, and a woman whose reserves are low does not conceive.
+#[test]
+fn low_reserves_stop_births() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let run = |extra: Option<f64>| {
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["time"]["years"] = 10.into();
+        let mut record = vec!["births", "food_eaten"];
+        if let Some(extra) = extra {
+            changed["domains"]["food"]["parameters"]["reserves"] = serde_json::json!({"days": 30, "extra_per_day": extra});
+            changed["domains"]["demography"]["parameters"]["conceive_reserve"] = 0.9.into();
+            record.push("reserve");
+        }
+        changed["indicators"]["record"] = serde_json::json!(record);
+        let changed: Experiment = serde_json::from_value(changed).unwrap();
+        let condition = changed.conditions()[0].clone();
+        let series = changed.run(&city, &condition, 1, false).unwrap().indicators;
+        let total = |name: &str| series.get(name).map_or(0.0, |x| x.iter().sum::<f64>());
+        (total("births"), total("reserve") / 10.0)
+    };
+    let (births_without, _) = run(None);
+    // Reserves that are never refilled run down, and births stop.
+    let (births_never, empty) = run(Some(0.0));
+    let (_, refilled) = run(Some(0.3));
+    assert!(births_never < births_without, "{births_never} {births_without}");
+    assert!(empty < refilled && refilled <= 1.0, "{empty} {refilled}");
+}
+
 /// Every town buries and mourns its dead; where that takes work, less else gets done.
 #[test]
 fn the_dead_are_buried_and_mourned() {
