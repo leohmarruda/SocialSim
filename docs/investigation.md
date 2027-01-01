@@ -354,3 +354,92 @@ more births and more hunger deaths. **Not yet tested.**
 **Next:** compare births per woman with published foragers (mean 5.4, median 5.5 over 47
 societies, [S] in [communities.md](communities.md)), and vary the chance of conceiving to see
 whether hunger deaths follow it.
+
+### H8: pass mark, written before the run (2026-12-31)
+Births per woman is the sum over ages of births per woman-year, from year 11, plentiful water,
+against the published mean of 5.4. The chance of conceiving (0.004 a day as set) is halved and
+doubled. **Hunger deaths are set by births** if halving it cuts hunger deaths per 1,000 by at
+least a quarter, doubling it raises them by at least 15%, and the number of people changes by
+less than 15%.
+
+### H8: close, but fails on one mark (2026-12-31)
+From year 11, plentiful water. Deaths and births per 1,000 people a year.
+
+| Chance of conceiving a day | Births per woman | People | Hungry | Births | Hunger deaths | All deaths | Dying before 5 |
+|---|---|---|---|---|---|---|---|
+| 0.001 | 3.1 | 36.9 | 34% | 27 | 16.0 | 31.1 | 36% |
+| 0.002 | 4.1 | 37.7 | 48% | 34 | 22.2 | 38.4 | 38% |
+| 0.004 (as set) | 5.2 | 38.6 | 59% | 41 | 27.4 | 45.2 | 40% |
+| 0.008 | 6.3 | 38.6 | 66% | 47 | 32.3 | 52.2 | 44% |
+
+- **Births per woman as set (5.2) is close to the published mean** of 5.4.
+- Hunger deaths and hunger rise and fall with births, while the number of people hardly changes.
+- **The marks:** doubling raised hunger deaths 18% (mark: 15%); halving cut them 19% (mark: 25%,
+  **missed**). The response is there, but weaker than marked.
+- So the band is hungry mostly because it has more children than the land can feed, at a
+  realistic number of births. Deaths from other causes are only about 16 to 20 per 1,000 a year.
+- **The likely gap: the band has too few other causes of death.** Illness, injury and violence
+  are not switched on as separate risks. With them, fewer deaths would be left for hunger to
+  cause, with no change to food. Lowering births to hide this would be tuning the result.
+
+**Next:** read what foragers die of ([GK] in [communities.md](communities.md)) and compare
+with the model's death risks by age.
+
+### What children eat, and what foragers die of (2026-12-31)
+**Meals.** The model gives everyone under 16 a meal of 0.6 of an adult's. [K] puts young children
+at 0.3 of a young adult's consumption, rising with age; the shape between is not read here.
+Plentiful water, from year 11:
+
+| Child's meal | People | Hungry | Births a year | Hunger deaths per 1,000 | Share of deaths from hunger |
+|---|---|---|---|---|---|
+| 0.6 (as set) | 38.9 | 59% | 1.58 | 27.4 | 61% |
+| 0.45 | 43.1 | 50% | 1.91 | 28.6 | 60% |
+| 0.3 | 47.0 | 32% | 2.25 | 31.0 | 61% |
+
+Smaller meals feed more people and cut hungry days, but **hunger stays at about 61% of deaths**.
+
+**Causes of death** ([GK], Table 5, 3,328 deaths in forager and forager-horticulturalist
+groups): illness about 70%, violence and accidents 19%, degenerative disease 9%, other 2%.
+Starvation has no line of its own; the authors say malnutrition and infection are hard to
+separate.
+
+| Cause | Published | The model as set |
+|---|---|---|
+| Illness and degenerative disease | about 79% | 39% (with old age) |
+| Violence and accidents | 19% | none |
+| Hunger alone | not listed (at most within 2% "other") | 61% |
+
+- **This is the clearest fault found.** In the model hunger kills directly and does most of the
+  killing. In the sources people die of illness, which poor food makes more likely.
+- Proposed: risks of illness and accident by age taken from [GK]; hunger raises the risk of
+  illness and kills directly only when it is long and severe. Then meals by age.
+
+### H9: new death rules, marks written before the run (2026-12-31)
+Added one at a time, each on the one before: (1) adult risks of death from [GK] Table 2 (the
+average hunter-gatherer); (2) hunger multiplies that risk, and kills directly only after far
+more missed meals; (3) meals that grow with age, from [K]. Births from year 11, plentiful water.
+**The band is better if** direct hunger is under 10% of deaths, 50 to 64% survive to 15 (published
+57%), 30 to 40% die before 5 (published about 35%), and fewer than 10 of 100 bands die out.
+
+### H9: meets the marks; two settings behind it are guesses (2026-12-31)
+From year 11, plentiful water, 100 runs of 50 years. No band died out in any row.
+
+| Step | People | Days hungry | Hunger, share of deaths | Die before 5 | Survive to 15 |
+|---|---|---|---|---|---|
+| As set before | 38.9 | 59% | 61% | 40% | 47% |
+| 1. Published risks | 36.4 | 57% | 30% | 38% | 49% |
+| 2. and hunger worsens illness | 40.8 | 63% | 8% | 38% | 54% |
+| 3. and meals by age (**adopted**) | 41.7 | 62% | 9% | 37% | 54% |
+| 3 with no hunger effect on illness | 43.2 | 65% | 14% | 34% | 56% |
+| 3 with three times the effect | 39.8 | 59% | 4% | 40% | 52% |
+| 3 with direct death after 30 missed meals | 39.9 | 60% | 21% | 37% | 51% |
+
+- **Sourced:** the adult risks ([GK], Table 2, average hunter-gatherer) and the start of the meal
+  curve ([K]: young children 0.3). **Guessed:** that hunger doubles the risk at 20 meals missed,
+  that it kills directly after 60, and the straight line from 0.3 at birth to 1 at 18.
+- Survival figures hold across the guesses. **Hunger's share of deaths does not**: it is under
+  10% only with direct death after 60 missed meals and hunger worsening illness.
+- **The band is still hungry on 62% of days.** What changed is what that does to it.
+- The published risks cover every cause, so the band's thirst and childbirth deaths are counted
+  twice; both are small.
+- Only the foraging band uses these settings. Other experiments behave as before.

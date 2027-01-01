@@ -11,3 +11,4 @@ from the address its publisher or author serves it at; see the source lists in
 | kraft-2021-energetics.pdf | Kraft et al. 2021, Science 374: energy and time spent getting food |
 | greaves-kramer-kin-mobility.pdf | Greaves and Kramer, ANU Press: kinship and camp mobility |
 | smith-2010-wealth-hunter-gatherers.pdf | Smith et al. 2010, Current Anthropology 51: forager averages |
+| gurven-kaplan-2007-longevity.pdf | Gurven and Kaplan 2007, Population and Development Review 33: survival and causes of death |

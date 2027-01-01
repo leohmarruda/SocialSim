@@ -290,7 +290,7 @@ impl Domain for Industry {
 }
 
 /// The share of a full day's work at an age, read between the given points.
-fn at_age(points: &[(f64, f64)], age: f64) -> f64 {
+pub(crate) fn at_age(points: &[(f64, f64)], age: f64) -> f64 {
     let after = points.partition_point(|p| p.0 <= age);
     match (after.checked_sub(1).map(|k| points[k]), points.get(after)) {
         (None, _) => 0.0,

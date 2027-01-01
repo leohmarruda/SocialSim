@@ -23,6 +23,7 @@
 //! - households that hoard in bad times.
 
 use crate::domains::food::{full, serve, Sharing};
+use crate::domains::industry::at_age;
 use crate::engine::{Domain, Id, Indicators, Intents, Rng, World};
 use serde::Deserialize;
 
@@ -61,6 +62,10 @@ pub struct Settings {
     adult_age: f64,
     adult_meal: f64,
     child_meal: f64,
+    /// Points of [age, share of an adult's meal], by rising age from 0; between two points
+    /// it is in proportion. Empty: "child_meal" under "adult_age", "adult_meal" from it.
+    #[serde(default)]
+    meal_by_age: Vec<(f64, f64)>,
     /// Food beyond this many days is given to households that have run out. Null: never.
     give_above_days: Option<f64>,
     #[serde(default)]
@@ -124,7 +129,11 @@ impl Level2 {
     }
 
     fn meal(&self, world: &World, person: usize) -> f64 {
-        if world.age(person) < self.set.adult_age { self.set.child_meal } else { self.set.adult_meal }
+        let age = world.age(person);
+        if !self.set.meal_by_age.is_empty() {
+            return self.set.adult_meal * at_age(&self.set.meal_by_age, age);
+        }
+        if age < self.set.adult_age { self.set.child_meal } else { self.set.adult_meal }
     }
 
     /// Counts an unbroken hungry stretch that has just ended, by a full meal or by death.

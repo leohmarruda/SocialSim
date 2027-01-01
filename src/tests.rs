@@ -576,3 +576,28 @@ fn unbroken_hunger_is_recorded() {
     let starving = q1 + q2 + q3 + q4;
     assert!(starving > 0.0 && mean >= 1.0 && longest >= mean && longest <= 365.0, "{starving} {mean} {longest}");
 }
+
+/// Hunger makes illness deadlier where that is set, and kills directly only past its line;
+/// smaller meals for the young leave less hunger.
+#[test]
+fn hunger_raises_illness_and_meals_grow_with_age() {
+    let (ex, city) = load("experiments/foraging-band.json").unwrap();
+    let run = |domain: &str, setting: &str, to: serde_json::Value| {
+        let mut changed = serde_json::to_value(&ex).unwrap();
+        changed["time"]["years"] = 8.into();
+        changed["domains"][domain]["parameters"][setting] = to;
+        let record = ["deaths_age", "deaths_hunger", "meals_needed"];
+        changed["indicators"]["record"] = serde_json::json!(record);
+        let changed: Experiment = serde_json::from_value(changed).unwrap();
+        let condition = changed.conditions()[0].clone();
+        let series = changed.run(&city, &condition, 1, false).unwrap().indicators;
+        record.map(|name| series[name].iter().sum::<f64>())
+    };
+    let none = run("demography", "hunger_illness", 0.0.into());
+    let much = run("demography", "hunger_illness", 20.0.into());
+    assert!(much[0] > none[0], "{much:?} {none:?}");
+    assert_eq!(run("demography", "starve_after", 1e9.into())[1], 0.0);
+    let small = run("food", "meal_by_age", serde_json::json!([[0, 0.3], [18, 0.3]]));
+    let big = run("food", "meal_by_age", serde_json::json!([[0, 1.0], [18, 1.0]]));
+    assert!(small[2] < big[2], "{small:?} {big:?}");
+}

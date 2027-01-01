@@ -60,6 +60,7 @@
         "adult_age": 16,
         "adult_meal": 1,
         "child_meal": 0.6,
+        "meal_by_age": [[0, 0.3], [18, 1.0]],
         "spoils_per_day": 0.05,
         "give_above_days": 3,
         "shared_share": 0.5,
@@ -102,7 +103,12 @@
         "founder_families": true,
         "max_age_gap": 15,
         "miscarriage_share": 0.15,
-        "maternal_death_per_birth": 0.01
+        "maternal_death_per_birth": 0.01,
+        "background_death_rate": 0.013,
+        "old_age_death_rate": 0.000147,
+        "old_age_growth": 0.086,
+        "hunger_illness": 1,
+        "starve_after": 60
       }
     },
     "industry": {

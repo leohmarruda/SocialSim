@@ -100,6 +100,24 @@ pub struct Settings {
     /// Age from which adolescents may date; 0 leaves it out.
     #[serde(default = "teen")]
     dating_from_age: f64,
+    /// Risk of death a year at every age, and a part that starts at "old_age_death_rate"
+    /// and grows by a factor of e every 1/"old_age_growth" years: the other two terms of
+    /// the Siler curve.
+    #[serde(default = "background_rate")]
+    background_death_rate: f64,
+    #[serde(default = "old_age_rate")]
+    old_age_death_rate: f64,
+    #[serde(default = "old_age_growth")]
+    old_age_growth: f64,
+    /// Poor food makes illness deadlier: at 20 meals missed the risk above is multiplied
+    /// by 1 + this, and less in proportion before. 0 leaves it out.
+    #[serde(default)]
+    hunger_illness: f64,
+    /// Hunger itself kills once more than this many meals have been missed.
+    #[serde(default = "starve_after")]
+    starve_after: f64,
+    #[serde(default = "starve_rate")]
+    starve_per_day: f64,
     /// Early-life risk of death, a year, at birth; 0 leaves it out.
     #[serde(default = "infant_rate")]
     infant_death_rate: f64,
@@ -118,6 +136,26 @@ pub struct Settings {
     /// Chance that the mother dies at a birth; 0 leaves it out.
     #[serde(default)]
     maternal_death_per_birth: f64,
+}
+
+fn background_rate() -> f64 {
+    0.003
+}
+
+fn old_age_rate() -> f64 {
+    0.00005
+}
+
+fn old_age_growth() -> f64 {
+    0.09
+}
+
+fn starve_after() -> f64 {
+    20.0
+}
+
+fn starve_rate() -> f64 {
+    0.05
 }
 
 fn teen() -> f64 {
@@ -523,11 +561,12 @@ impl Domain for Demography {
         // Death: high at birth, rising again with age, and with hunger and no shelter.
         for i in world.living().filter(|&i| !died_giving_birth[i]) {
             let age = world.age(i);
-            let grown_risk = (0.003 + 0.00005 * (0.09 * age).exp()) / 365.0;
+            let grown_risk = (self.set.background_death_rate + self.set.old_age_death_rate * (self.set.old_age_growth * age).exp()) / 365.0;
             let early = self.set.infant_death_rate * (-self.set.infant_death_decline * age).exp() / 365.0;
-            let natural = grown_risk + early;
+            let poorly_fed = 1.0 + self.set.hunger_illness * (world.of(self.hunger, i) / 20.0).min(1.0);
+            let natural = (grown_risk + early) * poorly_fed;
             let housed = if world.of(self.sheltered, i) == 0.0 { natural + 2.0 * grown_risk } else { natural };
-            let hunger = if world.of(self.hunger, i) > 20.0 { 0.05 } else { 0.0 };
+            let hunger = if world.of(self.hunger, i) > self.set.starve_after { self.set.starve_per_day } else { 0.0 };
             let thirst = if world.of(self.thirst, i) > MOST_DRY_DAYS { THIRST_PER_DAY } else { 0.0 };
             let roll = rng.draw(DEATH, i, day);
             let bodies = world.city(self.unburied) * RISK_PER_BODY_DAY;

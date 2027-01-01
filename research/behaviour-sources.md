@@ -35,7 +35,7 @@ Searched 2026-12-29. **Nothing here has been read in full.** Every figure comes 
 
 ## Early-life deaths (our `infant_death_rate`, `infant_death_decline`)
 - [Gurven and Kaplan 2007, Population and Development Review 33(2)](https://gurven.anth.ucsb.edu/sites/secure.lsit.ucsb.edu.anth.d7_gurven/files/sitefiles/papers/GurvenKaplan2007pdr.pdf), Table 2: Siler model, hazard = a1 exp(-b1 x) + a2 + a3 exp(b3 x). Average hunter-gatherer: a1 0.422, b1 1.131, a2 0.013, a3 1.47e-4, b3 0.086; 57% survive to 15. **Table 2 and the model description read** (2026-12-30); the rest of the paper not.
-- **For the model:** we take a1 and b1 only. The other terms stay our own. The figures cover all causes, so they double count with the health, violence and disaster modules.
+- **For the model:** by default we take a1 and b1 only, and the other terms stay our own. The foraging band takes all five (2026-12-31). The figures cover all causes, so they double count with the health, violence and disaster modules, and with the band's own deaths from hunger, thirst and childbirth.
 
 ## Wild food (our `gather.per_day`, `ecology.wild`)
 - [Kraft et al. 2021, Science 374](https://doi.org/10.1126/science.abf0130), Fig. 2: Hadza women acquire about 2,100 kcal of food a day in about 5.7 hours of subsistence, men about 5,000 in 7; Tsimane about 4,200 (women) and 7,200 (men). These cover **all** subsistence, not gathering alone, and are read off the bars. **Only that figure and the text beside it read** (2026-12-30).
