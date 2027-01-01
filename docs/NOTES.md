@@ -1,11 +1,13 @@
-# Where things stand (2026-12-30)
+# Where things stand (2027-01-01)
 
 The plan is in [dev-plan.md](dev-plan.md). The current goal: the basic module levels should
 handle small communities, as set out in [communities.md](communities.md).
 
 ## Latest results
-- [reports/overnight_2026-12-29.md](../reports/overnight_2026-12-29.md): the night
-  experiments. Out of date since early-life deaths were added; a rerun is queued.
+- [reports/overnight_2027-01-01.md](../reports/overnight_2027-01-01.md): the night
+  experiments, rerun after the meal rounding fix. No conclusion changed.
+- [investigation.md](investigation.md): why the foraging band is hungry. With published risks
+  of death it survives, but is still hungry on most days.
 - [reports/sustainability_scarcity_2026-12-30.md](../reports/sustainability_scarcity_2026-12-30.md):
   no setup of the scarcity village passes the sustainability test.
 - Gathering in the scarcity village cuts hunger under a fishing quota and spares no fish.

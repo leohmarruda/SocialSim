@@ -454,3 +454,31 @@ H9 varied each guess once. H10 crosses them: `hunger_illness` 0, 0.5, 1, 3 and `
 - **The survival results stand** if all 12 cells meet the three H9 marks for survival, death
   before 5 and bands dying out. Any cell that misses one is reported as a dependence on a guess.
 - Nothing is tuned to the result: the adopted settings stay whatever the grid shows.
+
+### H10: fails in one cell of 12; survival to 15 depends slightly on the guesses (2027-01-01)
+Plentiful water, from year 11, 100 runs of 50 years per cell (`results/h10.txt`).
+
+| `hunger_illness` | `starve_after` | People | Bands died out | Days hungry | Hunger, share of deaths | Die before 5 | Survive to 15 |
+|---|---|---|---|---|---|---|---|
+| 0 | 30 | 40.2 | 0 | 60% | 26% | 36% | 51% |
+| 0.5 | 30 | 40.0 | 0 | 61% | 23% | 36% | 51% |
+| 1 | 30 | 39.9 | 0 | 60% | 21% | 37% | 51% |
+| 3 | 30 | 38.3 | 0 | 57% | 14% | 40% | **49%** |
+| 0 | 60 | 43.2 | 0 | 65% | 14% | 34% | 56% |
+| 0.5 | 60 | 42.4 | 0 | 64% | 12% | 36% | 56% |
+| 1 (adopted) | 60 (adopted) | 41.7 | 0 | 62% | 9% | 37% | 54% |
+| 3 | 60 | 39.8 | 0 | 59% | 4% | 40% | 52% |
+| 0 | 90 | 44.3 | 0 | 67% | 7% | 33% | 59% |
+| 0.5 | 90 | 43.3 | 0 | 65% | 5% | 34% | 58% |
+| 1 | 90 | 42.4 | 0 | 64% | 3% | 36% | 57% |
+| 3 | 90 | 40.2 | 0 | 60% | 1% | 39% | 53% |
+
+- **By the mark, the survival results do not stand across the whole grid.** With hunger
+  worsening illness most (3) and direct death soonest (30), 49.3% survive to 15, under the 50%
+  mark. The miss is 0.7 points, and the prediction of 50 to 64% in all cells was wrong there.
+- **The other marks are met in all 12 cells:** 33.4 to 39.9% die before 5 (two cells are within
+  0.2 points of the 40% limit) and no band died out.
+- **Hunger's share of deaths depends strongly on both guesses**, as predicted: 1 to 26%, falling
+  as either rises. It is under 10% in 6 of the 12 cells, including the adopted one.
+- The band is still hungry on 57 to 67% of days in every cell.
+- The adopted settings are unchanged.
