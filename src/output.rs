@@ -74,6 +74,25 @@ fn write(path: &Path, value: &Value) -> Result<(), String> {
     std::fs::write(path, value.to_string()).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// The file of one run, as `execute` writes it.
+pub fn write_run(
+    folder: &Path,
+    run_id: &str,
+    ex: &Experiment,
+    condition: &Condition,
+    seed: u64,
+    settings: &impl Serialize,
+    run: &Run,
+) -> Result<(), String> {
+    write(
+        &folder.join(format!("{run_id}.json")),
+        &json!({
+            "run_id": run_id, "experiment": ex.name, "variables": condition, "seed": seed,
+            "parameters": settings, "end": run.end, "day": run.day, "indicators": run.indicators, "people": run.people,
+        }),
+    )
+}
+
 pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<PathBuf, String> {
     let io = |e: std::io::Error| e.to_string();
     let now = stamp(SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_secs());
@@ -99,13 +118,7 @@ pub fn execute(file: &str, ex: &Experiment, city: &City, out: &str) -> Result<Pa
                 *why.entry(run.end.notes.join(" + ")).or_default() += 1;
             }
             let run_id = format!("c{:02}_r{:03}", c + 1, r + 1);
-            write(
-                &folder.join("runs").join(format!("{run_id}.json")),
-                &json!({
-                    "run_id": run_id, "experiment": ex.name, "variables": condition, "seed": seed,
-                    "parameters": settings, "end": run.end, "day": run.day, "indicators": run.indicators, "people": run.people,
-                }),
-            )?;
+            write_run(&folder.join("runs"), &run_id, ex, condition, seed, &settings, &run)?;
             runs.push(run);
         }
         let (day, n, indicators) = summarise(&runs, ex.every_days(), ex.last_day());
